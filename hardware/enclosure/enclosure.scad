@@ -49,9 +49,11 @@ TONGUE_X0 = 54.0;
 
 // Light pipes: Bivar PLP2-625, 2.92 mm press-fit hole (panel 1.2-2.4).
 PIPE_HOLE = 2.92;
-// Plungers over the TS-1187A buttons (top 1.5 mm over the board).
-PL_D = 3.8; PL_HOLE = 4.1; PL_GUIDE = 9.0; PL_GUIDE_OD = 7.0; PL_PROUD = 1.0;
-PL_FLANGE = 6.6; PL_FLANGE_H = 1.2;
+// Plungers over the TS-1187A buttons (top 1.5 mm over the board): 9.5 mm, the fingertip minimum for a push button
+// (FAA human factors guidance, controls table: 9.5 mm), with a dished top (MIL-STD-1472: concave or high-friction
+// surface). The stem narrows to PL_STEM over the switch.
+PL_D = 9.5; PL_HOLE = 9.9; PL_GUIDE = 9.0; PL_GUIDE_OD = 12.7; PL_PROUD = 1.0;
+PL_FLANGE = 11.5; PL_FLANGE_H = 1.0; PL_STEM = 4.5; PL_DISH = 0.5;
 
 // Print chamfers on every edge of a part's bed face, the chamfer face 30 degrees off vertical (no elephant's foot,
 // no overhang past 30 degrees): C_EDGE on the outline, C_PLUG as a lead-in around the connector wells (J7, J8, J12).
@@ -60,6 +62,9 @@ function ch_h(c) = c / tan(CH_ANG);
 // Well walls are WELL_T thick, thickened under the bed face to hold the lead-in (its width plus COLLAR).
 WELL_T = 1.6; COLLAR = 0.8;
 
+// Engravings: ENGRAVE deep on the side walls; on the bed face, ENGRAVE_TOP deep with a C_TEXT chamfer at 30 degrees
+// around every glyph (the first layer's elephant's foot would close the letters otherwise), in ENG_STEPS steps.
+C_TEXT = 0.5; ENGRAVE_TOP = 0.9; ENG_STEPS = 4;
 ENGRAVE = 0.6; FONT = "Arial Black:style=Regular"; FONT_NARROW = "Arial:style=Bold";
 
 // --- Helpers -----------------------------------------------------------------------------------------------
@@ -115,13 +120,23 @@ module collar(x0, y0, x1, y1, z1, c) {
     }
 }
 module at(ref) { h = hole(ref); translate([h[1], -h[2], 0]) children(); }
-module label(t, size = 3.5, font = FONT) { text(t, size = size, font = font, halign = "center", valign = "center"); }
-// Engraving on the top face at z, reading along +x.
-module engrave_top(x, y, z, t, size = 3.5, font = FONT) { translate([x, -y, z - ENGRAVE]) linear_extrude(2) label(t, size, font); }
+module label(t, size = 3.5, font = FONT, spacing = 1) {
+    text(t, size = size, font = font, halign = "center", valign = "center", spacing = spacing);
+}
+// Engraving on the bed face at z, reading along +x turned by rot: stacked slices, each offset to the chamfer line
+// at its top (layer-sized steps, none past 30 degrees).
+module engrave_top(x, y, z, t, size = 3.5, font = FONT, rot = 0, spacing = 1.12) {
+    h = ch_h(C_TEXT); n = ENG_STEPS;
+    translate([x, -y, z]) rotate(rot) {
+        translate([0, 0, -ENGRAVE_TOP]) linear_extrude(ENGRAVE_TOP - h + 0.01) label(t, size, font, spacing);
+        for (i = [0 : n - 1]) translate([0, 0, -h * (n - i) / n])
+            linear_extrude(h / n + (i == n - 1 ? 1 : 0.01)) offset(r = C_TEXT * (i + 1) / n) label(t, size, font, spacing);
+    }
+}
 // Engraving on the host face (x = HX), read from outside.
-module engrave_host(y, z, t) { translate([HX + ENGRAVE, -y, z]) rotate([90, 0, -90]) linear_extrude(2) label(t); }
+module engrave_host(y, z, t, size) { translate([HX + ENGRAVE, -y, z]) rotate([90, 0, -90]) linear_extrude(2) label(t, size); }
 // Engraving on the target face, read from outside.
-module engrave_target(x, y, z, t) { translate([x - ENGRAVE, -y, z]) rotate([90, 0, 90]) linear_extrude(2) label(t); }
+module engrave_target(x, y, z, t, size) { translate([x - ENGRAVE, -y, z]) rotate([90, 0, 90]) linear_extrude(2) label(t, size); }
 
 // Outer extents.
 X_OUT = BW + GAP + WALL; Y0_OUT = -GAP - WALL; Y1_OUT = BH + GAP + WALL;
@@ -174,28 +189,30 @@ module bottom() {
         }
         host_openings();
         target_openings();
-        // Labels under the connectors, read from the cable side.
-        zl = (ZB + 0) / 2;
-        engrave_host(cy(part("J3")), zl, "PoE");
-        engrave_host(cy(part("J1")), zl, "VIN");
-        engrave_host(cy(part("J2")), zl, "PD");
-        engrave_host(cy(part("J5")), zl, "HS");
-        engrave_target(X_OUT, SW4_Y, zl, "TERM");
-        engrave_target(X_OUT, cy(J9P), zl, "BUS");
-        engrave_target(X_OUT, cy(J7P), zl, "SWD");
+        // Labels under the connectors, read from the cable side: between the floor chamfer and the board pocket.
+        zl = (ZB + ch_h(C_EDGE)) / 2; sl = 2.6;
+        engrave_host(cy(part("J3")), zl, "PoE", sl);
+        engrave_host(cy(part("J1")), zl, "VIN", sl);
+        engrave_host(cy(part("J2")), zl, "PD", sl);
+        engrave_host(cy(part("J5")), zl, "HS", sl);
+        engrave_target(X_OUT, SW4_Y, zl, "TERM", sl);
+        engrave_target(X_OUT, cy(J9P), zl, "BUS", sl);
+        engrave_target(X_OUT, cy(J7P), zl, "SWD", sl);
     }
 }
 
 // --- Host lid ----------------------------------------------------------------------------------------------
 J12P = part("J12");
-NOTCH = [J12P[1] - 1.0, J12P[3] + 1.0, J12P[2] - 1.4];   // x0, x1, inner y: J12 well, open from the board up
+// J12 well, open from the board up, through the long wall and on the joint side (the strip of end wall left
+// beside it would break off).
+NOTCH = [J12P[1] - 1.0, XJ + 1, J12P[2] - 1.4];   // x0, x1, inner y
 // J8 well (ESP-Prog header, top long edge): open from the board up and through the outer wall, so the socket
 // goes straight down and the ribbon leaves sideways. Sized on a 2 x 3 IDC socket: 12.3 long (Multicomp
 // MC-254-06), 6.4 wide, plus 1 mm for a polarisation bump on the inner side.
 IDC6 = [12.3, 6.4 + 1.0];
 W8 = [cx(J8P) - IDC6[0] / 2 - M, cx(J8P) + IDC6[0] / 2 + M, cy(J8P) + 3.2 + 1.0 + M];   // x0, x1, inner y
 C8 = [C_PLUG, 0, C_PLUG, C_PLUG];
-C12 = [C_PLUG, C_PLUG, XJ - (J12P[3] + 1.0) - 0.5, 0];
+C12 = [C_PLUG, C_PLUG, 0, 0];
 LEDS = [["D11", "PASS", -1], ["D12", "FAIL", -1], ["D10", "STAT", -1],
         ["D13", "LINK", 1], ["D14", "", 1], ["D19", "BUS", 1]];   // label above (-1) or below (+1) the LED
 BUTTONS = [["SW2", "GO", -1], ["SW3", "STOP", 1]];              // label left (-1) or right (+1)
@@ -221,11 +238,11 @@ module host() {
             // J12 well walls, down to the board (no shelf: it would print over air); past J12W, down to the
             // tongue, the H6 post closes below
             bbox(NOTCH[0] - 1.6, NOTCH[2] - 1.6, J12W, NOTCH[2], TOP, ZH_OUT);
-            bbox(J12W, NOTCH[2] - 1.6, NOTCH[1], NOTCH[2], ZT_OUT, ZH_OUT);
+            bbox(J12W, NOTCH[2] - 1.6, XJ, NOTCH[2], ZT_OUT, ZH_OUT);
             bbox(NOTCH[0] - 1.6, NOTCH[2] - 1.6, NOTCH[0], Y1_OUT, TOP, ZH_OUT);
             // collar under the J12 lead-in; J8 well walls and collar (the wall toward the joint stays 1 mm, clear
             // of the H5 tongue)
-            collar(NOTCH[0], NOTCH[2], NOTCH[1], Y1_OUT, ZH_OUT, C12);
+            collar(NOTCH[0], NOTCH[2], XJ, Y1_OUT, ZH_OUT, C12);
             bbox(W8[0] - 1.0, Y0_OUT, W8[1] + 1.0, W8[2] + WELL_T, TOP, ZH_OUT);
             collar(W8[0], Y0_OUT, W8[1], W8[2], ZH_OUT, C8);
             // insert columns; at H5 and H6 they land on the target lid's tongues
@@ -261,9 +278,10 @@ module host() {
         for (a = [0 : 60 : 300]) translate([ox(bz) + 2.6 * cos(a), -oy(bz) + 2.6 * sin(a), ZH_IN - 1]) cylinder(d = 1.5, h = 5);
         translate([ox(bz), -oy(bz), ZH_IN - 1]) cylinder(d = 1.5, h = 5);
         // markings
-        for (l = LEDS) { p = part(l[0]); engrave_top(ox(p), oy(p) + l[2] * 4.0, ZH_OUT, l[1], 2.8, FONT_NARROW); }
-        for (b = BUTTONS) { p = part(b[0]); engrave_top(ox(p) + b[2] * (b[2] > 0 ? 10 : 9.5), oy(p), ZH_OUT, b[1], 3.2); }
-        engrave_top(23, 7, ZH_OUT, "ARCHET", 6);
+        for (l = LEDS) { p = part(l[0]); engrave_top(ox(p), oy(p) + l[2] * 4.0, ZH_OUT, l[1], 2.4, FONT_NARROW, spacing = 1.05); }
+        for (b = BUTTONS) { p = part(b[0]); engrave_top(ox(p) + b[2] * (PL_HOLE / 2 + (b[2] > 0 ? 6.0 : 4.0)), oy(p), ZH_OUT, b[1], 2.6, FONT_NARROW, spacing = 1.05); }
+        // name across the width, at the joint end, read from the target end
+        engrave_top(56, 46, ZH_OUT, "ARCHET", 6, rot = 90);
         engrave_top((W8[0] + W8[1]) / 2, W8[2] + C_PLUG + 3.5, ZH_OUT, "ESP", 3.2);
     }
 }
@@ -294,6 +312,13 @@ module target() {
         bbox(J9P[1] - 0.4, J9P[2] - 0.4, BW + GAP, J9P[4] + 0.4, ZT_IN - 1, J9P[6] + 0.5);
         target_openings();
         funnel(W7[0], W7[1], X_OUT + 1, W7[2], ZT_OUT, C7);
+        // markings, clear of the J9 relief (thin lid over it) and of the J7 lead-in
+        xl = J9P[1] - 9;
+        engrave_top(xl, SW4_Y, ZT_OUT, "TERM", 3.2);
+        engrave_top(xl, cy(J9P), ZT_OUT, "BUS", 3.2);
+        engrave_top(xl, cy(J7P), ZT_OUT, "SWD", 3.2);
+        engrave_top(cx(part("J10")), part("J10")[4] + 4, ZT_OUT, "SHIELD IO", 3.2);
+        engrave_top(cx(part("J11")), part("J11")[2] - 4, ZT_OUT, "SHIELD SVC", 3.2);
     }
 }
 
@@ -302,11 +327,18 @@ SW_TOP = part("SW2")[6];
 PL_LEN = ZH_OUT + PL_PROUD - SW_TOP - 0.1;
 PL_FLANGE_Z = ZH_IN - PL_GUIDE - 0.3 - SW_TOP;   // flange top, from the plunger's bottom end
 module plunger() {
-    cylinder(d = PL_D, h = PL_LEN - 0.6);
-    translate([0, 0, PL_LEN - 0.6]) cylinder(d1 = PL_D, d2 = PL_D - 1.2, h = 0.6);
-    translate([0, 0, PL_FLANGE_Z - PL_FLANGE_H]) cylinder(d = PL_FLANGE, h = PL_FLANGE_H);
-    translate([0, 0, PL_FLANGE_Z - PL_FLANGE_H - (PL_FLANGE - PL_D) / 2])
-        cylinder(d1 = PL_D, d2 = PL_FLANGE, h = (PL_FLANGE - PL_D) / 2);
+    zf = PL_FLANGE_Z - PL_FLANGE_H;                       // flange underside
+    rd = PL_D / 2 - 0.8; rs = (rd * rd + PL_DISH * PL_DISH) / (2 * PL_DISH);   // dish sphere
+    difference() {
+        union() {
+            translate([0, 0, PL_FLANGE_Z]) cylinder(d = PL_D, h = PL_LEN - PL_FLANGE_Z - 0.4);
+            translate([0, 0, PL_LEN - 0.4]) cylinder(d1 = PL_D, d2 = PL_D - 0.8, h = 0.4);
+            translate([0, 0, zf]) cylinder(d = PL_FLANGE, h = PL_FLANGE_H);
+            // 45-degree cone from the stem out to the flange, the stem's foot on the switch
+            cylinder(d1 = PL_STEM, d2 = PL_FLANGE, h = zf);
+        }
+        translate([0, 0, PL_LEN - PL_DISH + rs]) sphere(r = rs, $fn = 96);
+    }
 }
 
 // --- Selection ---------------------------------------------------------------------------------------------

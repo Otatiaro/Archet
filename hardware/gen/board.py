@@ -53,8 +53,10 @@ HOLE_FP = "MountingHole:MountingHole_3.2mm_M3"   # NPTH 3.2, courtyard Ø 6.95: 
 CORNER_KEEP = 8.0       # edge parts start this far from a corner: standoff courtyard (7.48) + margin
 # Enclosure joint screws (hardware/enclosure): where the host and target lids meet, 4 mm before the host lid's end
 # wall (x = 62, past J12 so the local bus plug stays under the host lid). Top: on the line of the corner holes;
-# bottom: pulled in behind J12 (courtyard from y 89.53), clear of SW3 (courtyard to x 47.78).
-JOINT = ((58.0, HOLE), (58.0, 86.0))
+# bottom: pulled in behind J12 (courtyard from y 89.53), clear of SW3 (courtyard to x 47.78), and far enough from
+# J12 that the host lid's insert hole (top 1.6 mm under the lid's top face) keeps 1.3 mm of wall to the well's
+# 2.5 mm lead-in chamfer.
+JOINT = ((58.0, HOLE), (58.0, 83.5))
 
 # Stack-up JLC04161H-3313 (JLCPCB impedance page): outer 1 oz, inner 0.5 oz, prepreg 3313 0.0994 mm (er 4.1),
 # core 1.265 mm. To confirm with the JLCPCB impedance calculator before ordering (netclasses.py, same values).
@@ -106,9 +108,11 @@ PITCH = 2.54
 # light pipe per LED and an actuator per button. Courtyard centres in the board frame, clear of J1/J2/J5
 # (x < 9.4), of J12 (y > 89.5) and of the DP5700 keep-out band (y < 58). LEDs in 2 x 3 on a 10 mm pitch (room for
 # 2.8 mm engraved labels), centred on the buzzer: production row PASS, FAIL, STATUS, then LINK, spare, local bus
-# fault. GO and STOP 28 mm apart, the buzzer between them.
-UI = [("D11", 20, 62), ("D12", 30, 62), ("D10", 40, 62), ("D13", 20, 70), ("D14", 30, 70), ("D19", 40, 70),
-      ("SW2", 16, 83), ("BZ1", 30, 82), ("SW3", 44, 83)]  # TS-1187A courtyard sits 1 mm off its body
+# fault. GO and STOP 28 mm apart, the buzzer between them. The buttons take 9.5 mm plungers (fingertip minimum
+# for a push button), whose holes must stay 0.8 mm clear of the J12 well's lead-in (y 86.1 on the lid's top
+# face) and of the LED labels: button centres at y 79.5, LEDs at y 60 and 68.
+UI = [("D11", 20, 60), ("D12", 30, 60), ("D10", 40, 60), ("D13", 20, 68), ("D14", 30, 68), ("D19", 40, 68),
+      ("SW2", 16, 79.5), ("BZ1", 30, 80), ("SW3", 44, 79.5)]  # TS-1187A courtyard sits 1 mm off its body
 SHIELD = ("J10", "J11")
 SHIELD_ROT = 90
 SHIELD_INSET = 0.5

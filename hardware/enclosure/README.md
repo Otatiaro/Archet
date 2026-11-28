@@ -15,7 +15,9 @@ First iteration of the printed enclosure, in OpenSCAD. Design decisions: [archit
 
 No part has an overhang: every face printed over the bed rests on what is under it. Keep it that way. Every edge of the bed face is chamfered 30° off vertical: 1 mm (`C_EDGE`) on the outline, 2.5 mm (`C_PLUG`) as a lead-in around the J7, J8 and J12 wells.
 
-Wells: J7 (STDC14) and J8 (ESP-Prog) sit in wells sized on their cable sockets (Samtec FFSD-07-D, 13.08 × 5.08 mm; 2 × 3 IDC, 12.3 × 6.4 mm), 0.3 mm clearance, walls down to the board, open through the outer wall for the ribbon; J12 likewise.
+Wells: J7 (STDC14) and J8 (ESP-Prog) sit in wells sized on their cable sockets (Samtec FFSD-07-D, 13.08 × 5.08 mm; 2 × 3 IDC, 12.3 × 6.4 mm), 0.3 mm clearance, walls down to the board, open through the outer wall for the ribbon; J12 likewise, its well also open on the joint side (a 1.6 mm strip of end wall there would break off).
+
+Markings: engraved 0.9 mm deep on the top faces with a 0.5 mm, 30° chamfer around every glyph (`C_TEXT`, against the first layer's elephant's foot), 0.6 mm on the side walls between the floor chamfer and the board pocket. Host lid: ARCHET across the width at the joint end, LEDs, buttons, ESP; target lid: SWD, BUS, TERM, SHIELD IO, SHIELD SVC; bottom sides: PoE, VIN, PD, HS, SWD, BUS, TERM.
 
 Joint (H5, H6), a sandwich: board, target lid, host lid. A tongue of the target lid's top plate runs under the host lid to each joint screw, on a post standing on the board; the host lid's insert column lands on the tongue, and its end wall rests on the tongues.
 
@@ -39,6 +41,5 @@ Plungers, light pipes and buzzer holes sit on the footprint origins exported by 
 ## Open points
 
 - The check covers the parts listed in `geom.py`; the rest of the board is not placed yet. After placement, check every part against the lid ceilings (7.2 mm under the target lid, also over the tongues at H5 and H6) and keep the post footprints at H5 and H6 free.
-- Test prints: light pipe press fit (2.92 mm hole), plunger guide play (3.8 mm plunger in a 4.1 mm hole, 9 mm guide), USB-C and RJ45 openings, insert holes.
+- Test prints: light pipe press fit (2.92 mm hole), plunger guide play (9.5 mm plunger in a 9.9 mm hole, 9 mm guide), USB-C and RJ45 openings, insert holes.
 - J8 well: sized on a generic 2 × 3 IDC socket (Multicomp MC-254-06) plus 1 mm for a polarisation bump. Check it against the ESP-Prog's own cable; open through the outer wall, it does not key the plug.
-- H6 insert: 0.6 mm of wall between the insert hole and the J12 well. Watch it on the first print.

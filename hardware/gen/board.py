@@ -94,10 +94,10 @@ TARGET_GAP = 4.0
 J12 = ("J12", 90, 1.0, "body")
 # ESP-Prog header J8 on the top long edge, under the host lid against the joint: its plug (about 9 mm) stands
 # taller than the target lid allows under the shield. Long axis along the edge, odd row outside (rotation 270),
-# courtyard ending J8_END before the joint hole, clear of the target lid tab (x > 53). The lid gives it a well
-# open outward, as for J12.
+# courtyard ending J8_END before the joint hole. The lid gives it a well open outward, as for J12, sized for the
+# 2 x 3 IDC socket (12.3 mm long, MC-254-06), whose wall must stay clear of the target lid's tongue (x > 54).
 J8 = ("J8", 270, 0.5, "court")
-J8_END = 5.5
+J8_END = 8.0
 # Shield headers on both long edges at the target end, courtyards SHIELD_INSET from the edge and ending at the
 # target corner keep. Same rotation and pin-1 column, rows a whole number of 2.54 mm steps apart: a perfboard
 # shield takes both.

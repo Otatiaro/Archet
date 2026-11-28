@@ -53,6 +53,13 @@ PIPE_HOLE = 2.92;
 PL_D = 3.8; PL_HOLE = 4.1; PL_GUIDE = 9.0; PL_GUIDE_OD = 7.0; PL_PROUD = 1.0;
 PL_FLANGE = 6.6; PL_FLANGE_H = 1.2;
 
+// Print chamfers on every edge of a part's bed face, the chamfer face 30 degrees off vertical (no elephant's foot,
+// no overhang past 30 degrees): C_EDGE on the outline, C_PLUG as a lead-in around the connector wells (J7, J8, J12).
+CH_ANG = 30; C_EDGE = 1.0; C_PLUG = 2.5;
+function ch_h(c) = c / tan(CH_ANG);
+// Well walls are WELL_T thick, thickened under the bed face to hold the lead-in (its width plus COLLAR).
+WELL_T = 1.6; COLLAR = 0.8;
+
 ENGRAVE = 0.6; FONT = "Arial Black:style=Regular"; FONT_NARROW = "Arial:style=Bold";
 
 // --- Helpers -----------------------------------------------------------------------------------------------
@@ -74,6 +81,37 @@ module rbox_end(x0, y0, x1, y1, z0, z1, r, end) {
     hull() {
         if (end < 0) bbox(x1 - r, y0, x1, y1, z0, z1); else bbox(x0, y0, x0 + r, y1, z0, z1);
         for (y = [y0 + r, y1 - r]) translate([end < 0 ? x0 + r : x1 - r, -y, z0]) cylinder(r = r, h = z1 - z0);
+    }
+}
+module rbox_any(x0, y0, x1, y1, z0, z1, r, end) {
+    if (end == 0) rbox(x0, y0, x1, y1, z0, z1, r); else rbox_end(x0, y0, x1, y1, z0, z1, r, end);
+}
+// Outer body with its bed-face edges chamfered: the face at z1 (lids, top face down) or z0 (bottom). end as
+// rbox_end, 0 for all corners rounded; cx0 = false leaves the x0 edge sharp (the target lid's edge against the host
+// lid's end wall).
+module chamfered(x0, y0, x1, y1, z0, z1, r, end, c, at_top = true, cx0 = true) {
+    h = ch_h(c);
+    zb = at_top ? z1 - 0.01 : z0;
+    hull() {
+        rbox_any(x0, y0, x1, y1, at_top ? z0 : z0 + h, at_top ? z1 - h : z1, r, end);
+        rbox_any(x0 + (cx0 ? c : 0), y0 + c, x1 - c, y1 - c, zb, zb + 0.01, r - c, end);
+    }
+}
+// Lead-in around a well opening on the bed face at z1: c = [x0 side, y0 side, x1 side, y1 side].
+module funnel(x0, y0, x1, y1, z1, c) {
+    g = tan(CH_ANG);
+    hull() {
+        bbox(x0, y0, x1, y1, z1 - ch_h(max(c)) - 0.01, z1 - ch_h(max(c)));
+        bbox(x0 - c[0] - g, y0 - c[1] - g, x1 + c[2] + g, y1 + c[3] + g, z1 + 0.99, z1 + 1);
+    }
+}
+// Thickening around a well (inner box x0..x1, y0..y1) under the bed face z1, to hold its lead-in: the lead-in
+// plus COLLAR at the bed face, tapering to the well wall below (no overhang, little room taken in the cavity).
+module collar(x0, y0, x1, y1, z1, c) {
+    zc = z1 - ch_h(max(c)) - 0.6;
+    hull() {
+        bbox(x0 - WELL_T, y0 - WELL_T, x1 + WELL_T, y1 + WELL_T, zc, zc + 0.01);
+        bbox(x0 - c[0] - COLLAR, y0 - c[1] - COLLAR, x1 + c[2] + COLLAR, y1 + c[3] + COLLAR, z1 - 0.01, z1);
     }
 }
 module at(ref) { h = hole(ref); translate([h[1], -h[2], 0]) children(); }
@@ -103,13 +141,17 @@ module usbc(p, m, x0, len) {
             cylinder(d = p[6] - p[5] + 2 * m, h = len);
 }
 J9P = part("J9"); SW4P = part("SW4"); J7P = part("J7"); J8P = part("J8");
-BAY = [J7P[1] - 1.5, J7P[2] - 1.0, J7P[4] + 1.0];                  // x0, y0, y1: J7 reached from above
+// J7 well, sized on the STDC14 cable's socket (Samtec FFSD-07-D print: 7 x 1.27 + 4.19 = 13.08 long, 5.08 wide),
+// open through the end wall: the ribbon leaves the socket across its long axis, toward the target edge.
+FFSD = [5.08, 7 * 1.27 + 4.19];
+W7 = [cx(J7P) - FFSD[0] / 2 - M, cy(J7P) - FFSD[1] / 2 - M, cy(J7P) + FFSD[1] / 2 + M];   // x0, y0, y1
+C7 = [C_PLUG, 2.0, 0, C_PLUG];   // 2.0 toward J9, whose top stands just under the lid
 SW4_Y = cy(SW4P); SW4_SLOT = 5.5;
 module target_openings() {
     // J9: plug enters through the end wall
     bbox(J9P[1] - 1, J9P[2] - M, X_OUT + 1, J9P[4] + M, TOP, J9P[6] + M);
-    // J7: open bay, lid and end wall, the ribbon leaves flat under the shield
-    bbox(BAY[0], BAY[1], X_OUT + 1, BAY[2], TOP, 50);
+    // J7 well, open from the board up and through the end wall: the ribbon leaves flat under the shield
+    bbox(W7[0], W7[1], X_OUT + 1, W7[2], TOP, 50);
     // SW4: knob slot and a finger recess in the outer face
     bbox(BW, SW4_Y - SW4_SLOT / 2, X_OUT + 1, SW4_Y + SW4_SLOT / 2, SW4P[5] - 0.3, SW4P[6] + 0.4);
     bbox(X_OUT - 1.3, SW4_Y - 4.5, X_OUT + 1, SW4_Y + 4.5, SW4P[5] - 1.0, SW4P[6] + 1.2);
@@ -120,7 +162,7 @@ module bottom() {
     difference() {
         union() {
             difference() {
-                rbox(HX, Y0_OUT, X_OUT, Y1_OUT, ZB, TOP, R_OUT);
+                chamfered(HX, Y0_OUT, X_OUT, Y1_OUT, ZB, TOP, R_OUT, 0, C_EDGE, at_top = false);
                 rbox(-GAP, -GAP, BW + GAP, BH + GAP, 0, TOP + 1, 4 + GAP);                     // board pocket
                 rbox(LEDGE, LEDGE, BW - LEDGE, BH - LEDGE, ZB + FLOOR, 1, 4 - LEDGE + 0.5);    // air under the board
             }
@@ -148,8 +190,12 @@ module bottom() {
 J12P = part("J12");
 NOTCH = [J12P[1] - 1.0, J12P[3] + 1.0, J12P[2] - 1.4];   // x0, x1, inner y: J12 well, open from the board up
 // J8 well (ESP-Prog header, top long edge): open from the board up and through the outer wall, so the socket
-// goes straight down and the ribbon leaves sideways.
-W8 = [J8P[1] - 0.6, J8P[3] + 0.6, J8P[4] + 0.6];          // x0, x1, inner y
+// goes straight down and the ribbon leaves sideways. Sized on a 2 x 3 IDC socket: 12.3 long (Multicomp
+// MC-254-06), 6.4 wide, plus 1 mm for a polarisation bump on the inner side.
+IDC6 = [12.3, 6.4 + 1.0];
+W8 = [cx(J8P) - IDC6[0] / 2 - M, cx(J8P) + IDC6[0] / 2 + M, cy(J8P) + 3.2 + 1.0 + M];   // x0, x1, inner y
+C8 = [C_PLUG, 0, C_PLUG, C_PLUG];
+C12 = [C_PLUG, C_PLUG, XJ - (J12P[3] + 1.0) - 0.5, 0];
 LEDS = [["D11", "PASS", -1], ["D12", "FAIL", -1], ["D10", "STAT", -1],
         ["D13", "LINK", 1], ["D14", "", 1], ["D19", "BUS", 1]];   // label above (-1) or below (+1) the LED
 BUTTONS = [["SW2", "GO", -1], ["SW3", "STOP", 1]];              // label left (-1) or right (+1)
@@ -162,11 +208,12 @@ module post(t) intersection() {
 }
 J12W = TONGUE_X0 - 0.2;   // the J12 well's inner wall reaches the board up to here; past it, the H6 post closes
 
+module host_outer() chamfered(HX, Y0_OUT, XJ, Y1_OUT, TOP, ZH_OUT, R_OUT, -1, C_EDGE);
 module host() {
     difference() {
-        union() {
+        intersection() { host_outer(); union() {
             difference() {
-                rbox_end(HX, Y0_OUT, XJ, Y1_OUT, TOP, ZH_OUT, R_OUT, -1);
+                host_outer();
                 bbox(CAV_X0, -GAP, XJ - WALL, BH + GAP, TOP - 1, ZH_IN);
                 // the end wall stops at the target lid's ceiling: no keep-out band across the board under it
                 bbox(XJ - WALL - 1, -GAP, XJ + 1, BH + GAP, TOP - 1, ZT_IN);
@@ -176,19 +223,24 @@ module host() {
             bbox(NOTCH[0] - 1.6, NOTCH[2] - 1.6, J12W, NOTCH[2], TOP, ZH_OUT);
             bbox(J12W, NOTCH[2] - 1.6, NOTCH[1], NOTCH[2], ZT_OUT, ZH_OUT);
             bbox(NOTCH[0] - 1.6, NOTCH[2] - 1.6, NOTCH[0], Y1_OUT, TOP, ZH_OUT);
-            // J8 well walls
-            bbox(W8[0] - 1.0, Y0_OUT, W8[1] + 1.0, W8[2] + 1.0, TOP, ZH_OUT);
+            // collar under the J12 lead-in; J8 well walls and collar (the wall toward the joint stays 1 mm, clear
+            // of the H5 tongue)
+            collar(NOTCH[0], NOTCH[2], NOTCH[1], Y1_OUT, ZH_OUT, C12);
+            bbox(W8[0] - 1.0, Y0_OUT, W8[1] + 1.0, W8[2] + WELL_T, TOP, ZH_OUT);
+            collar(W8[0], Y0_OUT, W8[1], W8[2], ZH_OUT, C8);
             // insert columns; at H5 and H6 they land on the target lid's tongues
             for (r = ["H1", "H4"]) at(r) translate([0, 0, TOP]) cylinder(d = COL_D, h = ZH_IN - TOP);
             for (r = ["H5", "H6"]) at(r) translate([0, 0, ZT_OUT]) cylinder(d = COL_D, h = ZH_IN - ZT_OUT);
             // plunger guides
             for (b = BUTTONS) { p = part(b[0]); translate([ox(p), -oy(p), ZH_IN - PL_GUIDE])
                 cylinder(d = PL_GUIDE_OD, h = PL_GUIDE); }
-        }
+        } }
         // J12 and J8 wells, open from the board through the outer wall (a wall strip left under an opening
-        // would print as a bridge)
+        // would print as a bridge), with their lead-ins
         bbox(NOTCH[0], NOTCH[2], NOTCH[1], Y1_OUT + 1, TOP - 1, ZH_OUT + 1);
         bbox(W8[0], Y0_OUT - 1, W8[1], W8[2], TOP - 1, ZH_OUT + 1);
+        funnel(NOTCH[0], NOTCH[2], NOTCH[1], Y1_OUT + 1, ZH_OUT, C12);
+        funnel(W8[0], Y0_OUT - 1, W8[1], W8[2], ZH_OUT, C8);
         for (r = ["H1", "H4"]) at(r) translate([0, 0, TOP - 1]) cylinder(d = INS_D, h = INS_LONG + 1);
         for (r = ["H5", "H6"]) at(r) translate([0, 0, ZT_OUT - 1]) cylinder(d = INS_D, h = INS_LONG + 1);
         // the tongues pass under the end wall, which rests on them
@@ -212,7 +264,7 @@ module host() {
         for (l = LEDS) { p = part(l[0]); engrave_top(ox(p), oy(p) + l[2] * 4.0, ZH_OUT, l[1], 2.8, FONT_NARROW); }
         for (b = BUTTONS) { p = part(b[0]); engrave_top(ox(p) + b[2] * (b[2] > 0 ? 10 : 9.5), oy(p), ZH_OUT, b[1], 3.2); }
         engrave_top(23, 7, ZH_OUT, "ARCHET", 6);
-        engrave_top((W8[0] + W8[1]) / 2, W8[2] + 4, ZH_OUT, "ESP", 3.2);
+        engrave_top((W8[0] + W8[1]) / 2, W8[2] + C_PLUG + 3.5, ZH_OUT, "ESP", 3.2);
     }
 }
 
@@ -221,9 +273,12 @@ module target() {
     difference() {
         union() {
             difference() {
-                rbox_end(XJ, Y0_OUT, X_OUT, Y1_OUT, TOP, ZT_OUT, R_OUT, 1);
+                chamfered(XJ, Y0_OUT, X_OUT, Y1_OUT, TOP, ZT_OUT, R_OUT, 1, C_EDGE, cx0 = false);
                 bbox(XJ - 1, -GAP, BW + GAP, BH + GAP, TOP - 1, ZT_IN);
             }
+            // J7 well walls, down to the board, and the collar under its lead-in
+            bbox(W7[0] - WELL_T, W7[1] - WELL_T, BW + GAP, W7[2] + WELL_T, TOP, ZT_OUT);
+            collar(W7[0], W7[1], BW + GAP - COLLAR, W7[2], ZT_OUT, C7);
             // corner columns, flush with the top: enclosure screw from below, shield screw from above
             for (r = ["H2", "H3"]) at(r) translate([0, 0, TOP]) cylinder(d = COL_D, h = ZT_OUT - TOP);
             for (t = TONGUES) { tongue(t); post(t); }
@@ -238,6 +293,7 @@ module target() {
         // J9 top stands 0.1 over the lid's underside: local relief
         bbox(J9P[1] - 0.4, J9P[2] - 0.4, BW + GAP, J9P[4] + 0.4, ZT_IN - 1, J9P[6] + 0.5);
         target_openings();
+        funnel(W7[0], W7[1], X_OUT + 1, W7[2], ZT_OUT, C7);
     }
 }
 

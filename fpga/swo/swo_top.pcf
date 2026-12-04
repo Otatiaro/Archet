@@ -1,0 +1,10 @@
+# Pins from hardware/fpga-pins.csv (FPGA_REFCLK, TGT_SWO_3V3, QSPI link).
+set_io refclk 20
+set_io tgt_swo 31
+set_io qspi_clk 15
+set_io qspi_ncs 16
+set_io cfg_in 17
+set_io obs[0] 14
+set_io obs[1] 12
+set_io obs[2] 13
+set_io fpga_irq 18

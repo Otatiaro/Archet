@@ -612,6 +612,8 @@ To check: no fee for preferred parts in Standard assembly (granted in Economic).
 - Future of the earlier Archet harness schematic (HV/LV channels, RS-485, DAC): first generic shield?
 - TGT_VSUP: TPS63020 behaviour when a target back-drives its output, to measure on the prototype (load disconnect in shutdown, §7.3.3; no sinking in power save).
 - Power budget figures to confirm against datasheets (H723 at 550 MHz, LAN8742A, DP5700 efficiency) and on the prototype.
-- Transport protocol specification (`docs/protocol.md`), aligned with Maestro.
+- **FPGA capacity**: the complete gateware ([`fpga/gateware`](../fpga/gateware/README.md)) needs 8,851 logic cells for the 5,280 of the iCE40UP5K, and its subsets that fit run their system clock at 26–30 MHz for 50. Larger part (non-BGA, open toolchain) or reduced scope to decide.
+- The two-output PLL takes the input path of pin 37 (SHIELD_IO7); the gateware uses the one-output PLL and divides the SWO decoder clock in the fabric.
+- Transport protocol: [`docs/protocol.md`](protocol.md) (draft); framing of the host streams to align with Maestro.
 - CAN bootloader bitrates and frame format from AN5405 (FDCAN1, H7); termination switch reachable once the case is drawn.
 - Standalone image format and recipe (target, algorithm, option bytes, verification), shared with the host-driven path.

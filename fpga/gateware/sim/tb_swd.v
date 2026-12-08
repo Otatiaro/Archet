@@ -39,8 +39,10 @@ module tb_swd;
     wire [7:0]  c_rd;
     reg         t_we = 1'b0;
     reg  [7:0]  t_wd;
-    wire        r_we, r_commit, r_ready, r_flush, pin_we, idle, err;
-    wire [15:0] r_wd;
+    wire        r_we, r_mark, r_full, pin_we, idle, err;
+    wire [31:0] r_wd;
+    reg         r_flush = 1'b0;
+    always @(posedge sclk) r_flush <= r_we && r_mark;
     wire [3:0]  pin_wd;
     wire        o_clk0, o_clk1, o_dio, o_oe, o_tdi;
     wire        i_dio0, i_dio1, i_tdo;
@@ -52,17 +54,16 @@ module tb_swd;
         .cfg_mode(cfg_mode), .cfg_dataph(1'b0), .cfg_retry(cfg_retry), .cfg_idle(6'd0),
         .tick_us(us == 0), .clear_err(clear_err), .abort(abort),
         .c_empty(c_empty), .c_re(c_re), .c_rd(c_rd),
-        .r_we(r_we), .r_wd(r_wd), .r_commit(r_commit), .r_ready(r_ready), .r_flush(r_flush),
+        .r_we(r_we), .r_wd(r_wd), .r_mark(r_mark), .r_full(r_full),
         .o_clk0(o_clk0), .o_clk1(o_clk1), .o_dio(o_dio), .o_oe(o_oe), .o_tdi(o_tdi),
         .i_dio0(i_dio0), .i_dio1(i_dio1), .i_tdo(i_tdo), .pin_we(pin_we), .pin_wd(pin_wd),
         .idle(idle), .err(err));
     reg         r_pop = 1'b0;
-    wire        r_valid;
-    wire [15:0] r_rd, r_level;
-    spram_fifo #(.NB(1)) rf (
-        .clk(sclk), .rst(rst), .we(r_we), .wslot_we(1'b0), .wslot(2'd0), .wd(r_wd),
-        .wready(r_ready), .wreserve(1'b0), .wcommit(r_commit), .wfree(), .pop(r_pop),
-        .rvalid(r_valid), .rd(r_rd), .level(r_level));
+    wire [31:0] r_rd;
+    wire [8:0]  r_level;
+    sfifo #(.DW(32), .AW(8)) rf (
+        .clk(sclk), .rst(rst), .we(r_we), .wd(r_wd), .full(r_full), .ovf(),
+        .re(r_pop), .rd(r_rd), .empty(), .level(r_level));
 
     // --- Pins (FPGA side) ------------------------------------------------------------------
     wire p_swclk, p_swdio, p_dir, p_tdi, p_tdo;
@@ -137,13 +138,12 @@ module tb_swd;
         integer k;
         begin
             k = 0;
-            while (r_level < 2 && k < 200000) begin @(posedge sclk); k = k + 1; end
+            while (r_level < 1 && k < 200000) begin @(posedge sclk); k = k + 1; end
             if (k == 200000) begin $display("%0t: result timeout", $time); errors = errors + 1; w = 32'hxxxxxxxx; end
             else begin
                 @(posedge sclk) r_pop <= 1'b1;
-                @(posedge sclk) r_pop <= 1'b1;
-                @(posedge sclk) begin r_pop <= 1'b0; w[15:0] = r_rd; end
-                @(posedge sclk) w[31:16] = r_rd;
+                @(posedge sclk) r_pop <= 1'b0;
+                @(posedge sclk) w = r_rd;
             end
         end
     endtask

@@ -18,6 +18,40 @@ module sync2 #(parameter W = 1) (
     assign q = s2;
 endmodule
 
+// Multi-bit value carried to another clock domain by snapshots: the source copies
+// `d` into a holding register on request, the destination takes it after the
+// acknowledge, then asks again (one update every few cycles of the slower clock).
+module snapshot #(parameter W = 8) (
+    input  wire         sclk,
+    input  wire [W-1:0] d,
+    input  wire         dclk,
+    output reg  [W-1:0] q = 0
+);
+    reg  [W-1:0] hold = 0;
+    reg          req = 1'b0, ack = 1'b0;
+    wire         req_s, ack_d;
+    sync2 #(1) s_req (.clk(sclk), .d(req), .q(req_s));
+    sync2 #(1) s_ack (.clk(dclk), .d(ack), .q(ack_d));
+    always @(posedge sclk) if (req_s != ack) begin hold <= d; ack <= req_s; end
+    always @(posedge dclk) if (ack_d == req) begin q <= hold; req <= ~req; end
+endmodule
+
+// Pulse carried to another clock domain by a toggle (pulses must be a few cycles of
+// the slower clock apart).
+module pulse_cdc (
+    input  wire sclk,
+    input  wire p,
+    input  wire dclk,
+    output wire q
+);
+    reg t = 1'b0, tq = 1'b0;
+    wire ts;
+    always @(posedge sclk) if (p) t <= ~t;
+    sync2 #(1) s_t (.clk(dclk), .d(t), .q(ts));
+    always @(posedge dclk) tq <= ts;
+    assign q = ts ^ tq;
+endmodule
+
 // Binary to Gray and back (combinational).
 module bin2gray #(parameter W = 4) (input wire [W-1:0] b, output wire [W-1:0] g);
     assign g = b ^ (b >> 1);

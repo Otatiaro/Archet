@@ -30,7 +30,7 @@
 //                  16 SYNC_OUT, 17 target nRST, 18 target IO0), [15:14] action
 //                  (0 low, 1 high, 2 toggle, 3 release), [16] delay in us; DELAY
 //                  (+1, 0 to 2^DW - 1 cycles or us; the action comes DELAY + 1 steps
-//                  after the trigger); STATUS (+2, read) [15:0] fired, [23:16] missed,
+//                  after the trigger); STATUS (+2, read) [7:0] fired, [19:16] missed,
 //                  [24] counting, [25] armed
 //   0x30 RULE_FIRE (write) software trigger, one bit per rule
 module rawio #(
@@ -160,8 +160,12 @@ module rawio #(
     // --- Rules ---------------------------------------------------------------------------
     reg  [NR-1:0] sw_fire = 0, r_act_q = 0;
     wire [NR-1:0] r_act, r_run, r_arm;
-    wire [16*NR-1:0] r_cfg_v, r_fired_v;
-    wire [8*NR-1:0]  r_missed_v;
+    wire [8*NR-1:0]  r_fired_v;
+    wire [4*NR-1:0]  r_missed_v;
+    // decoded actions, one bit per IO, ORed over the rules
+    wire [16*NR-1:0] a_set_v, a_clr_v, a_tog_v, a_rel_v;
+    wire [NR-1:0]    s_set_v, s_clr_v, s_tog_v, t_we_v;
+    wire [4*NR-1:0]  t_wd_v;
     always @(posedge clk) begin
         sw_fire <= (wr_stb && wr_addr == 6'h30) ? wr_data[NR-1:0] : {NR{1'b0}};
         r_act_q <= r_act;
@@ -172,8 +176,8 @@ module rawio #(
         reg  [DW-1:0] dly = 0;
         reg  [DW:0]   cnt = 0;              // top bit: borrow, the delay has elapsed
         wire          step = !cfg[16] || tick_us;
-        reg  [15:0]   fired = 0;
-        reg  [7:0]    missed = 0;
+        reg  [7:0]    fired = 0;
+        reg  [3:0]    missed = 0;
         reg           run = 1'b0, arm = 1'b0, act = 1'b0;
         wire          xp = p[cfg[4:0]], x0 = s0[cfg[4:0]], x1 = s1[cfg[4:0]];
         wire [3:0]    e = {x0 & ~x1, ~x0 & x1, xp & ~x0, ~xp & x0};
@@ -189,7 +193,7 @@ module rawio #(
                     fired <= fired + 1'b1;
                     if (!cfg[8]) arm <= 1'b0;
                 end else if (step) cnt <= cnt - 1'b1;
-                if (arm && trig && missed != 8'hFF) missed <= missed + 1'b1;
+                if (arm && trig && missed != 4'hF) missed <= missed + 1'b1;
             end else if (arm && trig) begin
                 run <= 1'b1;
                 cnt <= {1'b0, dly};
@@ -207,42 +211,57 @@ module rawio #(
         assign r_act[gr] = act;
         assign r_run[gr] = run;
         assign r_arm[gr] = arm;
-        assign r_cfg_v[16*gr +: 16] = cfg[15:0];
-        assign r_fired_v[16*gr +: 16] = fired;
-        assign r_missed_v[8*gr +: 8] = missed;
+        assign r_fired_v[8*gr +: 8] = fired;
+        assign r_missed_v[4*gr +: 4] = missed;
+        // action of this rule, decoded once per firing
+        wire [4:0]  tg = cfg[13:9];
+        wire [1:0]  op = cfg[15:14];
+        wire [15:0] hot = (act && !tg[4]) ? (16'd1 << tg[3:0]) : 16'd0;
+        assign a_set_v[16*gr +: 16] = op == 2'd1 ? hot : 16'd0;
+        assign a_clr_v[16*gr +: 16] = op == 2'd0 ? hot : 16'd0;
+        assign a_tog_v[16*gr +: 16] = op == 2'd2 ? hot : 16'd0;
+        assign a_rel_v[16*gr +: 16] = op == 2'd3 ? hot : 16'd0;
+        wire        so = act && tg == 5'd16;
+        assign s_set_v[gr] = so && op == 2'd1;
+        assign s_tog_v[gr] = so && op == 2'd2;
+        assign s_clr_v[gr] = so && (op == 2'd0 || op == 2'd3);
+        assign t_we_v[gr]  = act && (tg == 5'd17 || tg == 5'd18);
+        assign t_wd_v[4*gr +: 4] = tg == 5'd17 ? {2'b01, 1'b0, op == 2'd1} : {2'b10, op == 2'd1, 1'b0};
     end endgenerate
 
     // --- Outputs: MCU writes, then rule actions ------------------------------------------
+    reg [15:0] a_set, a_clr, a_tog, a_rel;
+    reg        s_set, s_clr, s_tog;
+    reg [3:0]  t_any;
     integer ko;
+    always @* begin
+        a_set = 0; a_clr = 0; a_tog = 0; a_rel = 0; s_set = 0; s_clr = 0; s_tog = 0; t_any = 0;
+        for (ko = 0; ko < NR; ko = ko + 1) begin
+            a_set = a_set | a_set_v[16*ko +: 16];
+            a_clr = a_clr | a_clr_v[16*ko +: 16];
+            a_tog = a_tog | a_tog_v[16*ko +: 16];
+            a_rel = a_rel | a_rel_v[16*ko +: 16];
+            s_set = s_set | s_set_v[ko];
+            s_clr = s_clr | s_clr_v[ko];
+            s_tog = s_tog | s_tog_v[ko];
+            if (t_we_v[ko]) t_any = t_wd_v[4*ko +: 4];
+        end
+    end
     always @(posedge clk) begin
-        t_we <= 1'b0;
+        t_we <= |t_we_v;
+        t_wd <= t_any;
         if (wr_stb && wr_addr == 6'h00) begin
             o_val <= wr_data[15:0];
             o_oe  <= wr_data[31:16];
+        end else begin
+            o_val <= ((o_val | a_set) & ~a_clr) ^ a_tog;
+            o_oe  <= (o_oe | a_set | a_clr | a_tog) & ~a_rel;
         end
         if (wr_stb && wr_addr == 6'h02) begin
             mask   <= wr_data[15:0];
             evt_en <= wr_data[16];
         end
-        for (ko = 0; ko < NR; ko = ko + 1) if (r_act[ko]) begin : act
-            reg [4:0] tg;
-            reg [1:0] op;
-            tg = r_cfg_v[16*ko + 9 +: 5];
-            op = r_cfg_v[16*ko + 14 +: 2];
-            if (tg < 16) begin
-                case (op)
-                2'd0: begin o_val[tg] <= 1'b0; o_oe[tg] <= 1'b1; end
-                2'd1: begin o_val[tg] <= 1'b1; o_oe[tg] <= 1'b1; end
-                2'd2: begin o_val[tg] <= ~o_val[tg]; o_oe[tg] <= 1'b1; end
-                default: o_oe[tg] <= 1'b0;
-                endcase
-            end else if (tg == 16) begin
-                sync_out <= op == 2'd1 ? 1'b1 : op == 2'd2 ? ~sync_out : 1'b0;
-            end else if (tg == 17 || tg == 18) begin
-                t_we <= 1'b1;
-                t_wd <= tg == 17 ? {2'b01, 1'b0, op == 2'd1} : {2'b10, op == 2'd1, 1'b0};
-            end
-        end
+        sync_out <= ((sync_out | s_set) & ~s_clr) ^ s_tog;
         if (safe || rst) begin o_oe <= 0; sync_out <= 1'b0; evt_en <= 1'b0; end
     end
 
@@ -262,7 +281,7 @@ module rawio #(
                 2'd3: rd_data <= m_hi_v[32*ui +: 32];
                 default: ;
             endcase else if (rd_addr[5:4] == 2'b10 && ri < NR && rd_addr[1:0] == 2'd2)
-                rd_data <= {6'd0, r_arm[ri], r_run[ri], r_missed_v[8*ri +: 8], r_fired_v[16*ri +: 16]};
+                rd_data <= {6'd0, r_arm[ri], r_run[ri], 4'd0, r_missed_v[4*ri +: 4], 8'd0, r_fired_v[8*ri +: 8]};
         endcase
     end
 endmodule

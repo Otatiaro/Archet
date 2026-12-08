@@ -73,30 +73,23 @@ module swo_path #(
     reg [3:0] smp;
     always @(posedge clk_r) smp <= win;
 
-    // --- Configuration into the SWO domain (static while running) ------------------------
-    wire [OB-1:0]     plo_q;
-    wire [2*CB+3:0]   phi_q;
-    wire [2*S*TB-1:0] start_q;
+    // --- Configuration (static while running, changed with the decoders in reset): the
+    // tables are computed in the SWO domain from the period, read across domains ----------
+    wire [OB-1:0]     plo;
+    wire [2*CB+3:0]   phi;
+    wire [2*S*TB-1:0] start;
+    reg  [CB+FB+1:0]  period_r;
+    always @(posedge clk_r) period_r <= period;
     swo_rx_cfg #(.S(S), .FB(FB), .CB(CB)) cfg (
-        .clk(sclk), .period(period), .plo(plo_q), .phi(phi_q), .start(start_q));
-    reg [OB-1:0]     plo;
-    reg [2*CB+3:0]   phi;
-    reg [2*S*TB-1:0] start;
-    reg [1:0]  mode_r = 0;
-    reg [11:0] t15, t25;
-    reg        pol;
-    reg [7:0]  rmax;
-    reg [2:0]  rst_sync = 3'b111;
-    wire [1:0] mode_q;
+        .clk(clk_r), .period(period_r), .plo(plo), .phi(phi), .start(start));
+    wire [11:0] t15 = m_t15, t25 = m_t25;
+    wire        pol = m_pol;
+    wire [7:0]  rmax = runs_max;
+    reg  [1:0]  mode_r = 0;
+    reg  [2:0]  rst_sync = 3'b111;
+    wire [1:0]  mode_q;
     sync2 #(2) s_mode (.clk(clk_r), .d(mode), .q(mode_q));
     always @(posedge clk_r) begin
-        plo   <= plo_q;
-        phi   <= phi_q;
-        start <= start_q;
-        t15   <= m_t15;
-        t25   <= m_t25;
-        pol   <= m_pol;
-        rmax  <= runs_max;
         mode_r <= mode_q;
         rst_sync <= {rst_sync[1:0], ~locked | (mode_q != mode_r)};
     end

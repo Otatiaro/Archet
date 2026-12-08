@@ -2,13 +2,16 @@
 // docs/protocol.md, design notes: fpga/gateware/README.md).
 //
 // Clock domains:
-//   refclk   50 MHz, FPGA_REFCLK (MCO2 of the MCU), system clock: registers, SWD
-//            engine, uplink former, SPRAM FIFOs, raw IOs, UART, time base
+//   refclk   50 MHz, FPGA_REFCLK (MCO2 of the MCU): SWD / JTAG engine (SWCLK up to
+//            50 MHz by the DDR output register of its pin)
+//   clk      25 MHz, refclk / 2 in the fabric on a global buffer, system clock:
+//            registers, time base, uplink former, SPRAM FIFOs, raw IOs, UART, SWO
+//            packer. Crossings with refclk go through FIFOs, toggles and snapshots.
 //   clk_s    137.5 MHz (PLL), SWO sampling, DDR: 275 MS/s
 //   clk_r    68.75 MHz (PLL, GENCLK_HALF), SWO decoders
 //   qspi_clk up to 50 MHz, MCU link, runs only during transactions
 `ifndef NM
-`define NM 4
+`define NM 0
 `endif
 `ifndef NR
 `define NR 4
@@ -47,8 +50,16 @@ module archet_top (
     // the IO cell of pin 37 (SHIELD_IO7), which would then be output only. The
     // one-output PLL leaves it free: clk_r is divided in the fabric and put on a global
     // buffer; the SWO deserialiser finds its phase against clk_s by itself.
-    wire clk = refclk;
+    wire clk_e = refclk;                    // SWD engine
+    wire clk;                               // system, 25 MHz
     wire clk_s, clk_r, locked;
+    reg  clk_ff = 1'b0;
+    always @(posedge clk_e) clk_ff <= ~clk_ff;
+`ifdef SIM
+    assign #3 clk = clk_ff;
+`else
+    SB_GB gb_sys (.USER_SIGNAL_TO_GLOBAL_BUFFER(clk_ff), .GLOBAL_BUFFER_OUTPUT(clk));
+`endif
 `ifdef SIM
     sim_pll pll (.REFERENCECLK(refclk), .PLLOUTGLOBAL(clk_s), .LOCK(locked));
 `else
@@ -70,6 +81,8 @@ module archet_top (
     reg [3:0] por = 4'hF;
     always @(posedge clk) if (por != 0) por <= por - 1'b1;
     wire rst = por != 0;
+    wire rst_e;
+    sync2 #(1) s_rst (.clk(clk_e), .d(rst), .q(rst_e));
 
     // =====================================================================================
     // MCU link
@@ -93,7 +106,7 @@ module archet_top (
     wire        ncs_s, rw_stb, rr_stb, rr_valid;
     wire [7:0]  rw_addr, rr_addr;
     wire [31:0] rw_data, rr_data;
-    qspi_slave #(.DUMMY(8)) qspi (
+    qspi_slave #(.DUMMY(13)) qspi (
         .qclk(qspi_clk), .ncs(qspi_ncs), .din_r(q_din_r), .din_f(q_din_f), .dout_r(q_dout_r),
         .dout_f(q_dout_f), .oe(q_oe), .ds_we(ds_we), .ds_id(ds_id), .ds_data(ds_data),
         .bb_raddr(bb_raddr), .bb_rdata(bb_rdata), .blk_wgray(blk_wgray), .blk_rgray(blk_rgray),
@@ -104,11 +117,12 @@ module archet_top (
     // Downlink FIFOs: 0 SWD commands, 1 UART TX
     wire       c_empty, c_re, c_flush, c_ovf, c_ovf_q;
     wire [7:0] c_rd;
-    wire [11:0] c_free;
+    wire [11:0] c_free_e, c_free;
     afifo #(.DW(8), .AW(11)) f_cmd (
         .wclk(qspi_clk), .we(ds_we && ds_id == 2'd0), .wd(ds_data), .wfull(), .wovf(c_ovf_q),
-        .rclk(clk), .re(c_re), .rd(c_rd), .rempty(c_empty), .rlevel(), .rfree(c_free),
+        .rclk(clk_e), .re(c_re), .rd(c_rd), .rempty(c_empty), .rlevel(), .rfree(c_free_e),
         .rflush(c_flush));
+    snapshot #(12) s_cfree (.sclk(clk_e), .d(c_free_e), .dclk(clk), .q(c_free));
     sync2 #(1) s_covf (.clk(clk), .d(c_ovf_q), .q(c_ovf));
     wire       ut_empty, ut_re;
     wire [7:0] ut_rd;
@@ -151,48 +165,93 @@ module archet_top (
     // SWD / JTAG engine
     // =====================================================================================
     wire swclk0, swclk1, dio_o, dio_oe, tdi_o, dio_i0, dio_i1, tdo_q, tdo_s;
-    wire r_we, r_commit, r_ready, r_flush, e_pin_we, swd_idle, swd_err;
-    wire [15:0] r_wd;
+    wire r_we, r_mark, r_full, e_pin_we, swd_idle_e, swd_err_e, swd_idle, swd_err;
+    wire [31:0] r_wd;
     wire [3:0]  e_pin_wd;
+    // configuration: static while the engine runs, read across the clock domains
+    wire [15:0] e_div = swd_div;
+    wire [31:0] e_cfg = swd_cfg;
+    reg  [5:0]  e_pre = 0;
+    reg         e_tick = 1'b0;
+    always @(posedge clk_e) begin
+        e_pre  <= e_pre == 6'd49 ? 6'd0 : e_pre + 1'b1;
+        e_tick <= e_pre == 6'd49;
+    end
+    wire e_clear, e_abort;
+    pulse_cdc p_clear (.sclk(clk), .p(swd_clear), .dclk(clk_e), .q(e_clear));
+    pulse_cdc p_abort (.sclk(clk), .p(swd_abort), .dclk(clk_e), .q(e_abort));
 `ifndef NO_SWD
     swd_engine swd (
-        .clk(clk), .rst(rst), .cfg_div(swd_div), .cfg_sdly(swd_cfg[5:0]), .cfg_trn(swd_cfg[7:6]),
-        .cfg_mode(swd_cfg[9:8]), .cfg_dataph(swd_cfg[10]), .cfg_retry(swd_cfg[23:16]),
-        .cfg_idle(swd_cfg[29:24]), .tick_us(tick_us), .clear_err(swd_clear), .abort(swd_abort),
+        .clk(clk_e), .rst(rst_e), .cfg_div(e_div), .cfg_sdly(e_cfg[5:0]), .cfg_trn(e_cfg[7:6]),
+        .cfg_mode(e_cfg[9:8]), .cfg_dataph(e_cfg[10]), .cfg_retry(e_cfg[23:16]),
+        .cfg_idle(e_cfg[29:24]), .tick_us(e_tick), .clear_err(e_clear), .abort(e_abort),
         .c_empty(c_empty), .c_re(c_re), .c_rd(c_rd),
-        .r_we(r_we), .r_wd(r_wd), .r_commit(r_commit), .r_ready(r_ready), .r_flush(r_flush),
+        .r_we(r_we), .r_wd(r_wd), .r_mark(r_mark), .r_full(r_full),
         .o_clk0(swclk0), .o_clk1(swclk1), .o_dio(dio_o), .o_oe(dio_oe), .o_tdi(tdi_o),
         .i_dio0(dio_i0), .i_dio1(dio_i1), .i_tdo(tdo_s), .pin_we(e_pin_we), .pin_wd(e_pin_wd),
-        .idle(swd_idle), .err(swd_err));
+        .idle(swd_idle_e), .err(swd_err_e));
 `else
-    assign c_re = 1'b0; assign r_we = 1'b0; assign r_wd = 0; assign r_commit = 1'b0;
-    assign r_flush = 1'b0; assign swclk0 = 1'b1; assign swclk1 = 1'b1; assign dio_o = 1'b0;
-    assign dio_oe = 1'b0; assign tdi_o = 1'b0; assign e_pin_we = 1'b0; assign e_pin_wd = 0;
-    assign swd_idle = 1'b1; assign swd_err = 1'b0;
+    assign c_re = 1'b0; assign r_we = 1'b0; assign r_wd = 0; assign r_mark = 1'b0;
+    assign swclk0 = 1'b1; assign swclk1 = 1'b1; assign dio_o = 1'b0; assign dio_oe = 1'b0;
+    assign tdi_o = 1'b0; assign e_pin_we = 1'b0; assign e_pin_wd = 0;
+    assign swd_idle_e = 1'b1; assign swd_err_e = 1'b0;
 `endif
+    assign c_flush = e_abort;
+    sync2 #(1) s_tdo (.clk(clk_e), .d(tdo_q), .q(tdo_s));
+    sync2 #(2) s_est (.clk(clk), .d({swd_err_e, swd_idle_e}), .q({swd_err, swd_idle}));
 
-    assign c_flush = swd_abort;
-    sync2 #(1) s_tdo (.clk(clk), .d(tdo_q), .q(tdo_s));
-
-    SB_IO #(.PIN_TYPE(6'b0100_01)) io_swclk (.PACKAGE_PIN(tgt_swclk), .OUTPUT_CLK(clk),
+    SB_IO #(.PIN_TYPE(6'b0100_01)) io_swclk (.PACKAGE_PIN(tgt_swclk), .OUTPUT_CLK(clk_e),
         .CLOCK_ENABLE(1'b1), .D_OUT_0(swclk0), .D_OUT_1(swclk1));
-    SB_IO #(.PIN_TYPE(6'b1101_00)) io_swdio (.PACKAGE_PIN(tgt_swdio), .INPUT_CLK(clk),
-        .OUTPUT_CLK(clk), .CLOCK_ENABLE(1'b1), .OUTPUT_ENABLE(dio_oe), .D_OUT_0(dio_o),
+    SB_IO #(.PIN_TYPE(6'b1101_00)) io_swdio (.PACKAGE_PIN(tgt_swdio), .INPUT_CLK(clk_e),
+        .OUTPUT_CLK(clk_e), .CLOCK_ENABLE(1'b1), .OUTPUT_ENABLE(dio_oe), .D_OUT_0(dio_o),
         .D_IN_0(dio_i0), .D_IN_1(dio_i1));
-    SB_IO #(.PIN_TYPE(6'b0101_01)) io_dir (.PACKAGE_PIN(tgt_swdio_dir), .OUTPUT_CLK(clk),
-        .CLOCK_ENABLE(1'b1), .D_OUT_0(dio_oe));
-    SB_IO #(.PIN_TYPE(6'b0101_01)) io_tdi (.PACKAGE_PIN(tgt_tdi), .OUTPUT_CLK(clk),
+    // TGT_SWDIO_DIR (pin 34) shares its IO tile with SHIELD_IO7 (system clock): driven by a
+    // fabric register that switches with the OE register of the SWDIO cell.
+    reg dir_q = 1'b0;
+    always @(posedge clk_e) dir_q <= dio_oe;
+    SB_IO #(.PIN_TYPE(6'b0110_01)) io_dir (.PACKAGE_PIN(tgt_swdio_dir), .D_OUT_0(dir_q));
+    SB_IO #(.PIN_TYPE(6'b0101_01)) io_tdi (.PACKAGE_PIN(tgt_tdi), .OUTPUT_CLK(clk_e),
         .CLOCK_ENABLE(1'b1), .D_OUT_0(tdi_o));
 
-    // SWD results: uplink stream 0
+    // Results: 32-bit words (and the MARK flag) to the system clock, then two 16-bit
+    // words each into the SPRAM FIFO of uplink stream 0, committed together; a MARK
+    // flushes the stream once written.
+    wire        rr_empty;
+    wire [32:0] rr_rd;
+    reg         rr_re = 1'b0, rr_v = 1'b0, mv_we = 1'b0, mv_hi = 1'b0, mv_mark = 1'b0;
+    reg  [31:0] mv_w;
+    wire        r_ready;
+    afifo #(.DW(33), .AW(8), .COUNTS(0)) f_rcdc (
+        .wclk(clk_e), .we(r_we), .wd({r_mark, r_wd}), .wfull(r_full), .wovf(),
+        .rclk(clk), .re(rr_re), .rd(rr_rd), .rempty(rr_empty), .rlevel(), .rfree(),
+        .rflush(1'b0));
+    reg r_flush = 1'b0;
+    always @(posedge clk) begin
+        rr_re   <= 1'b0;
+        rr_v    <= rr_re;
+        r_flush <= 1'b0;
+        if (rr_v) begin mv_w <= rr_rd[31:0]; mv_mark <= rr_rd[32]; mv_we <= 1'b1; mv_hi <= 1'b0; end
+        else if (mv_we && r_ready) begin
+            if (mv_hi) begin mv_we <= 1'b0; r_flush <= mv_mark; end
+            mv_hi <= ~mv_hi;
+        end
+        if (!rr_empty && !rr_re && !rr_v && !mv_we) rr_re <= 1'b1;
+        if (rst) begin mv_we <= 1'b0; rr_v <= 1'b0; end
+    end
     wire [15:0] l0, rd0;
     wire        pop0, rv0;
     spram_fifo #(.NB(1)) f_res (
-        .clk(clk), .rst(rst || flush_swd), .we(r_we), .wslot_we(1'b0), .wslot(2'd0), .wd(r_wd),
-        .wready(r_ready), .wreserve(1'b0), .wcommit(r_commit), .wfree(), .pop(pop0),
-        .rvalid(rv0), .rd(rd0), .level(l0));
+        .clk(clk), .rst(rst || flush_swd), .we(mv_we), .wslot_we(1'b0), .wslot(2'd0),
+        .wd(mv_hi ? mv_w[31:16] : mv_w[15:0]), .wready(r_ready), .wreserve(1'b0),
+        .wcommit(mv_hi), .wfree(), .pop(pop0), .rvalid(rv0), .rd(rd0), .level(l0));
     reg [2:0] r_flush_d = 0;
     always @(posedge clk) r_flush_d <= {r_flush_d[1:0], r_flush};
+
+    // Engine PINS commands to the system clock (a few us apart at most once per command)
+    wire e_pin_we_s;
+    reg  [3:0] e_pin_wd_h = 0;
+    always @(posedge clk_e) if (e_pin_we) e_pin_wd_h <= e_pin_wd;
+    pulse_cdc p_pins (.sclk(clk_e), .p(e_pin_we), .dclk(clk), .q(e_pin_we_s));
 
     // Target pins: registers, engine PINS command and rules; active high (2N7002)
     reg nrst_q = 1'b0, io0_q = 1'b0;
@@ -200,7 +259,7 @@ module archet_top (
     wire [3:0] t_wd;
     always @(posedge clk) begin
         if (pins_we)  begin if (pins_wd[2]) nrst_q <= pins_wd[0]; if (pins_wd[3]) io0_q <= pins_wd[1]; end
-        if (e_pin_we) begin if (e_pin_wd[2]) nrst_q <= e_pin_wd[0]; if (e_pin_wd[3]) io0_q <= e_pin_wd[1]; end
+        if (e_pin_we_s) begin if (e_pin_wd_h[2]) nrst_q <= e_pin_wd_h[0]; if (e_pin_wd_h[3]) io0_q <= e_pin_wd_h[1]; end
         if (t_we)     begin if (t_wd[2]) nrst_q <= t_wd[0]; if (t_wd[3]) io0_q <= t_wd[1]; end
         if (rst) begin nrst_q <= 1'b0; io0_q <= 1'b0; end
     end

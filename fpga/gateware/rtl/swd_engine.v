@@ -1,9 +1,10 @@
-// SWD / JTAG / cJTAG (OScan1) engine, system clock (50 MHz).
+// SWD / JTAG / cJTAG (OScan1) engine, on FPGA_REFCLK (50 MHz); the rest of the
+// gateware runs at 25 MHz, the engine meets it through clock-domain FIFOs.
 //
 // Executes a queue of 32-bit command words (docs/protocol.md, "SWD stream") without
 // the MCU: SWD transfers with WAIT retries, parity and block repeats, raw sequences,
 // JTAG sequences and scans, OScan1 escapes, target pins, delays and markers. Results
-// go to the SWD uplink stream as 32-bit words (two 16-bit FIFO words, low first).
+// go to the SWD uplink stream as 32-bit words.
 //
 // Bit timing: one bit (or OScan1 slot) lasts N = cfg_div system cycles. SWCLK/TCK is
 // produced by the DDR output register of its pin, so N = 1 gives 50 MHz: low during
@@ -37,11 +38,10 @@ module swd_engine (
     output wire        c_re,
     input  wire [7:0]  c_rd,
     // results (SPRAM FIFO write side)
-    output reg         r_we = 1'b0,
-    output reg  [15:0] r_wd,
-    output wire        r_commit,
-    input  wire        r_ready,
-    output reg         r_flush = 1'b0,
+    output wire        r_we,
+    output wire [31:0] r_wd,
+    output wire        r_mark,
+    input  wire        r_full,
     // pins
     output reg         o_clk0 = 1'b1,  // SWCLK during the first half of the next cycle
     output reg         o_clk1 = 1'b1,  // its second half (one cycle later, see below)
@@ -60,21 +60,18 @@ module swd_engine (
     // ===================================================================================
     // Command word assembler: bytes, little endian.
     // ===================================================================================
-    reg  [31:0] asm_w, word;
+    reg  [31:0] word;
     reg  [1:0]  nb = 0;
     reg         rd_pend = 1'b0, w_valid = 1'b0;
     wire        w_take;
-    assign c_re = !c_empty && !rd_pend && !abort && !(nb == 2'd3 && w_valid && !w_take);
+    assign c_re = !c_empty && !rd_pend && !abort && !w_valid;
     always @(posedge clk) begin
         rd_pend <= c_re;
         if (w_take) w_valid <= 1'b0;
         if (rd_pend) begin
-            asm_w <= {c_rd, asm_w[31:8]};
-            nb    <= nb + 1'b1;
-            if (nb == 2'd3) begin
-                word    <= {c_rd, asm_w[31:8]};
-                w_valid <= 1'b1;
-            end
+            word <= {c_rd, word[31:8]};
+            nb   <= nb + 1'b1;
+            if (nb == 2'd3) w_valid <= 1'b1;
         end
         if (rst || abort) begin
             nb <= 0; w_valid <= 1'b0; rd_pend <= 1'b0;
@@ -212,36 +209,14 @@ module swd_engine (
     wire cap_quiet = tok_zero && !cap_slot;
 
     // ===================================================================================
-    // Result words: low half then high half, committed together.
+    // Result words: one 32-bit word per push into the clock-domain FIFO (r_mark: MARK).
     // ===================================================================================
-    reg        res_v = 1'b0, res_hi = 1'b0, res_mark = 1'b0;
-    reg [31:0] res_w;
     reg        push = 1'b0, push_mark = 1'b0;
     reg [31:0] push_w;
-    wire       res_free = !res_v && !push;
-    assign r_commit = res_hi;
-    always @(posedge clk) begin
-        r_flush <= 1'b0;
-        if (push) begin
-            res_v <= 1'b1; res_w <= push_w; res_hi <= 1'b0; res_mark <= push_mark;
-        end else if (res_v) begin
-            if (!r_we) begin
-                r_we <= 1'b1;
-                r_wd <= res_w[15:0];
-            end else if (r_ready) begin
-                if (res_hi) begin
-                    r_we    <= 1'b0;
-                    res_v   <= 1'b0;
-                    res_hi  <= 1'b0;
-                    r_flush <= res_mark;
-                end else begin
-                    r_wd   <= res_w[31:16];
-                    res_hi <= 1'b1;
-                end
-            end
-        end
-        if (rst) begin res_v <= 1'b0; r_we <= 1'b0; res_hi <= 1'b0; end
-    end
+    wire       res_free = !r_full && !push;
+    assign r_we   = push;
+    assign r_wd   = push_w;
+    assign r_mark = push_mark;
 
     // ===================================================================================
     // Sequencer
@@ -259,12 +234,10 @@ module swd_engine (
     reg [7:0]  op, p8;
     reg [15:0] n16, xi, nok, rem;
     reg [7:0]  retries;
-    reg [31:0] wdata;
     reg [2:0]  ack;
     reg        ok, perr, xerr, rnw, skip;
     reg [23:0] dly;
     reg        tms_words, have_tms, cap_on, scan_ir, scan_pre;
-    reg [31:0] tmsw;
     reg [15:0] cap_need, pushed_n;
     reg [4:0]  align_n;
 
@@ -275,11 +248,13 @@ module swd_engine (
     always @(posedge clk) nwords <= (cap_need + 16'd31) >> 5;
 
     assign w_take = (st == S_FETCH && w_valid) ||
-                    (st == S_XNEXT && w_valid && !rnw && xi != n16) ||
+                    (st == S_XNEXT && w_valid && !rnw && xi != n16 && (skip || xerr)) ||
+                    (st == S_XIDLE && phy_ready && !issue && !rnw) ||
+                    (st == S_XFAIL && !(ack == 3'b010 && retries != cfg_retry) && !rnw) ||
                     (st == S_SEQ && w_valid && phy_ready && !issue && !scan_pre && rem != 0 &&
                      op != OP_SEQI);
 
-    assign idle = st == S_FETCH && !w_valid && phy_quiet && !res_v && !push && c_empty;
+    assign idle = st == S_FETCH && !w_valid && phy_quiet && !push && c_empty;
 
     always @(posedge clk) begin
         issue     <= 1'b0;
@@ -362,10 +337,7 @@ module swd_engine (
                     if (res_free) begin push <= 1'b1; push_w <= 0; xi <= xi + 1'b1; end
                 end else if (w_valid) xi <= xi + 1'b1;
             end else if (rnw) st <= S_XREQ;
-            else if (w_valid) begin
-                wdata <= word;
-                st <= S_XREQ;
-            end
+            else if (w_valid) st <= S_XREQ;           // write data stays in `word`
         S_XREQ: if (phy_ready && !issue && cap_quiet && !c_valid) begin
             cap_clr <= 1'b1;
             issue <= 1'b1; p_last <= 1'b0; p_kind <= K_OUT; p_n <= 5'd7; p_d <= {24'd0, req_byte}; p_cap <= 1'b0;
@@ -422,11 +394,11 @@ module swd_engine (
                 st <= S_XIDLE;
         end
         S_XWDATA: if (phy_ready && !issue) begin
-            issue <= 1'b1; p_last <= 1'b0; p_kind <= K_OUT; p_n <= 5'd31; p_d <= ok ? wdata : 32'd0; p_cap <= 1'b0;
+            issue <= 1'b1; p_last <= 1'b0; p_kind <= K_OUT; p_n <= 5'd31; p_d <= ok ? word : 32'd0; p_cap <= 1'b0;
             st <= S_XWPAR;
         end
         S_XWPAR: if (phy_ready && !issue) begin
-            issue <= 1'b1; p_last <= 1'b0; p_kind <= K_OUT; p_n <= 5'd0; p_d <= {31'd0, ok & ^wdata}; p_cap <= 1'b0;
+            issue <= 1'b1; p_last <= 1'b0; p_kind <= K_OUT; p_n <= 5'd0; p_d <= {31'd0, ok & ^word}; p_cap <= 1'b0;
             st <= ok ? S_XIDLE : S_XFAIL;
         end
         S_XIDLE: if (phy_ready && !issue) begin
@@ -479,7 +451,7 @@ module swd_engine (
                 end
             end else if (w_valid && phy_ready && !issue) begin
                 if (tms_words && !have_tms) begin
-                    tmsw <= word; have_tms <= 1'b1;
+                    p_d <= word; have_tms <= 1'b1;
                 end else begin
                     have_tms <= 1'b0;
                     rem <= rem - chunk;
@@ -493,7 +465,7 @@ module swd_engine (
                         OP_SEQO: begin p_kind <= K_OUT; p_d <= word; end
                         OP_JSEQ: begin
                             p_kind <= K_JTAG; p_t <= word;
-                            p_d <= tms_words ? tmsw : {32{p8[2]}};
+                            if (!tms_words) p_d <= {32{p8[2]}};
                         end
                         default: begin              // JTAG_SCAN: TMS 1 on the last bit
                             p_kind <= K_JTAG; p_t <= word; p_d <= 32'd0;

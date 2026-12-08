@@ -11,8 +11,9 @@
 //   w7  info_b (UART TX FIFO free bytes)
 //   w8..w263  payload
 //
-// A stream is due when it holds a full payload (256 words), or when it holds data
-// and its oldest data waited `timeout_us` or a flush was requested. Priority among
+// A stream is due when it holds a full payload (256 words), or when it held data
+// across two periods of `timeout_us` (it waited between 1 and 2 timeouts), or after a
+// flush. Priority among
 // due streams: 1 (SWO), 2 (events), 0 (SWD), 3 (UART); full payloads first.
 module uplink #(
     parameter NS = 4
@@ -50,7 +51,9 @@ module uplink #(
 
     // --- Due streams (registered) ---------------------------------------------------
     reg [NS-1:0] full = 0, due = 0, fl = 0;
-    reg [10*NS-1:0] age = 0;                 // microseconds, saturating at 1023
+    reg [2*NS-1:0]  age = 0;                 // timeout periods seen while holding data, saturating at 2
+    reg [9:0]       tcnt = 0;                // shared timeout period, microseconds
+    wire            tper = tick_us && tcnt == 0;
     reg [8*NS-1:0]  seq = 0;
     integer i;
 
@@ -61,16 +64,17 @@ module uplink #(
 
     always @(posedge clk) begin
         for (i = 0; i < NS; i = i + 1) begin
-            full[i] <= lv(level, i) >= 16'd256;
-            due[i]  <= lv(level, i) != 0 && ({6'd0, age[10*i +: 10]} >= timeout_us || fl[i]);
+            full[i] <= lv(level, i) >> 8 != 0;
+            due[i]  <= lv(level, i) != 0 && (age[2*i +: 2] == 2'd2 || fl[i]);
             if (lv(level, i) == 0)
-                age[10*i +: 10] <= 0;
-            else if (tick_us && age[10*i +: 10] != 10'h3FF)
-                age[10*i +: 10] <= age[10*i +: 10] + 1'b1;
+                age[2*i +: 2] <= 0;
+            else if (tper && age[2*i +: 2] != 2'd2)
+                age[2*i +: 2] <= age[2*i +: 2] + 1'b1;
             if (flush[i]) fl[i] <= 1'b1;
         end
+        if (tick_us) tcnt <= tcnt == 0 ? timeout_us[9:0] - 1'b1 : tcnt - 1'b1;
         if (st == DONE) begin
-            age[10*sel +: 10] <= 0;
+            age[2*sel +: 2] <= 0;
             // The flush holds until the stream has been drained (levels are exact
             // here: the last pop is 8 cycles old).
             if (!flush[sel] && lv(level, sel) == 0) fl[sel] <= 1'b0;
@@ -118,7 +122,7 @@ module uplink #(
         case (st)
         IDLE: if (!rst && used != 2'd2 && pick_ok) begin
             sel  <= pick;
-            len  <= lsel >= 16'd256 ? 9'd256 : lsel[8:0];
+            len  <= lsel >> 8 != 0 ? 9'd256 : lsel[8:0];
             npop <= 0;
             nrcv <= 0;
             st   <= FILL;

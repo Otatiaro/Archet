@@ -7,9 +7,9 @@
 `timescale 1ns/1ps
 module tb_link;
     parameter real T = 20.0;       // QSPI clock period
-    parameter real TSYS = 20.0;    // system clock period
+    parameter real TSYS = 40.0;    // system clock period
     parameter integer SEED = 1;
-    parameter integer DUMMY = 8;
+    parameter integer DUMMY = 13;
     integer seed = SEED;
     integer errors = 0;
 
@@ -21,7 +21,7 @@ module tb_link;
     end
     wire mclk, ncs;
     wire [3:0] io;
-    octospi_model #(.T(T), .TSAMPLE(4.0 + T / 4 + 1.0), .DUMMY(DUMMY)) mcu (.clk(mclk), .ncs(ncs), .io(io));
+    octospi_model #(.T(T), .TSAMPLE(4.0 + T / 4 + 1.0), .DUMMY(DUMMY), .TCSH(300.0)) mcu (.clk(mclk), .ncs(ncs), .io(io));
     wire qclk;
     assign #4 qclk = mclk;        // fabric routing of the clock to its global buffer
 
@@ -216,9 +216,9 @@ module tb_link;
             end
             dn_sent = dn_sent + n;
             mcu.write_stream(0, n);
-            #(1000 + n * 60);       // the reader drains ~3/8 byte per cycle
+            #(1000 + n * 120);      // the reader drains ~3/8 byte per cycle
         end
-        #5000;
+        #20000;
         if (dn_got != dn_sent) begin
             $display("DOWN: sent %0d got %0d", dn_sent, dn_got); errors = errors + 1;
         end

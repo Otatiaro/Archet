@@ -21,6 +21,7 @@ def main():
     ap.add_argument("--seeds", type=int, default=3)
     ap.add_argument("--define", action="append", default=[])
     ap.add_argument("--tag", default="top")
+    ap.add_argument("--pack", action="store_true", help="pack only: logic cells")
     a = ap.parse_args()
     build = os.path.join(HERE, "build")
     os.makedirs(build, exist_ok=True)
@@ -38,9 +39,15 @@ def main():
                        capture_output=True, text=True)
     if r.returncode:
         sys.exit(r.stdout + r.stderr)
+    if a.pack:
+        r = subprocess.run(["nextpnr-ice40", "--up5k", "--package", "sg48", "--json", net, "--pcf", pcf,
+                            "--pack-only"], capture_output=True, text=True)
+        lc = [l for l in r.stderr.splitlines() if "ICESTORM_LC:" in l]
+        print(a.tag, lc[0].split(":", 1)[1].strip() if lc else r.stderr[-500:])
+        return
     clocks = os.path.join(build, "clocks.py")
     with open(clocks, "w") as fh:
-        fh.write('ctx.addClock("refclk", 50)\nctx.addClock("qspi_clk", 50)\nctx.addClock("clk_r", 68.75)\n')
+        fh.write('ctx.addClock("refclk", 50)\nctx.addClock("qspi_clk", 50)\nctx.addClock("clk_r", 68.75)\nctx.addClock("clk", 25)\n')
     def pnr(seed):
         tag = f"{a.tag}_s{seed}"
         rep = os.path.join(build, tag + ".report.json")

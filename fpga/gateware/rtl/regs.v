@@ -1,6 +1,8 @@
 // Register file (system clock), time base, PPS and SYNC_IN capture, watchdog and
 // arming of the shield outputs. Register map: docs/protocol.md.
-module regs (
+module regs #(
+    parameter CLK_MHZ = 25
+) (
     input  wire        clk,
     input  wire        rst,
     // from the QSPI slave
@@ -49,15 +51,15 @@ module regs (
     reg [5:0] pre = 0;
     always @(posedge clk) begin
         now     <= now + 1'b1;
-        pre     <= pre == 6'd49 ? 6'd0 : pre + 1'b1;
-        tick_us <= pre == 6'd49;
+        pre     <= pre == CLK_MHZ - 1 ? 6'd0 : pre + 1'b1;
+        tick_us <= pre == CLK_MHZ - 1;
     end
 
     // PPS and SYNC_IN: time of the rising edge in half cycles. The samples are those
     // of the previous cycle.
     reg        pps_p = 0, sync_p = 0;
     reg [31:0] pps_t = 0, sync_t = 0;
-    reg [15:0] pps_n = 0, sync_n = 0;
+    reg [7:0]  pps_n = 0, sync_n = 0;
     wire [31:0] th = {now[30:0], 1'b0};    // the samples are two half cycles older
     always @(posedge clk) begin
         pps_p  <= pps_s[1];
@@ -126,9 +128,9 @@ module regs (
             8'h04: rr_data <= now[31:0];
             8'h05: rr_data <= {16'd0, time_hi};
             8'h06: rr_data <= pps_t;
-            8'h07: rr_data <= {16'd0, pps_n};
+            8'h07: rr_data <= {24'd0, pps_n};
             8'h08: rr_data <= sync_t;
-            8'h09: rr_data <= {16'd0, sync_n};
+            8'h09: rr_data <= {24'd0, sync_n};
             8'h0B: rr_data <= {30'd0, wdog_exp, armed};
             default: rr_data <= rr_addr[7:6] == 2'b01 ? io_rd : 32'd0;
             endcase

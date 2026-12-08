@@ -24,7 +24,7 @@ module tb_top;
     always #10 refclk = ~refclk;
     wire mclk, ncs;
     wire [3:0] qio;
-    octospi_model #(.T(20.0), .TSAMPLE(4.0 + 5.0 + 1.0), .TCSH(200.0)) mcu (.clk(mclk), .ncs(ncs), .io(qio));
+    octospi_model #(.T(20.0), .TSAMPLE(4.0 + 5.0 + 1.0), .TCSH(200.0), .DUMMY(13)) mcu (.clk(mclk), .ncs(ncs), .io(qio));
     wire qclk;
     assign #4 qclk = mclk;
     wire irq, sync_out, shield_oe_n, led_link, led_spare;
@@ -169,9 +169,9 @@ module tb_top;
         wreg(8'h11, {2'd0, 6'd0, 8'd8, 5'd0, 1'b0, 2'd0, 2'd0, 6'd2});
         wreg(8'h19, 15'd352);                              // SWO 50 MBd: 5.5 samples/bit
         wreg(8'h18, {8'd0, 8'd200, 8'd50, 5'd0, 1'b0, 2'd1});  // UART mode, gap 50 cycles
-        wreg(8'h1C, 20'd160);                              // target UART 5 Mbaud
+        wreg(8'h1C, 20'd80);                               // target UART 5 Mbaud (40 ns cycles)
         wreg(8'h40 + 8'h02, {15'd0, 1'b1, 16'h000F});      // events on IO0..3
-        wreg(8'h40 + 8'h21, 32'd24);                       // rule 0: 0.5 us
+        wreg(8'h40 + 8'h21, 32'd10);                       // rule 0: 11 x 40 ns
         wreg(8'h40 + 8'h20, {15'd0, 2'd2, 5'd8, 1'b1, 1'b1, 2'b01, 5'd0}); // IO0 rising -> IO8 toggles
         wreg(8'h0A, 200);                                  // watchdog 200 us
         wreg(8'h0B, 32'h2131_4D41);                        // arm
@@ -185,7 +185,7 @@ module tb_top;
         #100;
         if (sync_out !== 1'b1) begin $display("SYNC_OUT %b", sync_out); errors = errors + 1; end
         wreg(8'h0E, 0);
-        // PPS and SYNC_IN: three pulses 5 us apart, SYNC_IN 3 ns after PPS (10 ns units)
+        // PPS and SYNC_IN: three pulses 5 us apart, SYNC_IN 3 ns after PPS (20 ns units)
         tt = $realtime;
         for (i = 0; i < 3; i = i + 1) begin
             #(tt + 5000.0 * (i + 1) - $realtime) pps = 1'b1; #3 sync_in = 1'b1; #200 pps = 1'b0; sync_in = 1'b0;
@@ -193,8 +193,8 @@ module tb_top;
         end
         rreg(8'h07, v); if (v != 3) begin $display("PPS count %0d", v); errors = errors + 1; end
         rreg(8'h09, v); if (v != 3) begin $display("SYNC_IN count %0d", v); errors = errors + 1; end
-        rreg(8'h06, v); if (v - t_pps < 499 || v - t_pps > 501) begin $display("PPS period %0d x 10 ns", v - t_pps); errors = errors + 1; end
-        if (t_sync - t_pps > 1) begin $display("PPS to SYNC_IN %0d x 10 ns for 3 ns", t_sync - t_pps); errors = errors + 1; end
+        rreg(8'h06, v); if (v - t_pps < 249 || v - t_pps > 251) begin $display("PPS period %0d x 20 ns", v - t_pps); errors = errors + 1; end
+        if (t_sync - t_pps > 1) begin $display("PPS to SYNC_IN %0d x 20 ns for 3 ns", t_sync - t_pps); errors = errors + 1; end
 
         // everything at once
         swo_run = 1'b1;

@@ -173,11 +173,14 @@ module tb_top;
         wreg(8'h18, {8'd0, 8'd200, 8'd50, 5'd0, 1'b0, 2'd1});  // UART mode, gap 50 cycles
         wreg(8'h1C, 20'd80);                               // target UART 5 Mbaud (40 ns cycles)
         wreg(8'h40 + 8'h02, {15'd0, 1'b1, 16'h000F});      // events on IO0..3
-        wreg(8'h40 + 8'h21, 32'd10);                       // rule 0: 11 x 40 ns
-        wreg(8'h40 + 8'h20, {15'd0, 2'd2, 5'd8, 1'b1, 1'b1, 2'b01, 5'd0}); // IO0 rising -> IO8 toggles
+        // a rule enabled before arming stays off
+        wreg(8'h40 + 8'h20, {15'd0, 2'd2, 5'd8, 1'b1, 1'b1, 2'b01, 5'd0});
+        rreg(8'h40 + 8'h22, v); if (v[25]) begin $display("rule enabled while disarmed"); errors = errors + 1; end
         wreg(8'h0A, 200);                                  // watchdog 200 us
         wreg(8'h0B, 32'h2131_4D41);                        // arm
         rreg(8'h0B, v); if (v[0] !== 1'b1) begin $display("not armed"); errors = errors + 1; end
+        wreg(8'h40 + 8'h21, 32'd10);                       // rule 0: 11 x 40 ns
+        wreg(8'h40 + 8'h20, {15'd0, 2'd2, 5'd8, 1'b1, 1'b1, 2'b01, 5'd0}); // IO0 rising -> IO8 toggles
         #100;
         if (shield_oe_n !== 1'b0) begin $display("OE_N not driven low when armed"); errors = errors + 1; end
         wreg(8'h0F, 2'b01);                                // LED_LINK on

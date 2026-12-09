@@ -27,7 +27,7 @@ module regs #(
     output reg  [31:0] swo_cfg = 0,
     output reg  [14:0] swo_period = 15'd352,
     output reg  [31:0] swo_manch = 0,
-    output reg  [19:0] uart_div = 20'd868,
+    output reg  [19:0] uart_div = 20'd434,     // 921.6 kbaud
     output reg  [1:0]  leds = 0,
     output reg         sync_out_reg = 1'b0,
     output reg  [7:0]  control = 0,   // one-cycle pulses

@@ -54,7 +54,7 @@ SWD `MARK` command sends the SWD results at once. Priority among ready streams: 
 events, SWD results, UART; full payloads first.
 
 Stream FIFOs behind the block buffers, on the Spartan-6: SWD results 4,096 words of 16
-bits (2,048 results) plus 256 results in the clock crossing, SWO 8,192 words, events
+bits (2,048 results) plus 256 results in the clock crossing, SWO 16,384 words (32 KB), events
 4,096 words (2,048 records) plus 256 records of staging, UART RX 256 words. When the
 firmware does not read fast enough: the SWD engine waits (no result is lost); SWO data
 is dropped and a record of type 3 marks the gap (flag [0]); event records are dropped,
@@ -113,7 +113,7 @@ registers are write only (the firmware keeps their values).
 | 0x18 | SWO_CFG | W | [1:0] mode (0 off, 1 UART, 2 Manchester, 3 run lengths), [2] Manchester polarity, [15:8] record gap (40 ns cycles), [23:16] run lengths to capture |
 | 0x19 | SWO_PERIOD | W | UART bit period in samples (275 MS/s), 6 fractional bits |
 | 0x1A | SWO_MANCH | W | [11:0] 1.5 half bits, [27:16] 2.5 half bits, in samples |
-| 0x1C | UART_DIV | W | bit period in 40 ns cycles, 4 fractional bits (≥ 4.0: 6.25 Mbaud at most; simulated up to 5 Mbaud). Reset: 868 (460.8 kbaud) |
+| 0x1C | UART_DIV | W | bit period in 40 ns cycles, 4 fractional bits (≥ 4.0: 6.25 Mbaud at most; simulated up to 5 Mbaud). Reset: 434 (921.6 kbaud) |
 | 0x40–0x7F | raw IO block | | see below |
 
 Shield arming: the shield drivers (SHIELD_OE_N, open drain, released) and the
@@ -122,9 +122,9 @@ these also clears the output enables of `IO_OUT`, disarms the rules and stops th
 capture: the firmware writes `IO_OUT`, `EVT_CFG` and the rules again after arming. Arming
 needs a non-zero watchdog timeout.
 
-**A rule does not need the shield to be armed**: once enabled it can act on its target,
-including target nRST, target IO0 and SYNC_OUT, with the shield disarmed (the raw IO
-drivers themselves stay off).
+**A rule can only be enabled while the probe is armed**, whatever its target (raw IO,
+SYNC_OUT, target nRST or IO0): the enable bit of a RULE CFG written while disarmed is
+ignored (STATUS [25] stays 0). With the host silent, nothing acts on its own.
 
 ### Raw IO block (0x40 + local address)
 
@@ -137,7 +137,7 @@ drivers themselves stay off).
 | 0x05 + 4k | UNIT k COUNT | R: edges counted |
 | 0x06 + 4k | UNIT k PERIOD | R: rising to rising, half cycles |
 | 0x07 + 4k | UNIT k HIGH | R: rising to falling, half cycles |
-| 0x20 + 4r | RULE r CFG | W: [4:0] source (0–17, 18 software, 19 previous rule's action), [6:5] edge, [7] enable, [8] repeat, [13:9] target (0–15 IO, 16 SYNC_OUT, 17 target nRST, 18 target IO0), [15:14] action (0 low, 1 high, 2 toggle, 3 release), [16] delay in µs |
+| 0x20 + 4r | RULE r CFG | W: [4:0] source (0–17, 18 software, 19 previous rule's action), [6:5] edge, [7] enable (needs the probe armed), [8] repeat, [13:9] target (0–15 IO, 16 SYNC_OUT, 17 target nRST, 18 target IO0), [15:14] action (0 low, 1 high, 2 toggle, 3 release), [16] delay in µs |
 | 0x21 + 4r | RULE r DELAY | W: 24 bits; the action comes DELAY + 1 steps after the trigger; a step is a 40 ns cycle, or 1 µs with CFG [16]. Four rules (r = 0–3); writing CFG clears STATUS |
 | 0x22 + 4r | RULE r STATUS | R: [7:0] fired (wraps), [19:16] missed (triggers while counting, saturates at 15), [24] counting, [25] armed |
 | 0x30 | RULE_FIRE | W: software trigger, one bit per rule |

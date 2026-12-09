@@ -16,9 +16,16 @@
 `ifndef SPRAM_AW
 `define SPRAM_AW 14
 `endif
+// The Spartan-6 stand-in of the SPRAM (port/xc6s/cells.v) takes its depth as a parameter.
+`ifdef XC6S
+`define SPRAM_CELL SB_SPRAM256KA #(.AW(BW))
+`else
+`define SPRAM_CELL SB_SPRAM256KA
+`endif
 module spram_fifo #(
     parameter NB = 1,
-    parameter RES = 0           // reserved writes (SWO packer)
+    parameter RES = 0,          // reserved writes (SWO packer)
+    parameter BW = `SPRAM_AW    // address bits of one block
 ) (
     input  wire        clk,
     input  wire        rst,
@@ -37,7 +44,6 @@ module spram_fifo #(
     output wire [15:0] rd,
     output reg  [15:0] level = 0
 );
-    localparam BW = `SPRAM_AW;                  // address bits of one block
     localparam AW = (NB == 1) ? BW : BW + 1;
     localparam [AW:0] SZ = NB << BW;
 
@@ -74,7 +80,7 @@ module spram_fifo #(
     // SPRAM blocks, selected by the top address bit; read data muxed by the
     // registered selection.
     generate if (NB == 1) begin : g_one
-        SB_SPRAM256KA ram (
+        `SPRAM_CELL ram (
             .ADDRESS(a14), .DATAIN(wd), .MASKWREN(4'b1111),
             .WREN(do_w), .CHIPSELECT(do_w || pop), .CLOCK(clk),
             .STANDBY(1'b0), .SLEEP(1'b0), .POWEROFF(1'b1), .DATAOUT(rd));
@@ -82,11 +88,11 @@ module spram_fifo #(
         wire [15:0] d0, d1;
         reg rsel = 1'b0;
         wire hi = addr[AW-1];
-        SB_SPRAM256KA ram0 (
+        `SPRAM_CELL ram0 (
             .ADDRESS(a14), .DATAIN(wd), .MASKWREN(4'b1111),
             .WREN(do_w), .CHIPSELECT(!hi && (do_w || pop)), .CLOCK(clk),
             .STANDBY(1'b0), .SLEEP(1'b0), .POWEROFF(1'b1), .DATAOUT(d0));
-        SB_SPRAM256KA ram1 (
+        `SPRAM_CELL ram1 (
             .ADDRESS(a14), .DATAIN(wd), .MASKWREN(4'b1111),
             .WREN(do_w), .CHIPSELECT(hi && (do_w || pop)), .CLOCK(clk),
             .STANDBY(1'b0), .SLEEP(1'b0), .POWEROFF(1'b1), .DATAOUT(d1));

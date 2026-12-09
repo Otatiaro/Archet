@@ -26,7 +26,7 @@
 //                  PERIOD rising to rising (+2), HIGH rising to falling (+3), in half
 //                  cycles
 //   0x20 + 4r      rule r: CFG [4:0] source (18 software, 19 previous rule's action),
-//                  [6:5] edge, [7] enable, [8] repeat, [13:9] target (0-15 IO,
+//                  [6:5] edge, [7] enable (ignored unless the probe is armed), [8] repeat, [13:9] target (0-15 IO,
 //                  16 SYNC_OUT, 17 target nRST, 18 target IO0), [15:14] action
 //                  (0 low, 1 high, 2 toggle, 3 release), [16] delay in us; DELAY
 //                  (+1, 0 to 2^DW - 1 cycles or us; the action comes DELAY + 1 steps
@@ -46,6 +46,7 @@ module rawio #(
     input  wire [17:0] a0,           // samples, start of the previous cycle
     input  wire [17:0] a1,           // samples, middle of the previous cycle
     input  wire        safe,         // safe state: outputs and rules off
+    input  wire        armed,        // a rule can only be enabled while armed
     // registers
     input  wire        wr_stb,
     input  wire [5:0]  wr_addr,
@@ -200,7 +201,7 @@ module rawio #(
             end
             if (wr_stb && wr_addr == 6'h20 + 4 * gr) begin
                 cfg    <= wr_data[16:0];
-                arm    <= wr_data[7];
+                arm    <= wr_data[7] && armed;
                 run    <= 1'b0;
                 fired  <= 0;
                 missed <= 0;

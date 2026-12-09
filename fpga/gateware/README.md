@@ -85,28 +85,28 @@ reads at 50 MHz: 62.5 cycles per word, 3.2 MB/s.
 
 | Resource | Used | Available | |
 |---|---|---|---|
-| Slice LUTs | 4,176 | 5,720 | 73 % |
-| Slice registers | 3,314 | 11,440 | 28 % |
-| Occupied slices | 1,367 | 1,430 | 95 % |
-| Block RAM | 18 RAMB16 + 5 RAMB8 (half blocks) | 32 blocks | |
+| Slice LUTs | 4,223 | 5,720 | 73 % |
+| Slice registers | 3,321 | 11,440 | 29 % |
+| Occupied slices | 1,390 | 1,430 | 97 % |
+| Block RAM | 26 RAMB16 + 5 RAMB8 (half blocks) | 32 blocks | |
 | IOs | 39 | 102 | |
 
-1,544 LUTs are unused, but 93 to 96 % of the slices are occupied depending on the seed:
+1,497 LUTs are unused, but 96 to 97 % of the slices are occupied depending on the seed:
 how much more logic packs into them is not measured.
 
 Timing over three seeds (map cost tables), all constraints met, setup and hold:
 
 | Clock | Target | Achieved (worst seed) |
 |---|---|---|
-| `qspi_clk` | 50 MHz | 75.2 MHz |
-| `clk` | 25 MHz | 56.8 MHz |
-| `clk_e` | 50 MHz | 75.7 MHz |
-| `clk_r` | 68.75 MHz | 108.8 MHz |
-| `clk_s` | 137.5 MHz | 164.1 MHz |
+| `qspi_clk` | 50 MHz | 54.6 MHz (87.9 and 88.6 on the two other seeds) |
+| `clk` | 25 MHz | 63.3 MHz |
+| `clk_e` | 50 MHz | 84.9 MHz |
+| `clk_r` | 68.75 MHz | 102.9 MHz |
+| `clk_s` | 137.5 MHz | 163.2 MHz |
 
-The stream FIFOs are four times shallower than on the iCE40 (4 k words per SPRAM block,
-`SPRAM_AW` = 12; depths in [`docs/protocol.md`](../../docs/protocol.md)): about 11 of the
-32 block RAMs are left to deepen them.
+The SPRAM blocks of the stream FIFOs are made of block RAM: 4 k words each for the SWD
+results and the events (16 k on the iCE40), 2 x 8 k words for SWO (`SWO_AW` = 13; depths in
+[`docs/protocol.md`](../../docs/protocol.md)). About 3 block RAMs are left.
 
 ### iCE40UP5K, first implementation (nextpnr-ice40 0.11.1): why the device changed
 
@@ -158,8 +158,6 @@ that is already too large.
 - The Manchester format (idle low, start bit 1, a 1 is high then low) and the cJTAG
   activation packet follow a reading of the specifications and are checked only against
   the models of these benches: to verify on real targets.
-- A rule acts on its target (target nRST, target IO0, SYNC_OUT included) without the
-  shield being armed: to decide whether arming should gate the rules.
 - No bench runs the Spartan-6 netlist or its primitive mapping (`port/xc6s/cells.v`):
   simulation covers the RTL with the iCE40 cell models, ISE covers timing. The mapping,
   the DDR IO cells in particular, is to verify on hardware.

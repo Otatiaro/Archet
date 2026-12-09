@@ -31,7 +31,7 @@ module tb_rawio;
             .CLOCK_ENABLE(1'b1), .D_IN_0(a0[g]), .D_IN_1(a1[g]));
     end endgenerate
 
-    reg         safe = 1'b0, wr_stb = 1'b0;
+    reg         safe = 1'b0, wr_stb = 1'b0, armed = 1'b1;
     reg  [5:0]  wr_addr, rd_addr = 0;
     reg  [31:0] wr_data;
     wire [31:0] rd_data;
@@ -39,7 +39,7 @@ module tb_rawio;
     wire [3:0]  t_wd;
     wire [31:0] e_wd;
     wire [8:0]  e_level;
-    rawio dut (.clk(clk), .rst(1'b0), .now(now_q), .tick_us(1'b0), .a0(a0), .a1(a1), .safe(safe),
+    rawio dut (.clk(clk), .rst(1'b0), .now(now_q), .tick_us(1'b0), .a0(a0), .a1(a1), .safe(safe), .armed(armed),
         .wr_stb(wr_stb), .wr_addr(wr_addr), .wr_data(wr_data), .rd_addr(rd_addr), .rd_data(rd_data),
         .o_val(o_val), .o_oe(o_oe), .sync_out(sync_out), .t_we(t_we), .t_wd(t_wd),
         .e_we(e_we), .e_wd(e_wd), .e_full(e_full), .e_level(e_level), .e_lost(e_lost));
@@ -180,6 +180,14 @@ module tb_rawio;
         #100;
         if (o_oe !== 0) begin $display("safe: oe %h", o_oe); errors = errors + 1; end
         rd(6'h22, v); if (v[25]) begin $display("safe: rule still armed"); errors = errors + 1; end
+        // a rule cannot be enabled while the probe is disarmed
+        armed = 1'b0;
+        wr(6'h20, 32'h0000_0092);                      // enable, software trigger
+        rd(6'h22, v); if (v[25]) begin $display("disarmed: rule enabled"); errors = errors + 1; end
+        armed = 1'b1;
+        wr(6'h20, 32'h0000_0092);
+        rd(6'h22, v); if (!v[25]) begin $display("armed: rule not enabled"); errors = errors + 1; end
+        wr(6'h20, 32'h0);
 
         // ---------------------------------------------------------------- overflow ------
         drain = 1'b0;

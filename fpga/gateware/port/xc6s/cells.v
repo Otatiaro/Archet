@@ -141,19 +141,17 @@ module xc6s_clocks (
     BUFG by (.I(c3), .O(CLK_SYS));
 endmodule
 
-// The Spartan-6 LX9 has 72 KB of block RAM: each SPRAM becomes 2^SPRAM_AW words.
-module SB_SPRAM256KA (
+// The Spartan-6 LX9 has 72 KB of block RAM: each SPRAM becomes 2^AW words (spram_fifo
+// passes its block depth).
+module SB_SPRAM256KA #(parameter AW = 12) (
     input [13:0] ADDRESS, input [15:0] DATAIN, input [3:0] MASKWREN,
     input WREN, CHIPSELECT, CLOCK, STANDBY, SLEEP, POWEROFF,
     output reg [15:0] DATAOUT
 );
-`ifndef SPRAM_AW
-`define SPRAM_AW 12
-`endif
-    reg [15:0] mem [0:(1 << `SPRAM_AW) - 1];
+    reg [15:0] mem [0:(1 << AW) - 1];
     always @(posedge CLOCK) if (CHIPSELECT) begin
-        if (WREN) mem[ADDRESS[`SPRAM_AW-1:0]] <= DATAIN;
-        DATAOUT <= mem[ADDRESS[`SPRAM_AW-1:0]];
+        if (WREN) mem[ADDRESS[AW-1:0]] <= DATAIN;
+        DATAOUT <= mem[ADDRESS[AW-1:0]];
     end
 endmodule
 

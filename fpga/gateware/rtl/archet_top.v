@@ -14,6 +14,15 @@
 `ifndef NM
 `define NM 0
 `endif
+// Address bits of one block of the SWO stream FIFO (two blocks): the Spartan-6 has block
+// RAM to spare for 8 k words each (32 KB), the iCE40 SPRAM holds 16 k.
+`ifndef SWO_AW
+`ifdef XC6S
+`define SWO_AW 13
+`else
+`define SWO_AW 14
+`endif
+`endif
 `ifndef NR
 `define NR 4
 `endif
@@ -310,7 +319,7 @@ module archet_top (
     assign p_lost = 1'b0;
 `endif
 
-    spram_fifo #(.NB(2), .RES(1)) f_swo (
+    spram_fifo #(.NB(2), .RES(1), .BW(`SWO_AW)) f_swo (
         .clk(clk), .rst(rst || flush_swo), .we(p_we), .wslot_we(p_wslot_we), .wslot(p_wslot),
         .wd(p_wd), .wready(p_wready), .wreserve(p_wreserve), .wcommit(p_wcommit),
         .wfree(p_wfree), .pop(pop1), .rvalid(rv1), .rd(rd1), .level(l1));
@@ -360,7 +369,7 @@ module archet_top (
     always @(posedge clk) begin a0q <= a0; a1q <= a1; end
 `ifndef NO_RAWIO
     rawio #(.NM(`NM), .NR(`NR)) rio (
-        .clk(clk), .rst(rst), .now(now), .tick_us(tick_us), .a0(a0), .a1(a1), .safe(safe),
+        .clk(clk), .rst(rst), .now(now), .tick_us(tick_us), .a0(a0), .a1(a1), .safe(safe), .armed(armed),
         .wr_stb(io_wr), .wr_addr(io_waddr), .wr_data(rw_data), .rd_addr(io_raddr), .rd_data(io_rd),
         .o_val(o_val), .o_oe(o_oe), .sync_out(rule_sync), .t_we(t_we), .t_wd(t_wd),
         .e_we(e_we), .e_wd(e_wd), .e_full(e_full), .e_level(e_level), .e_lost(e_lost));

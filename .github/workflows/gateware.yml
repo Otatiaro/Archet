@@ -1,0 +1,29 @@
+# Gateware checks with free tools only: every test bench (iverilog) and the Spartan-6
+# synthesis (yosys). Place and route and the bitstream need ISE, whose licence forbids
+# redistribution: they run in a private pipeline (fpga/gateware/port/xc6s/README.md).
+name: gateware
+
+on:
+  push:
+    paths: ["fpga/**", ".github/workflows/gateware.yml"]
+  pull_request:
+    paths: ["fpga/**", ".github/workflows/gateware.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sim-synth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: YosysHQ/setup-oss-cad-suite@v4
+        with:
+          version: "2026-12-04"
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Test benches
+        run: python3 fpga/gateware/sim/regress.py
+      - name: Spartan-6 synthesis (yosys)
+        run: python3 fpga/gateware/port/xc6s/build_xc6s.py --synth-only --define NR=4

@@ -31,7 +31,7 @@ def main():
     opts = [o if not o.startswith("-P") else "-P" + bench + "." + o[2:] for o in opts]
     plus = [a for a in args if a.startswith("+")]
     os.makedirs(os.path.join(HERE, "build"), exist_ok=True)
-    out = os.path.join(HERE, "build", bench + ".vvp")
+    out = os.path.join(HERE, "build", f"{bench}_{os.getpid()}.vvp")   # parallel runs (regress.py)
     srcs = [os.path.join(HERE, f) for f in tb] + [os.path.join(RTL, f) for f in rtl]
     srcs += [os.path.join(SWO, "swo_rx.v")] if any(f in rtl for f in ("swo_path.v",)) else []
     cmd = ["iverilog", "-g2012", "-DSIM", "-o", out] + opts + srcs + [CELLS]
@@ -40,6 +40,7 @@ def main():
     if r.returncode:
         sys.exit(2)
     r = subprocess.run(["vvp", "-n", out] + plus, capture_output=True, text=True, cwd=HERE)
+    os.remove(out)
     sys.stdout.write(r.stdout + r.stderr)
     sys.exit(1 if "FAIL" in r.stdout or r.returncode else 0)
 

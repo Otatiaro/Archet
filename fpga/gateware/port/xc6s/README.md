@@ -1,0 +1,54 @@
+# Spartan-6 target (XC6SLX9-2TQG144)
+
+The gateware is written against the iCE40 primitives (`SB_IO`, `SB_GB`, `SB_PLL40_CORE`,
+`SB_SPRAM256KA`, `SB_RGBA_DRV`). `cells.v` maps them to Spartan-6 primitives; with the
+`XC6S` define, `archet_top.v` also takes every clock from the PLL (`xc6s_clocks`), phase
+aligned, instead of fabric dividers.
+
+| File | Role |
+|---|---|
+| `cells.v` | iCE40 primitives on Spartan-6 (IDDR2/ODDR2/IOBUF, BUFG, PLL_BASE, block RAM) |
+| `archet.ucf` | provisional pinout and timing constraints (no schematic yet) |
+| `build_xc6s.py` | yosys synthesis, then ISE implementation in a Docker container |
+| `ise/` | reduction of an ISE install to this flow, and its Docker image |
+
+## Flow
+
+Synthesis is yosys (`synth_xilinx -family xc6s`, OSS CAD Suite). Implementation is ISE 14.7
+(ngdbuild, map, par, trce, bitgen), the last free tool that supports Spartan-6. ISE runs in a
+Linux container, so the same flow works on Windows, Linux and CI agents.
+
+```
+python build_xc6s.py --synth-only --define NR=4                     # yosys only, no ISE
+python build_xc6s.py --image archet-ise:14.7 --lic <dir> --define NR=4 --seeds 3
+python build_xc6s.py --ise <dir holding Xilinx/14.7> --lic <dir> ... # full install mounted
+```
+
+Outputs go to `../../build/xc6s`: `archet_s<seed>.bit`, the map report (`archet_map.mrp`)
+and the timing report per seed (`archet_s<seed>.twr`). The script prints utilisation, the
+minimum period of each clock and the timing error count.
+
+## ISE image
+
+Xilinx's licence does not allow redistributing ISE: build the image from your own copy and
+keep it private.
+
+1. Get ISE 14.7 for Linux 64-bit (or extract `/opt/Xilinx` from the Xilinx ISE 14.7 VM).
+2. Reduce it (~550 MB instead of 12 GB):
+   `docker run --rm -v <ISE>/opt/Xilinx:/opt/Xilinx:ro -v <out>:/out -v <this dir>/ise:/s:ro ubuntu:20.04 bash /s/reduce.sh /s/files.txt /out`
+3. Build: `docker build -t archet-ise:14.7 -f ise/Dockerfile <out>` (~260 MB compressed).
+
+`ise/files.txt` lists what the flow opens, recorded with `ise/trace.sh` (strace); `reduce.sh`
+keeps those files plus the whole of `ISE/bin/lin64`, `ISE/spartan6`, `ISE/msg` and `ISE/data`
+(without iMPACT). If a new primitive or tool step fails in the reduced image, rerun
+`trace.sh` against the full install and rebuild.
+
+**Licence**: map and par need a WebPACK licence (free, from the AMD licensing site). Pass the
+directory holding `Xilinx.lic` with `--lic`; it is mounted read-only on `/root/.Xilinx`.
+Never commit it.
+
+## CI
+
+`.github/workflows/gateware.yml` runs the test benches and the yosys synthesis on every push,
+with free tools only. Place and route and bitstreams run in a private pipeline that pulls the
+ISE image from a private registry, with the licence as a secret.

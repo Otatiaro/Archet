@@ -51,6 +51,7 @@ Requires the [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build) in 
 
 ```
 cd sim
+python regress.py                            # every bench and parameter set (what CI runs)
 python run.py tb_top                         # whole gateware, every stream at once
 python run.py tb_swd -PDIV=1 -PSDLY=2        # SWD at 50 MHz (-DTGT_JTAG, -DTGT_CJTAG)
 python run.py tb_swo +mode=1 +rate=50 +eps=0.03

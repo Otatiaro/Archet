@@ -25,12 +25,17 @@ def sh(cmd, **kw):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ise", required=True, help="host directory containing Xilinx/14.7")
+    ap.add_argument("--ise", help="host directory containing Xilinx/14.7, mounted in the image "
+                    "(omit with an image that already holds ISE, see Dockerfile)")
     ap.add_argument("--define", action="append", default=[])
     ap.add_argument("--seeds", type=int, default=1)
     ap.add_argument("--image", default="ubuntu:20.04")
-    ap.add_argument("--lic", required=True, help="host directory holding the WebPACK Xilinx.lic")
+    ap.add_argument("--lic", help="host directory holding the WebPACK Xilinx.lic")
+    ap.add_argument("--synth-only", action="store_true",
+                    help="yosys only (no ISE): checks that the design synthesises for Spartan-6")
     a = ap.parse_args()
+    if not a.synth_only and not a.lic:
+        ap.error("--lic is required unless --synth-only")
     out = os.path.join(GW, "build", "xc6s")
     os.makedirs(out, exist_ok=True)
     defs = " ".join("-D" + d for d in ["XC6S"] + a.define)
@@ -41,22 +46,33 @@ def main():
     sh(["yosys", "-q", "-l", os.path.join(out, "yosys.log"), "-p",
         f"read_verilog -lib +/xilinx/cells_xtra.v; read_verilog {defs} {srcs}; "
         f"synth_xilinx -family xc6s -top archet_top -flatten -iopad -ise; "
-        f"delete t:$scopeinfo; rename -hide w:*.PACKAGE_PIN w:*.GLOBAL_BUFFER_OUTPUT w:rgb.* w:gb_*.*; "
+        f"delete t:$scopeinfo; setundef -zero; rename -hide w:*.PACKAGE_PIN w:*.GLOBAL_BUFFER_OUTPUT w:rgb.* w:gb_*.*; "
         f"write_edif -pvector bra {edf}"])
+    if a.synth_only:
+        log = open(os.path.join(out, "yosys.log")).read()
+        stat = log[log.rfind("=== archet_top ==="):].splitlines()
+        cells = [i for i, l in enumerate(stat) if re.match(r"\s+\d+ cells", l)]
+        stat = stat[cells[0]:cells[1]] if len(cells) > 1 else stat[:60]
+        print("\n".join(l for l in stat
+                        if re.match(r"\s+\d+\s+(cells|LUT|FD|RAMB|SRL|MUXCY|XORCY|CARRY|MUXF|DSP)", l)))
+        return
     ucf = os.path.join(HERE, "archet.ucf")
     with open(ucf) as f, open(os.path.join(out, "archet.ucf"), "w") as g:
         g.write(f.read())
-    ise = os.path.abspath(a.ise).replace("\\", "/")
+    ise = os.path.abspath(a.ise).replace("\\", "/") if a.ise else None
     for seed in range(1, a.seeds + 1):
         script = (
             "set -e; source /opt/Xilinx/14.7/ISE_DS/settings64.sh >/dev/null; cd /w; "
             f"ngdbuild -quiet -p {PART} -uc archet.ucf archet.edf archet.ngd > ngdbuild.log 2>&1; "
             f"map -w -p {PART} -ol high -t {seed} -o archet_map.ncd archet.ngd archet.pcf > map.log 2>&1; "
             f"par -w -ol high archet_map.ncd archet_s{seed}.ncd archet.pcf > par_s{seed}.log 2>&1; "
-            f"trce -v 20 -u 20 archet_s{seed}.ncd archet.pcf -o archet_s{seed}.twr > trce.log 2>&1")
+            f"trce -v 20 -u 20 archet_s{seed}.ncd archet.pcf -o archet_s{seed}.twr > trce.log 2>&1; "
+            f"bitgen -w archet_s{seed}.ncd archet_s{seed}.bit archet.pcf > bitgen_s{seed}.log 2>&1")
         lic = os.path.abspath(a.lic).replace("\\", "/")
-        r = subprocess.run(["docker", "run", "--rm", "-v", f"{ise}:/opt/Xilinx", "-v", f"{lic}:/root/.Xilinx:ro",
-                            "-v", f"{out.replace(chr(92), '/')}:/w", a.image, "bash", "-c", script],
+        vols = ["-v", f"{lic}:/root/.Xilinx:ro", "-v", f"{out.replace(chr(92), '/')}:/w"]
+        if a.ise:
+            vols += ["-v", f"{ise}:/opt/Xilinx"]
+        r = subprocess.run(["docker", "run", "--rm"] + vols + [a.image, "bash", "-c", script],
                            capture_output=True, text=True)
         if r.returncode:
             print(f"seed {seed}: ISE failed, see the logs in {out}")

@@ -98,7 +98,8 @@ module tb_top;
     reg [15:0] evt_w [0:65535];
     integer n_evt_w = 0;
     integer nblk = 0, seqs [0:3];
-    integer blk_bytes = 0, n_empty = 0;
+    integer blk_bytes = 0, n_empty = 0, n0 = 0;
+    reg [7:0] flags_seen = 0;
     task read_blocks;
         integer st, len, j;
         reg [15:0] w;
@@ -116,6 +117,7 @@ module tb_top;
                         errors = errors + 1;
                     end
                     seqs[st] = seqs[st] + 1;
+                    flags_seen = flags_seen | mcu.rbuf[5];
                     nblk = nblk + 1;
                     blk_bytes = blk_bytes + len;
                     for (j = 0; j < len / 2; j = j + 1) begin
@@ -290,6 +292,58 @@ module tb_top;
         $display("blocks %0d (%0d payload bytes, %0d empty reads): SWD %0d words, SWO %0d bytes in %0d records, events %0d, UART %0d",
                  nblk, blk_bytes, n_empty, n_swd, n_swo_b, n_swo_rec, nev, n_urx);
 
+        // +stall: the MCU stops reading blocks while SWD results and events pile up beyond
+        // the stream FIFOs (run with a small SPRAM_AW). The engine must wait and lose
+        // nothing; the event capture must drop records, flag it and resynchronise.
+        if ($test$plusargs("stall")) begin
+            n0 = n_swd;
+            for (i = 0; i < 3; i = i + 1) begin
+                q(xfer(1, 0, 2'd1, 1)); q(32'h0000_0000);  // TAR
+                q(xfer(1, 1, 2'd3, 200));                  // block read (posted)
+                q(xfer(0, 1, 2'd3, 1));                    // RDBUFF
+            end
+            q({16'hBEEF, 8'd0, 8'h3F});
+            send_q;
+            for (i = 0; i < 30; i = i + 1) begin           // 1.5 ms, 1,200 edges, no block read
+                for (k = 0; k < 40; k = k + 1) begin #1250 sio_drv[k % 4] = ~sio_drv[k % 4]; end
+                wreg(8'h0C, 0);
+            end
+            rreg(8'h02, v);
+            if (v[1] !== 1'b1 || v[3] !== 1'b0 || v[4] !== 1'b0) begin
+                $display("stall: status %08x (want events lost, engine waiting without error)", v);
+                errors = errors + 1;
+            end
+            while (n_swd < n0 + 613 && $time < 11000000) run_for(10000);
+            run_for(120000);
+            if (n_swd != n0 + 613) begin
+                $display("stall: %0d SWD result words of 613", n_swd - n0); errors = errors + 1;
+            end else begin
+                for (b = 0; b < 3; b = b + 1) begin
+                    for (i = 1; i < 200; i = i + 1)
+                        if (swd_res[n0 + 204 * b + 1 + i] !== 32'h5A00_0000 + (i - 1) * 32'h0001_0003) begin
+                            if (errors < 10) $display("stall: read %0d word %0d: %08x", b, i - 1, swd_res[n0 + 204 * b + 1 + i]);
+                            errors = errors + 1;
+                        end
+                    if (swd_res[n0 + 204 * b + 202] !== 32'h5A00_0000 + 199 * 32'h0001_0003) errors = errors + 1;
+                end
+                if (swd_res[n0 + 612] !== 32'hBEEF_003F) begin $display("stall: marker %08x", swd_res[n0 + 612]); errors = errors + 1; end
+            end
+            p = 0; nev = 0; cnt = 0;
+            while (p + 1 < n_evt_w) begin
+                if (evt_w[p + 1] == 16'h8000) begin p = p + 6; cnt = cnt + 1; end
+                else begin
+                    if (!evt_w[p + 1][15]) nev = nev + 1;
+                    p = p + 2;
+                end
+            end
+            if (p != n_evt_w || cnt < 2 || nev >= 60 + 1200 || !flags_seen[1]) begin
+                $display("stall: events %0d of 1260, %0d sync records, %0d words parsed of %0d, flags %02x",
+                         nev, cnt, p, n_evt_w, flags_seen);
+                errors = errors + 1;
+            end
+            $display("stall: 613 SWD words kept, %0d events of 1260 with %0d sync records", nev, cnt);
+        end
+
         // watchdog: stop kicking, the shield drivers must be released
         #300000;
         rreg(8'h0B, v);
@@ -300,5 +354,5 @@ module tb_top;
         if (errors) $display("FAIL"); else $display("PASS");
         $finish;
     end
-    initial begin #5000000; $display("timeout"); $display("FAIL"); $finish; end
+    initial begin #14000000; $display("timeout"); $display("FAIL"); $finish; end
 endmodule

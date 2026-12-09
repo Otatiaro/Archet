@@ -1,5 +1,9 @@
-// FIFO of 16-bit words in NB (1 or 2) single-port SPRAM blocks (16 k words each),
-// system clock.
+// FIFO of 16-bit words in NB (1 or 2) single-port SPRAM blocks, system clock. A block
+// holds 2^SPRAM_AW words: 16 k on the iCE40 (default), 4 k on the Spartan-6, where the
+// SPRAM is made of block RAM (port/xc6s).
+//
+// No write is refused: the writer checks `wfree` (registered, counts uncommitted words
+// too) before it writes, or data not read yet is overwritten.
 //
 // One access per cycle: a pop has priority, a write waits (`wready` low). The block
 // former pops at most once per cycle and only what `level` shows, so writers see at
@@ -9,9 +13,12 @@
 // position, write data after them, then fill the reserved slots (`wslot_we`, slot
 // index `wslot`) and commit. Only committed words are visible in `level`. Writers
 // that never reserve commit each word (`wcommit` with `we`).
+`ifndef SPRAM_AW
+`define SPRAM_AW 14
+`endif
 module spram_fifo #(
     parameter NB = 1,
-    parameter RES = 0           // reserved writes and free space (SWO packer)
+    parameter RES = 0           // reserved writes (SWO packer)
 ) (
     input  wire        clk,
     input  wire        rst,
@@ -30,8 +37,9 @@ module spram_fifo #(
     output wire [15:0] rd,
     output reg  [15:0] level = 0
 );
-    localparam AW = (NB == 1) ? 14 : 15;
-    localparam [AW:0] SZ = NB * 16384;
+    localparam BW = `SPRAM_AW;                  // address bits of one block
+    localparam AW = (NB == 1) ? BW : BW + 1;
+    localparam [AW:0] SZ = NB << BW;
 
     reg [AW:0] wp = 0, cp = 0, rp = 0, resv = 0;
     wire do_w = (we || wslot_we) && !pop;
@@ -44,6 +52,10 @@ module spram_fifo #(
     wire        commit = wcommit && (!(we || wslot_we) || !pop);
     wire [AW:0] cp_n = commit ? wp_n : cp;
     wire [AW:0] rp_n = rp + pop;
+    // Differences on AW + 1 bits (modulo twice the size), then widened: computed
+    // straight into 16 bits they go wrong once the pointers have wrapped.
+    wire [AW:0] level_n = cp_n - rp_n;
+    wire [AW:0] used_n  = wp_n - rp_n;
     always @(posedge clk) begin
         rvalid <= pop;
         if (rst) begin
@@ -53,16 +65,17 @@ module spram_fifo #(
             wp <= wp_n;
             cp <= cp_n;
             if (RES && wreserve) resv <= wp;
-            level <= cp_n - rp_n;
-            if (RES) wfree <= SZ - (wp_n - rp_n);
+            level <= level_n;
+            wfree <= SZ - used_n;
         end
     end
+    wire [13:0] a14 = addr[BW-1:0];
 
     // SPRAM blocks, selected by the top address bit; read data muxed by the
     // registered selection.
     generate if (NB == 1) begin : g_one
         SB_SPRAM256KA ram (
-            .ADDRESS(addr[13:0]), .DATAIN(wd), .MASKWREN(4'b1111),
+            .ADDRESS(a14), .DATAIN(wd), .MASKWREN(4'b1111),
             .WREN(do_w), .CHIPSELECT(do_w || pop), .CLOCK(clk),
             .STANDBY(1'b0), .SLEEP(1'b0), .POWEROFF(1'b1), .DATAOUT(rd));
     end else begin : g_two
@@ -70,11 +83,11 @@ module spram_fifo #(
         reg rsel = 1'b0;
         wire hi = addr[AW-1];
         SB_SPRAM256KA ram0 (
-            .ADDRESS(addr[13:0]), .DATAIN(wd), .MASKWREN(4'b1111),
+            .ADDRESS(a14), .DATAIN(wd), .MASKWREN(4'b1111),
             .WREN(do_w), .CHIPSELECT(!hi && (do_w || pop)), .CLOCK(clk),
             .STANDBY(1'b0), .SLEEP(1'b0), .POWEROFF(1'b1), .DATAOUT(d0));
         SB_SPRAM256KA ram1 (
-            .ADDRESS(addr[13:0]), .DATAIN(wd), .MASKWREN(4'b1111),
+            .ADDRESS(a14), .DATAIN(wd), .MASKWREN(4'b1111),
             .WREN(do_w), .CHIPSELECT(hi && (do_w || pop)), .CLOCK(clk),
             .STANDBY(1'b0), .SLEEP(1'b0), .POWEROFF(1'b1), .DATAOUT(d1));
         always @(posedge clk) if (pop) rsel <= hi;

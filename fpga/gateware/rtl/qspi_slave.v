@@ -18,7 +18,7 @@
 // read data through a holding register that is stable before the data phase (DUMMY
 // cycles cover the round trip, see the test bench), block counts in 2-bit Gray code.
 module qspi_slave #(
-    parameter DUMMY = 8
+    parameter DUMMY = 13
 ) (
     // QSPI clock domain
     input  wire        qclk,

@@ -1,5 +1,6 @@
-// Archet gateware, iCE40UP5K-SG48 (pins: hardware/fpga-pins.csv, protocol:
-// docs/protocol.md, design notes: fpga/gateware/README.md).
+// Archet gateware (protocol: docs/protocol.md, design notes: fpga/gateware/README.md).
+// Written against the iCE40 primitives (iCE40UP5K-SG48, pins: hardware/fpga-pins.csv);
+// the target is the Spartan-6 XC6SLX9 through port/xc6s (XC6S define).
 //
 // Clock domains:
 //   refclk   50 MHz, FPGA_REFCLK (MCO2 of the MCU): SWD / JTAG engine (SWCLK up to
@@ -229,6 +230,7 @@ module archet_top (
     reg         rr_re = 1'b0, rr_v = 1'b0, mv_we = 1'b0, mv_hi = 1'b0, mv_mark = 1'b0;
     reg  [31:0] mv_w;
     wire        r_ready;
+    wire [15:0] res_free;
     afifo #(.DW(33), .AW(8), .COUNTS(0)) f_rcdc (
         .wclk(clk_e), .we(r_we), .wd({r_mark, r_wd}), .wfull(r_full), .wovf(),
         .rclk(clk), .re(rr_re), .rd(rr_rd), .rempty(rr_empty), .rlevel(), .rfree(),
@@ -243,7 +245,8 @@ module archet_top (
             if (mv_hi) begin mv_we <= 1'b0; r_flush <= mv_mark; end
             mv_hi <= ~mv_hi;
         end
-        if (!rr_empty && !rr_re && !rr_v && !mv_we) rr_re <= 1'b1;
+        // Stream FIFO full: results wait in f_rcdc, which stalls the engine when full.
+        if (!rr_empty && !rr_re && !rr_v && !mv_we && res_free >= 16'd4) rr_re <= 1'b1;
         if (rst) begin mv_we <= 1'b0; rr_v <= 1'b0; end
     end
     wire [15:0] l0, rd0;
@@ -251,7 +254,7 @@ module archet_top (
     spram_fifo #(.NB(1)) f_res (
         .clk(clk), .rst(rst || flush_swd), .we(mv_we), .wslot_we(1'b0), .wslot(2'd0),
         .wd(mv_hi ? mv_w[31:16] : mv_w[15:0]), .wready(r_ready), .wreserve(1'b0),
-        .wcommit(mv_hi), .wfree(), .pop(pop0), .rvalid(rv0), .rd(rd0), .level(l0));
+        .wcommit(mv_hi), .wfree(res_free), .pop(pop0), .rvalid(rv0), .rd(rd0), .level(l0));
     reg [2:0] r_flush_d = 0;
     always @(posedge clk) r_flush_d <= {r_flush_d[1:0], r_flush};
 
@@ -377,6 +380,7 @@ module archet_top (
     reg         es_re = 1'b0, es_v = 1'b0, ev_hi = 1'b0, ev_we = 1'b0;
     reg  [31:0] ev_w;
     wire        ev_ready;
+    wire [15:0] evt_free;
     sfifo #(.DW(32), .AW(8)) f_es (
         .clk(clk), .rst(rst || flush_evt), .we(e_we), .wd(e_wd), .full(e_full), .ovf(),
         .re(es_re), .rd(es_rd), .empty(es_empty), .level(e_level));
@@ -388,7 +392,9 @@ module archet_top (
             if (ev_hi) ev_we <= 1'b0;
             ev_hi <= ~ev_hi;
         end
-        if (!es_empty && !es_re && !es_v && !ev_we) es_re <= 1'b1;
+        // Stream FIFO full: records wait in the staging FIFO; when it fills too, the
+        // capture drops records, flags the loss and resynchronises (rawio).
+        if (!es_empty && !es_re && !es_v && !ev_we && evt_free >= 16'd4) es_re <= 1'b1;
         if (rst || flush_evt) begin ev_we <= 1'b0; es_v <= 1'b0; end
     end
     wire [15:0] l2, rd2;
@@ -396,7 +402,7 @@ module archet_top (
     spram_fifo #(.NB(1)) f_evt (
         .clk(clk), .rst(rst || flush_evt), .we(ev_we), .wslot_we(1'b0), .wslot(2'd0),
         .wd(ev_hi ? ev_w[31:16] : ev_w[15:0]), .wready(ev_ready), .wreserve(1'b0),
-        .wcommit(ev_hi), .wfree(), .pop(pop2), .rvalid(rv2), .rd(rd2), .level(l2));
+        .wcommit(ev_hi), .wfree(evt_free), .pop(pop2), .rvalid(rv2), .rd(rd2), .level(l2));
 
     // =====================================================================================
     // Uplink

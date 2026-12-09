@@ -217,7 +217,7 @@ endmodule
 //   type 1: n run words {level, samples[12:0]}
 //   type 2: Manchester packet ended on a partial byte, n - 1 = bits (no payload)
 //   type 3: entries lost before this record (no payload)
-// time = system time (20 ns) of the first entry, 25 bits; the record closes after
+// time = system time (40 ns) of the first entry, 25 bits; the record closes after
 // 32 entries, on a type change, or after `gap` cycles without entry.
 module swo_packer (
     input  wire        clk,

@@ -23,6 +23,14 @@ RUNS = [
     ("tb_swo", ["+mode=3", "+rate=2", "+eps=0.03"]),
     ("tb_uart", []),
     ("tb_top", []),
+    # Spartan-6 depth of the stream FIFOs (4 k words per block instead of 16 k)
+    ("tb_top", ["-DSPRAM_AW=12"]),
+    ("tb_link", ["-DSPRAM_AW=12"]),
+    # small FIFOs: pointer wraps, then the MCU stops reading (back-pressure, event loss)
+    ("tb_link", ["-DSPRAM_AW=9"]),
+    ("tb_top", ["-DSPRAM_AW=9", "+stall"]),
+    # QSPI dummy cycles: 10 is the smallest count that works at 50 MHz (13 specified)
+    ("tb_link", ["-PT=20.0", "-PDUMMY=10"]),
     ("tb_swd", ["-PDIV=1", "-PSDLY=2"]),
     ("tb_swd", ["-PDIV=2", "-PSDLY=2"]),
     ("tb_swd", ["-PDIV=7", "-PSDLY=3"]),

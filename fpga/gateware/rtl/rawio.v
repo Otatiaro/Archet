@@ -1,9 +1,9 @@
-// Raw shield IOs (system clock, 50 MHz): event capture with 10 ns timestamps,
+// Raw shield IOs (system clock, 25 MHz): event capture with 20 ns timestamps,
 // measurement units (edge count, period, high time), rules "on trigger, after a
 // delay, action", output drivers and their safe state.
 //
 // Inputs come from the DDR input registers of the IO cells: a0 sampled at the start
-// of a cycle, a1 at its middle, so every edge is timed to a half cycle (10 ns).
+// of a cycle, a1 at its middle, so every edge is timed to a half cycle (20 ns).
 // Sources 0-15 are the raw IOs, 16 SYNC_IN, 17 PPS.
 //
 // Event records (32-bit words in the uplink stream, docs/protocol.md):

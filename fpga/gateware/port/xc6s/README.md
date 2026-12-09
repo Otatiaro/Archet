@@ -21,10 +21,10 @@ Linux container, so the same flow works on Windows, Linux and CI agents.
 ```
 python build_xc6s.py --synth-only --define NR=4                     # yosys only, no ISE
 python build_xc6s.py --image archet-ise:14.7 --lic <dir> --define NR=4 --seeds 3
-python build_xc6s.py --ise <dir holding Xilinx/14.7> --lic <dir> ... # full install mounted
+python build_xc6s.py --ise <dir holding 14.7/ISE_DS> --lic <dir> ... # full install mounted
 ```
 
-Outputs go to `../../build/xc6s`: `archet_s<seed>.bit`, the map report (`archet_map.mrp`)
+Outputs go to `../../build/xc6s`: `archet_s<seed>.bit`, the map report (`archet_map_s<seed>.mrp`)
 and the timing report per seed (`archet_s<seed>.twr`). The script prints utilisation, the
 minimum period of each clock and the timing error count.
 
@@ -52,7 +52,7 @@ Never commit it.
 `.github/workflows/gateware.yml` has two jobs:
 
 - `sim-synth`, free tools only: the test benches (`sim/regress.py`) and the yosys synthesis,
-  for every push and pull request;
+  for every push and pull request that touches `fpga/` or the workflow;
 - `bitstream`: place and route, timing and bitstreams on three seeds, with the ISE image from
   a private package (`ghcr.io/otatiaro/archet-ise`) and the licence in the `XILINX_LIC`
   secret. It runs for pushes and for pull requests from branches of this repository (forks

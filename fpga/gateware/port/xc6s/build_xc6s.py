@@ -38,7 +38,7 @@ def main():
         ap.error("--lic is required unless --synth-only")
     out = os.path.join(GW, "build", "xc6s")
     os.makedirs(out, exist_ok=True)
-    defs = " ".join("-D" + d for d in ["XC6S"] + a.define)
+    defs = " ".join("-D" + d for d in ["XC6S", "SPRAM_AW=12"] + a.define)
     srcs = [os.path.join(HERE, "cells.v"), os.path.join(GW, "..", "swo", "swo_rx.v")]
     srcs += [os.path.join(GW, "rtl", f) for f in RTL]
     srcs = " ".join(s.replace("\\", "/") for s in srcs)

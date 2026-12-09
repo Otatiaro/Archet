@@ -1,5 +1,5 @@
 // Target UART bridge, system clock. 8N1, LSB first. Bit period `div` in system
-// cycles with 4 fractional bits (>= 4 cycles: 12.5 Mbaud at 50 MHz).
+// cycles with 4 fractional bits (>= 4 cycles: 6.25 Mbaud at 25 MHz).
 // RX words for the uplink stream: {flags[7:0], data[7:0]}, flags[0] = framing
 // error (stop bit low), flags[1] = break (data 0 and stop low).
 module uart (

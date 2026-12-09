@@ -30,7 +30,7 @@ def main():
         subprocess.run([sys.executable, os.path.join(HERE, "..", "pincheck", "gen_pcf.py"), CSV],
                        stdout=fh, check=True)
     net = os.path.join(build, f"{a.tag}.json")
-    defs = " ".join("-D" + d for d in a.define)
+    defs = " ".join("-D" + d for d in ["ICE40"] + a.define)
     srcs = " ".join(os.path.join(HERE, "rtl", f).replace("\\", "/") for f in RTL)
     log = os.path.join(build, f"{a.tag}_yosys.log")
     r = subprocess.run(["yosys", "-l", log, "-q", "-p",

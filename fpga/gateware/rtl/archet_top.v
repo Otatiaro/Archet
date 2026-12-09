@@ -50,6 +50,13 @@ module archet_top (
     // the IO cell of pin 37 (SHIELD_IO7), which would then be output only. The
     // one-output PLL leaves it free: clk_r is divided in the fabric and put on a global
     // buffer; the SWO deserialiser finds its phase against clk_s by itself.
+`ifdef XC6S
+    // Spartan-6: the PLL gives all four clocks, phase-aligned. Fabric dividers skew
+    // their clock by ~4.5 ns against the source and fail hold on the crossings.
+    wire clk_e, clk, clk_s, clk_r, locked;
+    xc6s_clocks pll (.REFERENCECLK(refclk), .CLK_E(clk_e), .CLK_SYS(clk), .CLK_S(clk_s),
+        .CLK_R(clk_r), .LOCK(locked));
+`else
     wire clk_e = refclk;                    // SWD engine
     wire clk;                               // system, 25 MHz
     wire clk_s, clk_r, locked;
@@ -77,6 +84,7 @@ module archet_top (
     assign #3.5 clk_r = clk_r_ff;           // clock-to-out, routing and global buffer
 `else
     SB_GB gb_r (.USER_SIGNAL_TO_GLOBAL_BUFFER(clk_r_ff), .GLOBAL_BUFFER_OUTPUT(clk_r));
+`endif
 `endif
     reg [3:0] por = 4'hF;
     always @(posedge clk) if (por != 0) por <= por - 1'b1;

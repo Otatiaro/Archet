@@ -1,0 +1,72 @@
+# XC6SLX9-2TQG144, provisional pin assignment for measurements (no schematic yet).
+# Bank 2: MCU link (QSPI clock on GCLK1); bank 1: target and FPGA_REFCLK (GCLK5);
+# bank 3: shield raw IOs; bank 0: shield services and LEDs. All banks at 3.3 V.
+NET "qspi_clk"      LOC = "P56";
+NET "qspi_ncs"      LOC = "P51";
+NET "qspi_io<0>"    LOC = "P50";
+NET "qspi_io<1>"    LOC = "P48";
+NET "qspi_io<2>"    LOC = "P47";
+NET "qspi_io<3>"    LOC = "P46";
+NET "fpga_irq"      LOC = "P45";
+NET "pps"           LOC = "P44";
+NET "refclk"        LOC = "P85";
+NET "tgt_swclk"     LOC = "P83";
+NET "tgt_swdio"     LOC = "P82";
+NET "tgt_swdio_dir" LOC = "P81";
+NET "tgt_tdi"       LOC = "P80";
+NET "tgt_swo"       LOC = "P79";
+NET "tgt_uart_rx"   LOC = "P78";
+NET "tgt_uart_tx"   LOC = "P75";
+NET "tgt_io0"       LOC = "P74";
+NET "tgt_nrst"      LOC = "P102";
+NET "shield_io<0>"  LOC = "P35";
+NET "shield_io<1>"  LOC = "P34";
+NET "shield_io<2>"  LOC = "P33";
+NET "shield_io<3>"  LOC = "P32";
+NET "shield_io<4>"  LOC = "P30";
+NET "shield_io<5>"  LOC = "P29";
+NET "shield_io<6>"  LOC = "P27";
+NET "shield_io<7>"  LOC = "P26";
+NET "shield_io<8>"  LOC = "P24";
+NET "shield_io<9>"  LOC = "P23";
+NET "shield_io<10>" LOC = "P22";
+NET "shield_io<11>" LOC = "P21";
+NET "shield_io<12>" LOC = "P17";
+NET "shield_io<13>" LOC = "P16";
+NET "shield_io<14>" LOC = "P15";
+NET "shield_io<15>" LOC = "P14";
+NET "sync_in"       LOC = "P12";
+NET "sync_out"      LOC = "P11";
+NET "shield_oe_n"   LOC = "P10";
+NET "led_link"      LOC = "P9";
+NET "led_spare"     LOC = "P8";
+NET "*" IOSTANDARD = LVCMOS33;
+
+# Clocks
+# Clocks. The PLL derives every internal clock from refclk (ISE derives their PERIOD):
+# pll_c0 clk_s 137.5 MHz, pll_c1 clk_r 68.75 MHz, pll_c2 clk_e 50 MHz, pll_c3 clk 25 MHz.
+NET "refclk"   TNM_NET = "tn_refclk";
+TIMESPEC "TS_refclk" = PERIOD "tn_refclk" 20 ns HIGH 50%;
+NET "qspi_clk" TNM_NET = "tn_qspi";
+TIMESPEC "TS_qspi" = PERIOD "tn_qspi" 20 ns HIGH 50%;
+
+# The SWO domains cross to the engine and system domains through synchronisers and
+# Gray-pointer FIFOs only: not timed. Engine <-> system (2:1, aligned) stays timed.
+TIMESPEC "TS_cdc_s2e" = FROM "pll_c0" TO "pll_c2" TIG;
+TIMESPEC "TS_cdc_e2s" = FROM "pll_c2" TO "pll_c0" TIG;
+TIMESPEC "TS_cdc_s2y" = FROM "pll_c0" TO "pll_c3" TIG;
+TIMESPEC "TS_cdc_y2s" = FROM "pll_c3" TO "pll_c0" TIG;
+TIMESPEC "TS_cdc_r2e" = FROM "pll_c1" TO "pll_c2" TIG;
+TIMESPEC "TS_cdc_e2r" = FROM "pll_c2" TO "pll_c1" TIG;
+TIMESPEC "TS_cdc_r2y" = FROM "pll_c1" TO "pll_c3" TIG;
+TIMESPEC "TS_cdc_y2r" = FROM "pll_c3" TO "pll_c1" TIG;
+# The QSPI clock comes from the MCU: asynchronous to every internal clock (crossings through
+# Gray-pointer FIFOs, toggles and synchronisers).
+TIMESPEC "TS_cdc_q2p0" = FROM "tn_qspi" TO "pll_c0" TIG;
+TIMESPEC "TS_cdc_p0q" = FROM "pll_c0" TO "tn_qspi" TIG;
+TIMESPEC "TS_cdc_q2p1" = FROM "tn_qspi" TO "pll_c1" TIG;
+TIMESPEC "TS_cdc_p1q" = FROM "pll_c1" TO "tn_qspi" TIG;
+TIMESPEC "TS_cdc_q2p2" = FROM "tn_qspi" TO "pll_c2" TIG;
+TIMESPEC "TS_cdc_p2q" = FROM "pll_c2" TO "tn_qspi" TIG;
+TIMESPEC "TS_cdc_q2p3" = FROM "tn_qspi" TO "pll_c3" TIG;
+TIMESPEC "TS_cdc_p3q" = FROM "pll_c3" TO "tn_qspi" TIG;

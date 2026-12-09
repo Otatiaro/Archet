@@ -47,7 +47,7 @@ module swo_path #(
         tdo_q  <= d_rise;
     end
     wire q_fall, d_fall_lut;
-`ifdef SIM
+`ifndef ICE40   // the placement constraints below are for the iCE40 only
     reg q_fall_r;
     always @(posedge clk_s) q_fall_r <= d_fall;
     assign q_fall = q_fall_r;

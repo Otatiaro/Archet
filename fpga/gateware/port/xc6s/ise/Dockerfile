@@ -4,6 +4,8 @@
 #   docker build -t archet-ise:14.7 -f Dockerfile <reduce.sh output>
 # The WebPACK licence is mounted at run time on /root/.Xilinx (see build_xc6s.py --lic).
 FROM ubuntu:20.04
+# Links the package to the repository (GitHub Container Registry, Actions access).
+LABEL org.opencontainers.image.source=https://github.com/Otatiaro/Archet
 COPY opt/Xilinx /opt/Xilinx
 SHELL ["/bin/bash", "-c"]
 WORKDIR /w

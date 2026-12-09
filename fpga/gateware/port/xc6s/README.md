@@ -49,6 +49,12 @@ Never commit it.
 
 ## CI
 
-`.github/workflows/gateware.yml` runs the test benches and the yosys synthesis on every push,
-with free tools only. Place and route and bitstreams run in a private pipeline that pulls the
-ISE image from a private registry, with the licence as a secret.
+`.github/workflows/gateware.yml` has two jobs:
+
+- `sim-synth`, free tools only: the test benches (`sim/regress.py`) and the yosys synthesis,
+  for every push and pull request;
+- `bitstream`: place and route, timing and bitstreams on three seeds, with the ISE image from
+  a private package (`ghcr.io/otatiaro/archet-ise`) and the licence in the `XILINX_LIC`
+  secret. It runs for pushes and for pull requests from branches of this repository (forks
+  get no secrets). Bitstreams and reports are uploaded as the `xc6s-bitstreams` artifact. The
+  job fails when no seed meets timing.

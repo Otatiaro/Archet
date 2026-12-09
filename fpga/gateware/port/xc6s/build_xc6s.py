@@ -7,7 +7,7 @@ Usage: python build_xc6s.py --ise <dir holding Xilinx/14.7> --lic <dir holding X
 Results in ../../build/xc6s: archet.edf, the ISE reports (.mrp utilisation, .twr timing)
 and a one-line summary per seed (ISE "cost table" as the seed).
 """
-import argparse, os, re, subprocess, sys
+import argparse, glob, os, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GW = os.path.normpath(os.path.join(HERE, "..", ".."))
@@ -60,12 +60,13 @@ def main():
     with open(ucf) as f, open(os.path.join(out, "archet.ucf"), "w") as g:
         g.write(f.read())
     ise = os.path.abspath(a.ise).replace("\\", "/") if a.ise else None
+    met = 0
     for seed in range(1, a.seeds + 1):
         script = (
             "set -e; source /opt/Xilinx/14.7/ISE_DS/settings64.sh >/dev/null; cd /w; "
             f"ngdbuild -quiet -p {PART} -uc archet.ucf archet.edf archet.ngd > ngdbuild.log 2>&1; "
-            f"map -w -p {PART} -ol high -t {seed} -o archet_map.ncd archet.ngd archet.pcf > map.log 2>&1; "
-            f"par -w -ol high archet_map.ncd archet_s{seed}.ncd archet.pcf > par_s{seed}.log 2>&1; "
+            f"map -w -p {PART} -ol high -t {seed} -o archet_map_s{seed}.ncd archet.ngd archet.pcf > map_s{seed}.log 2>&1; "
+            f"par -w -ol high archet_map_s{seed}.ncd archet_s{seed}.ncd archet.pcf > par_s{seed}.log 2>&1; "
             f"trce -v 20 -u 20 archet_s{seed}.ncd archet.pcf -o archet_s{seed}.twr > trce.log 2>&1; "
             f"bitgen -w archet_s{seed}.ncd archet_s{seed}.bit archet.pcf > bitgen_s{seed}.log 2>&1")
         lic = os.path.abspath(a.lic).replace("\\", "/")
@@ -76,8 +77,10 @@ def main():
                            capture_output=True, text=True)
         if r.returncode:
             print(f"seed {seed}: ISE failed, see the logs in {out}")
+            for log in sorted(glob.glob(os.path.join(out, "*.log")), key=os.path.getmtime)[-1:]:
+                print(open(log).read()[-2000:])
             continue
-        mrp = open(os.path.join(out, "archet_map.mrp")).read()
+        mrp = open(os.path.join(out, f"archet_map_s{seed}.mrp")).read()
         twr = open(os.path.join(out, f"archet_s{seed}.twr")).read()
         use = []
         for k in ("Number of Slice Registers", "Number of Slice LUTs", "Number of occupied Slices",
@@ -91,6 +94,9 @@ def main():
             print(f"  {m.group(1)}: minimum period {m.group(2)} ns ({1000 / float(m.group(2)):.1f} MHz)")
         tail = re.search(r"^Timing errors: (\d+)", twr, re.M)
         print("  " + (f"{tail.group(1)} timing errors" if tail else "summary not found"))
+        met += bool(tail) and tail.group(1) == "0" and os.path.exists(os.path.join(out, f"archet_s{seed}.bit"))
+    print(f"{met}/{a.seeds} seeds meet timing with a bitstream")
+    sys.exit(0 if met else 1)
 
 
 if __name__ == "__main__":

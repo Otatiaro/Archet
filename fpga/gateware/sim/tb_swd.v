@@ -1,0 +1,373 @@
+// Test bench of the SWD / JTAG / cJTAG engine against target models, through the IO
+// cells (yosys models), level translators and cable delays.
+//
+//   TGT = 0: SWD target (DP + MEM-AP); 1: JTAG TAP, TDO through the SWO pin sampled
+//   at 137.5 MHz and resynchronised; 2: the same TAP behind a cJTAG OScan1 adapter.
+//   DIV: SWCLK divider (50 MHz / DIV). SDLY: sample delay (half cycles, 10 ns).
+//   TPD: one-way delay probe pin -> target pin (translator + cable), TCO: target.
+`timescale 1ns/1ps
+module tb_swd;
+`ifdef TGT_JTAG
+    localparam integer TGT = 1;
+`elsif TGT_CJTAG
+    localparam integer TGT = 2;
+`else
+    localparam integer TGT = 0;
+`endif
+    parameter integer DIV = 1;
+    parameter integer SDLY = 4;
+    parameter real    TPD = 5.0;
+    parameter real    TCO = 5.0;
+    parameter integer SWEEP = 0;        // 1: short functional run (delay window search)
+    integer errors = 0;
+
+    reg sclk = 1'b0;
+    always #10 sclk = ~sclk;
+    reg clk_s = 1'b0;                   // SWO sampling clock, 137.5 MHz
+    initial begin #1.3; forever #3.6364 clk_s = ~clk_s; end
+    reg rst = 1'b1;
+    reg [5:0] us = 0;
+    always @(posedge sclk) us <= us == 49 ? 0 : us + 1;
+
+    // --- Engine --------------------------------------------------------------------------
+    reg  [15:0] cfg_div = DIV;
+    reg  [5:0]  cfg_sdly = SDLY;
+    reg  [1:0]  cfg_mode = 0;
+    reg  [7:0]  cfg_retry = 8;
+    reg         clear_err = 1'b0, abort = 1'b0;
+    wire        c_empty, c_re;
+    wire [7:0]  c_rd;
+    reg         t_we = 1'b0;
+    reg  [7:0]  t_wd;
+    wire        r_we, r_mark, r_full, pin_we, idle, err;
+    wire [31:0] r_wd;
+    reg         r_flush = 1'b0;
+    always @(posedge sclk) r_flush <= r_we && r_mark;
+    wire [3:0]  pin_wd;
+    wire        o_clk0, o_clk1, o_dio, o_oe, o_tdi;
+    wire        i_dio0, i_dio1, i_tdo;
+    afifo #(.DW(8), .AW(11)) cf (
+        .wclk(sclk), .we(t_we), .wd(t_wd), .wfull(), .wovf(),
+        .rclk(sclk), .re(c_re), .rd(c_rd), .rempty(c_empty), .rlevel(), .rfree(), .rflush(abort));
+    swd_engine eng (
+        .clk(sclk), .rst(rst), .cfg_div(cfg_div), .cfg_sdly(cfg_sdly), .cfg_trn(2'd0),
+        .cfg_mode(cfg_mode), .cfg_dataph(1'b0), .cfg_retry(cfg_retry), .cfg_idle(6'd0),
+        .tick_us(us == 0), .clear_err(clear_err), .abort(abort),
+        .c_empty(c_empty), .c_re(c_re), .c_rd(c_rd),
+        .r_we(r_we), .r_wd(r_wd), .r_mark(r_mark), .r_full(r_full),
+        .o_clk0(o_clk0), .o_clk1(o_clk1), .o_dio(o_dio), .o_oe(o_oe), .o_tdi(o_tdi),
+        .i_dio0(i_dio0), .i_dio1(i_dio1), .i_tdo(i_tdo), .pin_we(pin_we), .pin_wd(pin_wd),
+        .idle(idle), .err(err));
+    reg         r_pop = 1'b0;
+    wire [31:0] r_rd;
+    wire [8:0]  r_level;
+    sfifo #(.DW(32), .AW(8)) rf (
+        .clk(sclk), .rst(rst), .we(r_we), .wd(r_wd), .full(r_full), .ovf(),
+        .re(r_pop), .rd(r_rd), .empty(), .level(r_level));
+
+    // --- Pins (FPGA side) ------------------------------------------------------------------
+    wire p_swclk, p_swdio, p_dir, p_tdi, p_tdo;
+    SB_IO #(.PIN_TYPE(6'b0100_01)) io_clk (.PACKAGE_PIN(p_swclk), .OUTPUT_CLK(sclk),
+        .CLOCK_ENABLE(1'b1), .D_OUT_0(o_clk0), .D_OUT_1(o_clk1));
+    SB_IO #(.PIN_TYPE(6'b1101_00)) io_dio (.PACKAGE_PIN(p_swdio), .INPUT_CLK(sclk),
+        .OUTPUT_CLK(sclk), .CLOCK_ENABLE(1'b1), .OUTPUT_ENABLE(o_oe), .D_OUT_0(o_dio),
+        .D_IN_0(i_dio0), .D_IN_1(i_dio1));
+    SB_IO #(.PIN_TYPE(6'b0101_01)) io_dir (.PACKAGE_PIN(p_dir), .OUTPUT_CLK(sclk),
+        .CLOCK_ENABLE(1'b1), .D_OUT_0(o_oe));
+    SB_IO #(.PIN_TYPE(6'b0101_01)) io_tdi (.PACKAGE_PIN(p_tdi), .OUTPUT_CLK(sclk),
+        .CLOCK_ENABLE(1'b1), .D_OUT_0(o_tdi));
+    // TDO: SWO pin sampled by the SWO clock, resynchronised to the system clock.
+    reg tdo_s = 1'b0;
+    always @(posedge clk_s) tdo_s <= p_tdo;
+    sync2 #(1) s_tdo (.clk(sclk), .d(tdo_s), .q(i_tdo));
+
+    // --- Translators and cable -------------------------------------------------------------
+    wire t_swclk, t_swdio, t_tdi, t_tdo;
+    wire dir_t;
+    assign #(TPD) t_swclk = p_swclk;
+    assign #(TPD) t_tdi = p_tdi;
+    assign #(TPD) dir_t = p_dir;
+    wire fwd, back;
+    assign #(TPD) fwd = p_swdio;
+    assign t_swdio = dir_t ? fwd : 1'bz;
+    assign #(TPD) back = t_swdio;
+    assign p_swdio = p_dir ? 1'bz : back;   // the translator drives the FPGA side when DIR = 0
+    assign #(TPD) p_tdo = t_tdo;
+
+    generate
+    if (TGT == 0) begin : g_swd
+        swd_target #(.TCO(TCO)) tgt (.swclk(t_swclk), .swdio(t_swdio));
+        assign t_tdo = 1'b0;
+    end else if (TGT == 1) begin : g_jtag
+        jtag_target #(.TCO(TCO), .CJTAG(0)) tgt (.tck_in(t_swclk), .tms_in(t_swdio),
+            .tdi_in(t_tdi), .tdo_out(t_tdo), .tmsc());
+        pullup (t_swdio);
+    end else begin : g_cjtag
+        jtag_target #(.TCO(TCO), .CJTAG(1)) tgt (.tck_in(t_swclk), .tms_in(1'b0),
+            .tdi_in(1'b0), .tdo_out(), .tmsc(t_swdio));
+        assign t_tdo = 1'b0;
+    end
+    endgenerate
+
+    // Bus contention on the target side (probe and target both driving).
+    // (zero-width overlaps at the OScan1 TDO -> nTDI handover are ignored)
+    always @(t_swdio) if (t_swdio === 1'bx && !rst) #0.5 if (t_swdio === 1'bx) begin
+        if (errors < 10) $display("%0t: SWDIO contention", $time);
+        errors = errors + 1;
+    end
+
+    // --- Command and result helpers ----------------------------------------------------------
+    task push_byte(input [7:0] b);
+        begin @(posedge sclk) begin t_we <= 1'b1; t_wd <= b; end end
+    endtask
+    task cmd(input [31:0] w);
+        begin
+            push_byte(w[7:0]); push_byte(w[15:8]); push_byte(w[23:16]); push_byte(w[31:24]);
+            @(posedge sclk) t_we <= 1'b0;
+        end
+    endtask
+    task wait_idle;
+        begin
+            repeat (8) @(posedge sclk);
+            while (!idle) @(posedge sclk);
+            repeat (4) @(posedge sclk);
+        end
+    endtask
+    // pop one 32-bit result (waits for it)
+    task get(output [31:0] w);
+        integer k;
+        begin
+            k = 0;
+            while (r_level < 1 && k < 200000) begin @(posedge sclk); k = k + 1; end
+            if (k == 200000) begin $display("%0t: result timeout", $time); errors = errors + 1; w = 32'hxxxxxxxx; end
+            else begin
+                @(posedge sclk) r_pop <= 1'b1;
+                @(posedge sclk) r_pop <= 1'b0;
+                @(posedge sclk) w = r_rd;
+            end
+        end
+    endtask
+    task chk(input [31:0] got, input [31:0] want, input [8*24:1] what);
+        if (got !== want) begin
+            if (errors < 20) $display("%0t: %0s: got %08x want %08x", $time, what, got, want);
+            errors = errors + 1;
+        end
+    endtask
+
+    // SWD helpers: req = {A3, A2, RnW, APnDP}
+    function [31:0] xfer(input ap, input rnw, input [1:0] a, input [15:0] n);
+        xfer = {n, 4'd0, a, rnw, ap, 8'h01};
+    endfunction
+    task swd_write(input ap, input [1:0] a, input [31:0] v);
+        reg [31:0] s;
+        begin
+            cmd(xfer(ap, 1'b0, a, 1)); cmd(v);
+            get(s); chk(s, 32'h0001_0001, "write status");
+        end
+    endtask
+    task swd_read(input ap, input [1:0] a, output [31:0] v);
+        reg [31:0] s;
+        begin
+            cmd(xfer(ap, 1'b1, a, 1));
+            get(v); get(s); chk(s, 32'h0001_0001, "read status");
+        end
+    endtask
+    task line_reset;
+        begin
+            cmd({16'd51, 8'd0, 8'h02}); cmd(32'hFFFF_FFFF); cmd(32'hFFFF_FFFF);
+            cmd({16'd16, 8'd0, 8'h02}); cmd(32'h0000_E79E);
+            cmd({16'd51, 8'd0, 8'h02}); cmd(32'hFFFF_FFFF); cmd(32'hFFFF_FFFF);
+            cmd({16'd8, 8'd0, 8'h02});  cmd(32'h0);
+        end
+    endtask
+
+    // JTAG helpers
+    task jtag_reset;      // 5 x TMS 1, then TMS 0: Run-Test/Idle
+        begin
+            cmd({16'd5, 8'h04, 8'h10}); cmd(32'h0);
+            cmd({16'd1, 8'h00, 8'h10}); cmd(32'h0);
+        end
+    endtask
+    task jtag_ir(input [4:0] v);
+        begin cmd({16'd5, 8'h02, 8'h11}); cmd({27'd0, v}); end
+    endtask
+
+    // --- Scenario --------------------------------------------------------------------------
+    reg [31:0] v, s, w, t0, t1;
+    integer k, n;
+    initial begin
+        repeat (5) @(posedge sclk);
+        rst = 1'b0;
+        repeat (5) @(posedge sclk);
+        if (TGT == 0) begin
+            line_reset;
+            swd_read(0, 2'd0, v);
+            chk(v, 32'h6BA0_2477, "IDCODE");
+            if (SWEEP) begin
+                // short check for the delay window search
+                swd_write(0, 2'd2, 32'h0);
+                swd_write(1, 2'd0, 32'h2300_0012);
+                swd_write(1, 2'd1, 32'h0000_0040);
+                cmd(xfer(1, 1'b0, 2'd3, 4));
+                for (k = 0; k < 4; k = k + 1) cmd(32'h1234_0000 + k * 32'h0101_0101);
+                get(s); chk(s, 32'h0004_0001, "block write status");
+                swd_write(1, 2'd1, 32'h0000_0040);
+                cmd(xfer(1, 1'b1, 2'd3, 4));
+                cmd(xfer(0, 1'b1, 2'd3, 1));
+                get(v);
+                for (k = 0; k < 3; k = k + 1) begin get(v); chk(v, 32'h1234_0000 + k * 32'h0101_0101, "block read"); end
+                get(s); get(v); chk(v, 32'h1234_0000 + 3 * 32'h0101_0101, "RDBUFF"); get(s);
+            end else begin
+                // memory access through the MEM-AP
+                swd_write(0, 2'd2, 32'h0);                  // SELECT
+                swd_write(1, 2'd0, 32'h2300_0012);          // CSW: word, auto-increment
+                swd_write(1, 2'd1, 32'h0000_0100);          // TAR
+                n = 64;
+                cmd(xfer(1, 1'b0, 2'd3, n));
+                for (k = 0; k < n; k = k + 1) cmd(32'hA5000000 ^ (k * 32'h01010101));
+                get(s); chk(s, {16'(n), 16'h0001}, "block write status");
+                for (k = 0; k < n; k = k + 1)
+                    chk(tgt_mem(64 + k), 32'hA5000000 ^ (k * 32'h01010101), "target memory");
+                // block read: posted, first word stale, last one from RDBUFF
+                swd_write(1, 2'd1, 32'h0000_0100);
+                t0 = $time;
+                cmd(xfer(1, 1'b1, 2'd3, n));
+                cmd(xfer(0, 1'b1, 2'd3, 1));
+                get(v);
+                for (k = 0; k < n - 1; k = k + 1) begin
+                    get(v); chk(v, 32'hA5000000 ^ (k * 32'h01010101), "block read");
+                end
+                get(s); chk(s, {16'(n), 16'h0001}, "block read status");
+                get(v); chk(v, 32'hA5000000 ^ ((n - 1) * 32'h01010101), "RDBUFF");
+                get(s);
+                t1 = $time;
+                $display("block read of %0d words: %0d ns per word (%0.2f MB/s)", n,
+                         (t1 - t0) / (n + 1), 4000.0 * (n + 1) / (t1 - t0));
+
+                // WAIT then success within the retry limit
+                tgt_wait(3);
+                swd_read(0, 2'd0, v); chk(v, 32'h6BA0_2477, "IDCODE after WAIT");
+                // WAIT beyond the limit: error, the next command is skipped
+                tgt_wait(20);
+                cmd(xfer(0, 1'b1, 2'd0, 1));
+                get(v); get(s); chk(s, 32'h0000_0012, "WAIT exhausted status");
+                cmd(xfer(0, 1'b1, 2'd0, 2));
+                get(v); chk(v, 0, "skipped read 0"); get(v); chk(v, 0, "skipped read 1");
+                get(s); chk(s, 32'h0000_0020, "skipped status");
+                cmd({16'hBEEF, 8'h00, 8'h3F});
+                get(v); chk(v, 32'hBEEF_013F, "mark in error");
+                wait_idle;
+                @(posedge sclk) clear_err <= 1'b1;
+                @(posedge sclk) clear_err <= 1'b0;
+                tgt_wait(0);
+                line_reset;
+                swd_read(0, 2'd0, v); chk(v, 32'h6BA0_2477, "IDCODE after clear");
+                // FAULT
+                tgt_fault;
+                cmd(xfer(0, 1'b1, 2'd1, 1));
+                get(v); get(s); chk(s, 32'h0000_0014, "FAULT status");
+                @(posedge sclk) clear_err <= 1'b1;
+                @(posedge sclk) clear_err <= 1'b0;
+                // parity error on read data
+                tgt_badpar;
+                cmd(xfer(0, 1'b1, 2'd0, 1));
+                get(v); get(s); chk(s, 32'h0000_0019, "parity error status");
+                @(posedge sclk) clear_err <= 1'b1;
+                @(posedge sclk) clear_err <= 1'b0;
+                // no answer (protocol error)
+                tgt_mute;
+                cmd(xfer(0, 1'b1, 2'd0, 1));
+                get(v); get(s); chk(s, 32'h0000_0017, "no answer status");
+                @(posedge sclk) clear_err <= 1'b1;
+                @(posedge sclk) clear_err <= 1'b0;
+                line_reset;
+                swd_read(0, 2'd0, v); chk(v, 32'h6BA0_2477, "IDCODE after errors");
+                // pins, delay, mark
+                cmd({16'd0, 8'h05, 8'h20});
+                @(posedge pin_we);
+                if (pin_wd !== 4'h5) begin $display("PINS: %h", pin_wd); errors = errors + 1; end
+                wait_idle;
+                t0 = $time;
+                cmd({16'd20, 8'h00, 8'h21});
+                cmd({16'h1234, 8'h00, 8'h3F});
+                @(posedge r_flush);
+                t1 = $time;
+                if (t1 - t0 < 20000 || t1 - t0 > 22000) begin
+                    $display("DELAY 20 us took %0d ns", t1 - t0); errors = errors + 1;
+                end
+                get(v); chk(v, 32'h1234_003F, "mark");
+                if (tgt_errs(0) != 0) begin
+                    $display("target saw %0d parity errors", tgt_errs(0)); errors = errors + 1;
+                end
+            end
+        end else begin
+            if (TGT == 2) begin
+                // cJTAG: selection escape, activation packet, then OScan1
+                cmd({16'd2, 8'd0, 8'h02}); cmd(32'h3);      // two clocks, TMSC high
+                cmd({16'd7, 8'd0, 8'h04});                  // 7 TMSC edges, TCKC high
+                cmd({16'd12, 8'd0, 8'h02}); cmd(32'h013);   // OAC, EC, CP
+                wait_idle;
+                cfg_mode = 2;
+            end else cfg_mode = 1;
+            jtag_reset;
+            jtag_ir(5'h01);
+            cmd({16'd32, 8'h01, 8'h11}); cmd(32'h0);
+            get(v); chk(v, 32'h1000_0E31, "JTAG IDCODE");
+            if (!SWEEP) begin
+                // test register: write, read back
+                jtag_ir(5'h08);
+                cmd({16'd32, 8'h01, 8'h11}); cmd(32'hCAFE_F00D);
+                get(v);
+                cmd({16'd32, 8'h01, 8'h11}); cmd(32'h1357_9BDF);
+                get(v); chk(v, 32'hCAFE_F00D, "JTAG test register");
+                // 41-bit DMI-shaped scan: two result words
+                jtag_ir(5'h11);
+                cmd({16'd41, 8'h01, 8'h11}); cmd(32'h89AB_CDEF); cmd(32'h0000_0123);
+                get(v); get(w);
+                cmd({16'd41, 8'h01, 8'h11}); cmd(32'h0); cmd(32'h0);
+                get(v); get(w);
+                chk(v, 32'h89AB_CDEF ^ 32'h5555_5555, "DMI low");
+                chk(w, 32'h0000_0123 ^ 32'h0000_0155, "DMI high");
+                // per-bit TMS sequence: Select-DR, Capture, Shift 8 bits, Exit1, Update, RTI
+                jtag_ir(5'h08);
+                cmd({16'd32, 8'h01, 8'h11}); cmd(32'h0000_00A5); get(v);
+                cmd({16'd13, 8'h03, 8'h10}); cmd(32'b0_0110_0000_0001); cmd(32'h0);
+                get(v); chk((v >> 3) & 32'h7F, 32'h25, "JTAG sequence capture");    // TDO of bits 3..9
+                $display("TAP clocks: %0d", tgt_tck(0));
+            end
+        end
+        wait_idle;
+        $display("tb_swd TGT=%0d DIV=%0d SDLY=%0d TPD=%0.1f TCO=%0.1f: %0d errors", TGT, DIV, SDLY,
+                 TPD, TCO, errors);
+        if (errors) $display("FAIL"); else $display("PASS");
+        $finish;
+    end
+    initial begin #20000000; $display("timeout"); $display("FAIL"); $finish; end
+
+    // Access to the target model.
+`ifdef TGT_JTAG
+    function [31:0] tgt_mem(input integer i); tgt_mem = 0; endfunction
+    function integer tgt_errs(input integer d); tgt_errs = 0; endfunction
+    function integer tgt_tck(input integer d); tgt_tck = g_jtag.tgt.n_tck; endfunction
+    task tgt_wait(input integer n); ; endtask
+    task tgt_fault; ; endtask
+    task tgt_badpar; ; endtask
+    task tgt_mute; ; endtask
+`elsif TGT_CJTAG
+    function [31:0] tgt_mem(input integer i); tgt_mem = 0; endfunction
+    function integer tgt_errs(input integer d); tgt_errs = 0; endfunction
+    function integer tgt_tck(input integer d); tgt_tck = g_cjtag.tgt.n_tck; endfunction
+    task tgt_wait(input integer n); ; endtask
+    task tgt_fault; ; endtask
+    task tgt_badpar; ; endtask
+    task tgt_mute; ; endtask
+`else
+    function [31:0] tgt_mem(input integer i); tgt_mem = g_swd.tgt.mem[i]; endfunction
+    function integer tgt_errs(input integer d); tgt_errs = g_swd.tgt.n_err; endfunction
+    function integer tgt_tck(input integer d); tgt_tck = 0; endfunction
+    task tgt_wait(input integer n); g_swd.tgt.wait_n = n; endtask
+    task tgt_fault; g_swd.tgt.fault_next = 1'b1; endtask
+    task tgt_badpar; g_swd.tgt.bad_par = 1'b1; endtask
+    task tgt_mute; g_swd.tgt.mute_next = 1'b1; endtask
+`endif
+endmodule

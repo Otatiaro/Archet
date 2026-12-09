@@ -1,0 +1,69 @@
+"""Run every test bench of the gateware and its parameter sets (OSS CAD Suite in PATH).
+
+Usage: python regress.py [-j N]
+Prints one line per run and exits with 1 if any run fails (FAIL printed, or no PASS).
+"""
+import argparse, os, subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+RUNS = [
+    ("tb_link", ["-PT=20.0"]),
+    ("tb_link", ["-PT=25.0"]),
+    ("tb_link", ["-PT=40.0"]),
+    ("tb_rawio", []),
+    ("tb_swo", ["+mode=1", "+rate=50", "+eps=0.03"]),
+    ("tb_swo", ["+mode=1", "+rate=50", "+eps=-0.03"]),
+    ("tb_swo", ["+mode=1", "+rate=10", "+eps=0.02"]),
+    ("tb_swo", ["+mode=2", "+rate=10", "+eps=0.02"]),
+    ("tb_swo", ["+mode=2", "+rate=20", "+eps=0.03"]),
+    ("tb_swo", ["+mode=2", "+rate=2", "+eps=0.01"]),
+    ("tb_swo", ["+mode=3", "+rate=50", "+eps=0.013"]),
+    ("tb_swo", ["+mode=3", "+rate=62.5", "+eps=0"]),
+    ("tb_swo", ["+mode=3", "+rate=2", "+eps=0.03"]),
+    ("tb_uart", []),
+    ("tb_top", []),
+    # Spartan-6 depth of the stream FIFOs (4 k words per block instead of 16 k)
+    ("tb_top", ["-DSPRAM_AW=12"]),
+    ("tb_link", ["-DSPRAM_AW=12"]),
+    # small FIFOs: pointer wraps, then the MCU stops reading (back-pressure, event loss)
+    ("tb_link", ["-DSPRAM_AW=9"]),
+    ("tb_top", ["-DSPRAM_AW=9", "+stall"]),
+    # QSPI dummy cycles: 10 is the smallest count that works at 50 MHz (13 specified)
+    ("tb_link", ["-PT=20.0", "-PDUMMY=10"]),
+    ("tb_swd", ["-PDIV=1", "-PSDLY=2"]),
+    ("tb_swd", ["-PDIV=2", "-PSDLY=2"]),
+    ("tb_swd", ["-PDIV=7", "-PSDLY=3"]),
+    ("tb_swd", ["-DTGT_JTAG", "-PDIV=2", "-PSDLY=6"]),
+    ("tb_swd", ["-DTGT_JTAG", "-PDIV=5", "-PSDLY=9"]),
+    ("tb_swd", ["-DTGT_CJTAG", "-PDIV=1", "-PSDLY=2"]),
+    ("tb_swd", ["-DTGT_CJTAG", "-PDIV=3", "-PSDLY=4"]),
+]
+
+
+def run(bench_args):
+    bench, args = bench_args
+    r = subprocess.run([sys.executable, os.path.join(HERE, "run.py"), bench] + args,
+                       capture_output=True, text=True)
+    out = r.stdout + r.stderr
+    ok = r.returncode == 0 and "PASS" in out and "FAIL" not in out
+    return bench, args, ok, out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("-j", type=int, default=os.cpu_count() or 2)
+    a = ap.parse_args()
+    failed = 0
+    with ThreadPoolExecutor(a.j) as ex:
+        for bench, args, ok, out in ex.map(run, RUNS):
+            print(f"{'PASS' if ok else 'FAIL'}  {bench} {' '.join(args)}")
+            if not ok:
+                failed += 1
+                print("\n".join(out.splitlines()[-20:]))
+    print(f"{len(RUNS) - failed}/{len(RUNS)} passed")
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()

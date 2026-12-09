@@ -1,0 +1,76 @@
+# Gateware checks. sim-synth uses free tools only: every test bench (iverilog) and the
+# Spartan-6 synthesis (yosys). bitstream runs ISE from a private image, see
+# fpga/gateware/port/xc6s/README.md.
+name: gateware
+
+on:
+  push:
+    paths: ["fpga/**", ".github/workflows/gateware.yml"]
+  pull_request:
+    paths: ["fpga/**", ".github/workflows/gateware.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sim-synth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: YosysHQ/setup-oss-cad-suite@v4
+        with:
+          version: "2026-12-04"
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Test benches
+        run: python3 fpga/gateware/sim/regress.py
+      - name: Spartan-6 synthesis (yosys)
+        run: python3 fpga/gateware/port/xc6s/build_xc6s.py --synth-only --define NR=4
+
+  # Place and route, timing and bitstreams with ISE 14.7, from a private image (ISE is not
+  # redistributable) and the maintainer's WebPACK licence. Secrets are not given to pull
+  # requests from forks: the job runs for pushes and for branches of this repository.
+  bitstream:
+    needs: sim-synth
+    if: >-
+      github.repository == 'Otatiaro/Archet' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: read
+    env:
+      ISE_IMAGE: ghcr.io/otatiaro/archet-ise:14.7
+    steps:
+      - uses: actions/checkout@v5
+      - uses: YosysHQ/setup-oss-cad-suite@v4
+        with:
+          version: "2026-12-04"
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Pull the ISE image
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker pull "$ISE_IMAGE"
+      - name: Licence
+        env:
+          XILINX_LIC: ${{ secrets.XILINX_LIC }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/xilinx"
+          printf '%s\n' "$XILINX_LIC" > "$RUNNER_TEMP/xilinx/Xilinx.lic"
+      - name: Place, route, timing, bitstream (ISE, 3 seeds)
+        run: >-
+          python3 fpga/gateware/port/xc6s/build_xc6s.py --image "$ISE_IMAGE"
+          --lic "$RUNNER_TEMP/xilinx" --define NR=4 --seeds 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xc6s-bitstreams
+          path: |
+            fpga/gateware/build/xc6s/*.bit
+            fpga/gateware/build/xc6s/*.twr
+            fpga/gateware/build/xc6s/*.mrp
+            fpga/gateware/build/xc6s/*.log
+          if-no-files-found: ignore

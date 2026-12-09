@@ -8,7 +8,7 @@ Open-source debug and production-test probe, and hardware-in-the-loop (HIL) plat
 - HIL platform: real-time rules on raw IOs (≤ 1 µs), edge timestamping, safe state; each project only adds a simple shield, or [Bornier](https://github.com/bornier-dev/bornier) modules;
 - host side: probe-rs, CMSIS-DAP v2 compatibility, Rust/Python library and MCP server.
 
-Built around an STM32H723 and a Lattice iCE40UP5K, manufacturable at JLCPCB with no BGA.
+Built around an STM32H723 and an FPGA (Xilinx Spartan-6 XC6SLX9, replacing the Lattice iCE40UP5K of the current schematic), manufacturable at JLCPCB with no BGA.
 
 **Status:** architecture draft, no hardware yet.
 

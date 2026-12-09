@@ -36,7 +36,7 @@ The probe implements the platform part of the Archet HIL harness specification:
 | Flash | Internal (1 MB): firmware + iCE40 bitstream; external 256 MB QSPI NAND on OCTOSPI1 for standalone images and trace recording | Firmware never runs from the external flash; it stores target images and SWD / SWO traces |
 | Standalone programmer | GO button, PASS/FAIL LEDs, passive buzzer | Production flashing with no host, as commercial flashers |
 | Field bus | CAN FD or RS-485 on one 3-point terminal, CAN by default | ROM bootloader reachable over CAN; host control and bus sniffing on a HIL bench |
-| FPGA | Lattice **iCE40UP5K-SG48I** (QFN-48, 39 IO, 5 k LUT, 128 KB SPRAM) | No BGA; in stock at JLCPCB; open toolchain (Yosys, nextpnr) |
+| FPGA | **Being replaced (2026-12-09) by the Xilinx Spartan-6 XC6SLX9-2TQG144** (TQFP-144, 102 IO, 5,720 LUT6, 72 KB block RAM). The schematic, the pin assignment and the sections below still describe the Lattice iCE40UP5K-SG48I (QFN-48, 39 IO, 5 k LUT, 128 KB SPRAM) until the FPGA sheet is redone | The complete gateware does not fit the iCE40UP5K (see "Open items"). No BGA; in stock at JLCPCB; free toolchain (yosys synthesis, ISE 14.7 WebPACK place and route, see [`fpga/gateware/port/xc6s`](../fpga/gateware/port/xc6s/README.md)) |
 | Ethernet PHY | LAN8742A (RMII), LAN8720A as a cheaper variant | DP83825 out of stock |
 | SWD and SWO | Two independent hardware paths | Root cause of SWO dropouts on commercial probes: shared CPU and channel |
 | Bornier bus | On the STM32, as on Bornier | More than enough; same code |
@@ -612,6 +612,10 @@ To check: no fee for preferred parts in Standard assembly (granted in Economic).
 - Future of the earlier Archet harness schematic (HV/LV channels, RS-485, DAC): first generic shield?
 - TGT_VSUP: TPS63020 behaviour when a target back-drives its output, to measure on the prototype (load disconnect in shutdown, §7.3.3; no sinking in power save).
 - Power budget figures to confirm against datasheets (H723 at 550 MHz, LAN8742A, DP5700 efficiency) and on the prototype.
-- Transport protocol specification (`docs/protocol.md`), aligned with Maestro.
+- **FPGA capacity**: the first complete gateware ([`fpga/gateware`](../fpga/gateware/README.md)) needs 8,851 logic cells for the 5,280 of the iCE40UP5K, and its subsets that fit run their system clock at 26–30 MHz for 50. Decided (2026-12-08): an area and timing pass with a budget per block, system clock at **25 MHz** (20 ns timestamps through the DDR inputs, SWD engine on the 50 MHz reference for SWCLK at 50 MHz); reduced scope or a larger part only if it fails. It failed: 6,130 logic cells with one rule, 4,976 (94 %) for the probe core alone. **Decided (2026-12-09): Spartan-6 XC6SLX9-2TQG144.** The whole gateware is placed and routed on it (73 % of the LUTs, every clock met). To do: FPGA sheet of the schematic (1.2 V core, VCCAUX, slave serial configuration from the MCU, TQFP-144), pin assignment, use of the ~60 extra IOs (RTCK, TDO apart from SWO, nRST read-back, more shield IOs).
+- **JTAG TCK limited to 25 MHz** (accepted 2026-12-08): TDO shares the SWO pin, sampled at 137.5 MHz and resynchronised.
+- iCE40 only: the two-output PLL takes the input path of pin 37 (SHIELD_IO7); the gateware uses the one-output PLL and divides the SWO decoder clock in the fabric. On the Spartan-6 the PLL gives every clock.
+- Spartan-6 bitstream: 333 KB uncompressed in the internal flash (1 MB) with the firmware; budget to check.
+- Transport protocol: [`docs/protocol.md`](protocol.md) (draft); framing of the host streams to align with Maestro.
 - CAN bootloader bitrates and frame format from AN5405 (FDCAN1, H7); termination switch reachable once the case is drawn.
 - Standalone image format and recipe (target, algorithm, option bytes, verification), shared with the host-driven path.

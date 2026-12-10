@@ -69,7 +69,7 @@ def main():
         script = (
             "set -e; source /opt/Xilinx/14.7/ISE_DS/settings64.sh >/dev/null; cd /w; "
             f"ngdbuild -quiet -p {PART} -uc archet.ucf archet.edf archet.ngd > ngdbuild.log 2>&1; "
-            f"map -w -p {PART} -ol high -t {seed} -o archet_map_s{seed}.ncd archet.ngd archet.pcf > map_s{seed}.log 2>&1; "
+            f"map -w -p {PART} -lc auto -ol high -t {seed} -o archet_map_s{seed}.ncd archet.ngd archet.pcf > map_s{seed}.log 2>&1; "
             f"par -w -ol high archet_map_s{seed}.ncd archet_s{seed}.ncd archet.pcf > par_s{seed}.log 2>&1; "
             f"trce -v 20 -u 20 archet_s{seed}.ncd archet.pcf -o archet_s{seed}.twr > trce.log 2>&1; "
             f"bitgen -w archet_s{seed}.ncd archet_s{seed}.bit archet.pcf > bitgen_s{seed}.log 2>&1")

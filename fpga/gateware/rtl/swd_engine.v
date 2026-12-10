@@ -97,6 +97,8 @@ module swd_engine (
     reg        p_hold = 1'b0;           // starts only when released
     reg        p_mark = 1'b0;           // ACK: bit p_mi is the first ACK bit
     reg [4:0]  p_mi;
+    reg        p_req = 1'b0;            // SWD request (restarts the idle debt)
+    reg        p_idl = 1'b0;            // idle cycles (SWDIO low), counted against the debt
     reg        c_valid = 1'b0;
     reg [2:0]  c_kind;
     reg [4:0]  c_n;                     // bits - 1
@@ -104,6 +106,8 @@ module swd_engine (
     reg        c_cap, c_last;           // c_last: TMS 1 on the last bit (JTAG scan)
     reg        c_mark = 1'b0;
     reg [4:0]  c_mi;
+    reg        c_idl = 1'b0;
+    reg        c_req = 1'b0;
     reg [4:0]  bi = 0;                  // bit index
     reg [1:0]  slot = 0;                // OScan1 slot
     reg [15:0] cc = 0;                  // cycle in the slot
@@ -123,13 +127,36 @@ module swd_engine (
     wire       rdy       = !p_valid || (load && !p_hold);  // the sequencer may write p_*
     wire       phy_quiet = !c_valid && !p_valid;
 
+    // Idle debt (ADIv5 B4.1.1, B4.1.4): after an SWD transfer, the probe starts the next
+    // request at once or clocks at least 8 idle cycles (SWDIO low) before SWCLK stops, so
+    // that the last transaction is clocked through the DP. The debt is set to 8 when a
+    // request starts in the PHY and counts down with every idle bit (cfg_idle bits
+    // included). When the PHY has nothing to do and the sequencer allows it (fill_en:
+    // transfer over, no other transfer of the block to come, no command ready or the
+    // command waits for the debt), the PHY clocks an idle bit by itself.
+    reg  [3:0] idle_owed = 0;
+    wire       idle_bit  = c_valid && c_idl && last_cyc && last_slot;   // an idle bit ends
+    wire [3:0] owed_left = idle_owed - (idle_bit && idle_owed != 0);
+    wire       fill_en;
+    wire       fill      = load && !p_valid && owed_left != 0 && fill_en;
+
     always @(posedge clk) begin
+        if (idle_bit && idle_owed != 0) idle_owed <= idle_owed - 1'b1;
+        // (on the first cycle of the request, from registers only: a held request is
+        // taken by the sample itself, too late for this path)
+        if (c_valid && c_req && cc == 0 && bi == 0) idle_owed <= 4'd8;
+        if (cfg_mode != 2'd0) idle_owed <= 0;
         if (load) begin
             bi <= 0; slot <= 0; cc <= 0;
-            c_valid <= take;
+            c_valid <= take || fill;
             if (p_valid) begin
                 c_kind <= p_kind; c_n <= p_n; c_d <= p_d; c_t <= p_t; c_cap <= p_cap;
-                c_last <= p_last; c_mark <= p_mark; c_mi <= p_mi;
+                c_last <= p_last; c_mark <= p_mark; c_mi <= p_mi; c_idl <= p_idl;
+                c_req <= p_req;
+            end else begin
+                // idle bit of the debt (fill); harmless when c stays empty
+                c_kind <= K_OUT; c_n <= 5'd0; c_d <= 32'd0; c_cap <= 1'b0;
+                c_last <= 1'b0; c_mark <= 1'b0; c_idl <= 1'b1; c_req <= 1'b0;
             end
         end else begin
             cc <= last_cyc ? 16'd0 : cc + 1'b1;
@@ -142,7 +169,7 @@ module swd_engine (
             end
         end
         if (rst || abort) begin
-            c_valid <= 1'b0; bi <= 0; slot <= 0; cc <= 0;
+            c_valid <= 1'b0; bi <= 0; slot <= 0; cc <= 0; idle_owed <= 0;
         end
     end
 
@@ -311,6 +338,8 @@ module swd_engine (
     reg        ok, perr, xerr, skip;
     reg [31:0] wdata;                   // write data of the current transfer
     reg        hold_iss, hold_req;      // next operation issued held; it is the request
+    reg        xfer_open = 1'b0;        // operations of the current transfer still to issue
+    reg        more = 1'b0;             // another transfer of the block follows on the wire
     reg [23:0] dly;
     reg        tms_words, have_tms, cap_on, scan_ir, scan_pre;
     reg [15:0] cap_need, pushed_n;
@@ -322,12 +351,19 @@ module swd_engine (
     reg  [15:0] nwords = 0;
     always @(posedge clk) nwords <= (cap_need + 16'd31) >> 5;
 
+    // Idle debt: only a transfer that puts a request on the wire may start before the debt
+    // is paid; any other command waits for the idle cycles (they are clocked meanwhile).
+    wire fetch_ok = idle_owed == 0 || (word[7:0] == OP_XFER && !err && word[31:16] != 0);
+    wire cmd_wait = st == S_FETCH && w_valid && !fetch_ok;
+    wire queue_empty = !w_valid && !rd_pend && c_empty && nb == 0;
+    assign fill_en = cfg_mode == 2'd0 && !xfer_open && !more && (queue_empty || cmd_wait);
+
     // Write data are taken when the transfer starts (kept in wdata for the retries).
-    assign w_take = (st == S_FETCH && w_valid) ||
+    assign w_take = (st == S_FETCH && w_valid && fetch_ok) ||
                     (st == S_XNEXT && w_valid && !rnw && xi != n16) ||
                     (st == S_SEQ && w_valid && rdy && !scan_pre && rem != 0 && op != OP_SEQI);
 
-    assign idle = st == S_FETCH && !w_valid && phy_quiet && !push && c_empty;
+    assign idle = st == S_FETCH && !w_valid && phy_quiet && !push && c_empty && idle_owed == 0;
 
     always @(posedge clk) begin
         push      <= 1'b0;
@@ -341,9 +377,11 @@ module swd_engine (
         // pending operation: taken by the PHY, written below (p_valid <= 1)
         if (take) p_valid <= 1'b0;
         rel_l <= p_valid && p_hold && !take && (rel_l || rel_now);
+        // flags of a new pending operation (set below for requests and idle cycles)
+        if (rdy) begin p_req <= 1'b0; p_idl <= 1'b0; end
 
         case (st)
-        S_FETCH: if (w_valid) begin
+        S_FETCH: if (w_valid && fetch_ok) begin
             op   <= word[7:0];
             p8   <= word[15:8];
             n16  <= word[31:16];
@@ -418,6 +456,8 @@ module swd_engine (
         S_XREQ: if (rdy) begin
             p_valid <= 1'b1; p_hold <= 1'b0; p_mark <= 1'b0;
             p_last <= 1'b0; p_kind <= K_OUT; p_n <= 5'd7; p_d <= {24'd0, req_byte}; p_cap <= 1'b0;
+            p_req <= 1'b1;
+            xfer_open <= 1'b1; more <= 1'b0;
             st <= S_XACK;
         end
         // Turnaround, ACK, then one more cycle that the probe never drives: the first data
@@ -469,6 +509,7 @@ module swd_engine (
             p_valid <= 1'b1; p_hold <= 1'b0; p_mark <= 1'b0;
             p_last <= 1'b0; p_kind <= K_TRN; p_n <= {3'd0, cfg_trn}; p_cap <= 1'b0;
             hold_iss <= 1'b0;
+            if (ok) begin xfer_open <= 1'b0; more <= xi + 1'b1 != n16; end
             st <= ok ? S_XRHOLD : S_XFAIL;
         end
         // Next transfer of the block: its idle cycles or its request, held until the
@@ -477,8 +518,8 @@ module swd_engine (
         else if (rdy) begin
             p_valid <= 1'b1; p_hold <= 1'b1; p_mark <= 1'b0; p_last <= 1'b0; p_cap <= 1'b0;
             p_kind <= K_OUT;
-            if (cfg_idle != 0) begin p_n <= cfg_idle - 1'b1; p_d <= 0; end
-            else begin p_n <= 5'd7; p_d <= {24'd0, req_byte}; end
+            if (cfg_idle != 0) begin p_n <= cfg_idle - 1'b1; p_d <= 0; p_idl <= 1'b1; end
+            else begin p_n <= 5'd7; p_d <= {24'd0, req_byte}; p_req <= 1'b1; end
             hold_iss <= 1'b1;
             hold_req <= cfg_idle == 0;
             st <= S_XRDONE;
@@ -489,6 +530,7 @@ module swd_engine (
             push <= 1'b1; push_w <= cap_word;
             if (par_bad) begin
                 if (hold_iss) p_valid <= 1'b0;      // drop the next transfer
+                more <= 1'b0;
                 perr <= 1'b1; xerr <= 1'b1; err <= 1'b1;
                 xi <= xi + 1'b1;
                 st <= S_XNEXT;
@@ -497,6 +539,7 @@ module swd_engine (
                 xi <= xi + 1'b1;
                 nok <= nok + 1'b1;
                 retries <= 0;
+                if (hold_req) begin xfer_open <= 1'b1; more <= 1'b0; end
                 st <= hold_req ? S_XACK : S_XNEXT;
             end else
                 st <= S_XIDLE;
@@ -510,12 +553,14 @@ module swd_engine (
         S_XWPAR: if (rdy) begin
             p_valid <= 1'b1; p_hold <= 1'b0; p_mark <= 1'b0;
             p_last <= 1'b0; p_kind <= K_OUT; p_n <= 5'd0; p_d <= {31'd0, ok & ^wdata}; p_cap <= 1'b0;
+            if (ok) begin xfer_open <= 1'b0; more <= xi + 1'b1 != n16; end
             st <= ok ? S_XIDLE : S_XFAIL;
         end
         S_XIDLE: if (rdy || cfg_idle == 0) begin
             if (cfg_idle != 0) begin
                 p_valid <= 1'b1; p_hold <= 1'b0; p_mark <= 1'b0;
                 p_last <= 1'b0; p_kind <= K_OUT; p_n <= cfg_idle - 1'b1; p_d <= 0; p_cap <= 1'b0;
+                p_idl <= 1'b1;
             end
             xi <= xi + 1'b1;
             nok <= nok + 1'b1;
@@ -531,9 +576,11 @@ module swd_engine (
             xi   <= xi + 1'b1;
             xerr <= 1'b1;
             err  <= 1'b1;
+            xfer_open <= 1'b0; more <= 1'b0;
             st   <= S_XNEXT;
         end
-        S_STATUS: if (res_free && phy_quiet) begin
+        // (idle cycles may still run: the status does not wait for them)
+        S_STATUS: if (res_free && !p_valid && (!c_valid || c_idl)) begin
             push <= 1'b1;
             push_w <= {nok, 10'd0, skip, xerr, perr, ack};
             st <= S_WIDLE;
@@ -626,7 +673,7 @@ module swd_engine (
 
         if (rst || abort) begin
             st <= S_FETCH; err <= 1'b0;
-            p_valid <= 1'b0; p_hold <= 1'b0; rel_l <= 1'b0;
+            p_valid <= 1'b0; p_hold <= 1'b0; rel_l <= 1'b0; xfer_open <= 1'b0; more <= 1'b0;
         end
     end
 endmodule

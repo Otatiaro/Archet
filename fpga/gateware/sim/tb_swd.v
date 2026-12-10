@@ -137,17 +137,21 @@ module tb_swd;
     // of the request and the sampling of the third ACK bit: target model in REQ, in the
     // turnaround before the ACK, or in ACK (it leaves ACK on the edge where the host
     // samples the third bit). Stops elsewhere (between transfers, after the
-    // ACK while the engine decides) are legal SWD and expected. Sequences are not checked:
-    // the target model takes the ones of a line reset for a request.
+    // ACK while the engine decides) are expected. Sequences are not checked: the target
+    // model takes the ones of a line reset for a request; nor is a "request" whose start
+    // bit the probe did not drive (the pull-up level read after a missing answer).
     integer n_bad_stop = 0;
 `ifndef TGT_JTAG
 `ifndef TGT_CJTAG
     real    swclk_t = 0;
     integer swclk_st = 0, swclk_cnt = 0;
     reg     swclk_dir = 1'b0;       // the probe drove SWDIO at the last edge
+    reg     req_driven = 1'b0;      // ... and at the start bit of the current request
+    reg     idle_due = 0;           // a transaction ended, fewer than 8 idle cycles since
+    integer idle_seen = 0, n_no_idle = 0;
     always @(posedge t_swclk) begin
         if (swclk_t > 0 && $realtime - swclk_t > 1.5 * 20.0 * DIV && eng.op == 8'h01 &&
-            ((swclk_st == 1 && swclk_dir) || swclk_st == 2 || swclk_st == 3)) begin
+            ((swclk_st == 1 && req_driven) || swclk_st == 2 || swclk_st == 3)) begin
             if (n_bad_stop < 5)
                 $display("%0t: SWCLK stopped %0.0f ns inside a transfer (target state %0d, count %0d)",
                          $time, $realtime - swclk_t, swclk_st, swclk_cnt);
@@ -156,10 +160,33 @@ module tb_swd;
         end
         swclk_t = $realtime;
         swclk_dir = dir_t;
+        // idle cycles after a transaction: SWDIO driven low by the probe, target waiting
+        if (idle_due && swclk_st == 0 && dir_t === 1'b1 && t_swdio === 1'b0) begin
+            idle_seen = idle_seen + 1;
+            if (idle_seen >= 8) idle_due = 0;
+        end
         #1;
+        // the target finished a transaction (read turnaround, write data, data phase)
+        if (g_swd.tgt.st == 0 && (swclk_st == 7 || swclk_st == 6 || swclk_st == 9)) begin
+            idle_due = 1; idle_seen = 0;
+        end
+        if (g_swd.tgt.st != 0) idle_due = 0;    // a new request started
+        // a request whose start bit the probe drove (not the pull-up read after no answer)
+        if (g_swd.tgt.st == 1 && swclk_st == 0) req_driven = swclk_dir;
         swclk_st = g_swd.tgt.st;
         swclk_cnt = g_swd.tgt.cnt;
     end
+    // ADIv5 B4.1.1 / B4.1.4: after a transaction the probe starts a new request or clocks
+    // at least 8 idle cycles before stopping SWCLK. Error when the engine has nothing more
+    // to do (idle, or in a DELAY) with SWCLK stopped and fewer idle cycles than that.
+    always @(posedge sclk)
+        if (idle_due && (idle || eng.st == 5'd2) && $realtime - swclk_t > 20.0 * DIV * 4 + 100) begin
+            if (n_no_idle < 5)
+                $display("%0t: SWCLK stopped after a transaction with %0d idle cycles", $time, idle_seen);
+            n_no_idle = n_no_idle + 1;
+            errors = errors + 1;
+            idle_due = 0;
+        end
 `endif
 `endif
 

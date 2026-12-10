@@ -32,8 +32,8 @@ PG8,ETH_PPS_OUT,PPS,FPGA,"fixed; to iCE40 and looped back to PA0"
 PA0,TIM5_CH1,PPS_IN,FPGA,"PPS loopback: input capture of the PPS edge on TIM5 (TIM2_CH1 is BUS_LATCH on PA15; TIM2 phase reset uses ITR4 = ETH PPS, no wire)"
 PC9,RCC_MCO_2,FPGA_REFCLK,FPGA,"MCO2 from PLL2P; common time base"
 PG3,GPIO,FPGA_IRQ,FPGA,EXTI
-PG4,GPIO,FPGA_CRESET_B,FPGA,
-PG5,GPIO,FPGA_CDONE,FPGA,
+PG4,GPIO,FPGA_PROGRAM_B,FPGA,"low: FPGA cleared, IOs high-Z"
+PG5,GPIO,FPGA_DONE,FPGA,
 PA13,DEBUG_JTMS-SWDIO,MCU_SWDIO,DEBUG,
 PA14,DEBUG_JTCK-SWCLK,MCU_SWCLK,DEBUG,
 PA11,USB_OTG_HS_DM,USB_FS_DM,DEBUG,"ROM DFU (AN2606) on the USB-C PD port J2; same controller as ULPI, one PHY at a time"
@@ -74,7 +74,7 @@ PC14-OSC32_IN,GPIO,SHIELD_PRESENT_N,SHIELD,"LSE unused; low-speed input"
 PG10,GPIO,SHIELD_RESET_N,SHIELD,open drain
 PC12,UART5_TX,SHIELD_UART_TX,SHIELD,shield MCU console
 PD2,UART5_RX,SHIELD_UART_RX,SHIELD,
-PE12,GPIO,SHIELD_SWCLK,SHIELD,secondary SWD (bit-bang)
+PE12,SPI4_SCK,FPGA_CCLK,FPGA,"Spartan-6 slave serial configuration clock: dedicated, not shared with the QSPI link"
 PE13,GPIO,SHIELD_SWDIO,SHIELD,
 PC10,I2C5_SDA,SYS_SDA,POWER,"internal bus: STUSB4500, INA226 x4"
 PC11,I2C5_SCL,SYS_SCL,POWER,
@@ -103,11 +103,13 @@ PF9,OCTOSPIM_P1_IO1,FLASH_IO1,FLASH,
 PF6,OCTOSPIM_P1_IO3,FLASH_IO3,FLASH,HOLD#
 PE15,GPIO,BUS_CS2,BORNIER,moved off PE2 (flash)
 PG7,GPIO,BUS_CS11,BORNIER,moved off PE11 (flash)
-PE14,TIM1_CH4,LED_PASS,UI,"PWM, active low (cathode on the pin)"
+PE14,SPI4_MOSI,FPGA_DIN,FPGA,Spartan-6 slave serial configuration data
 PA10,TIM1_CH3,LED_FAIL,UI,"PWM, active low: the ROM pull-up (USART1 RX) keeps it off"
 PF15,GPIO,GO_BTN,UI,"standalone programming start, EXTI15"
 PD0,FDCAN1_RX,FIELD_RX,FIELDBUS,"CAN or RS-485 (UART4_RX), through the 74LVC1G157 RX mux; ROM bootloader FDCAN1"
 PD1,FDCAN1_TX,FIELD_TX,FIELDBUS,"CAN or RS-485 (UART4_TX) to both transceivers; ROM bootloader FDCAN1"
 PB2,GPIO,FIELD_SEL_485,FIELDBUS,"pull-down: CAN by default; high: RS-485, TCAN3413 in standby"
 PG15,GPIO,RS485_DE,FIELDBUS,"pull-down: driver off; software direction"
-PB4,GPIO,TGT_NRST_SENSE,TARGET,"target nRST readback through 10k; FT_h pin (5 V tolerant)"
+PB4,TIM3_CH1,LED_PASS,UI,"PWM, active low (cathode on the pin); moved off PE14 (SPI4_MOSI). NJTRST pull-up at reset: LED off. Target nRST is read back by the FPGA"
+PD5,GPIO,SHIELD_SWCLK,SHIELD,secondary SWD (bit-bang); moved off PE12 (SPI4_SCK)
+PD6,GPIO,FPGA_INIT_B,FPGA,"configuration status and CRC error, open drain"

@@ -23,7 +23,7 @@ PMOD_A4,pmod_a,0,,127,io,J_PMOD_A,
 PMOD_A5,pmod_a,0,,131,io,J_PMOD_A,
 PMOD_A6,pmod_a,0,,132,io,J_PMOD_A,
 PMOD_A7,pmod_a,0,,133,io,J_PMOD_A,
-SPARE_0_0,spare,0,,134,io,"test point, bottom side",
+PMOD_EN,pmod_ctl,0,,134,out,U70 EN,"+3V3_PMOD switch, pulled down: off until the FPGA is configured"
 CFG_HSWAPEN,config,0,fixed,144,,,"pull-ups during configuration, strapped: never reused"
 TGT_SWCLK_3V3,target,1,,75,out,J_TARGET,"SWCLK / TCK, DDR cell"
 TGT_SWDIO_3V3,target,1,,78,io,J_TARGET,"SWDIO / TMS, DDR cells"
@@ -64,10 +64,10 @@ HANDLER_OUT0,handler_out,2,,58,out,J_HANDLER,"optocoupler LED, open-collector ou
 HANDLER_OUT1,handler_out,2,,59,out,J_HANDLER,"optocoupler LED, open-collector output"
 HANDLER_OUT2,handler_out,2,,61,out,J_HANDLER,"optocoupler LED, open-collector output"
 HANDLER_OUT3,handler_out,2,,62,out,J_HANDLER,"optocoupler LED, open-collector output"
+PMOD_FLT_N,pmod_ctl,2,,66,in,U70 FAULT,"+3V3_PMOD current limit or thermal fault, open drain"
 SPARE_2_0,spare,2,,55,io,"test point, bottom side",
 SPARE_2_1,spare,2,,56,io,"test point, bottom side",
-SPARE_2_2,spare,2,,66,io,"test point, bottom side",
-SPARE_2_3,spare,2,,67,io,"test point, bottom side",
+SPARE_2_2,spare,2,,67,io,"test point, bottom side",
 CFG_CCLK,config,2,fixed,70,,,"configuration clock, from the MCU: never reused"
 CFG_M0,config,2,fixed,69,,,"mode, strapped: slave serial: never reused"
 CFG_DIN,config,2,fixed,65,,,"configuration data, from the MCU: never reused"

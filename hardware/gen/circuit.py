@@ -66,7 +66,7 @@ PALETTE = {
     ("R", "330", R0402): "C25104",         # Spartan-6 DONE pull-up (UG380 figure 2-3)
     ("C", "470nF", C0402): "C47339",       # preferred, 10 V X5R: Spartan-6 decoupling (UG393 table 2-1)
     ("R", "220", R0402): "C25091",         # handler output opto LEDs; Pmod host series (spec: 200 Ω)
-    ("R", "3.3k", R1206): "C26032",        # ext, 250 mW: handler input opto LEDs, 5-24 V
+    ("R", "4.7k", R1206): "C17936",        # 250 mW: handler input opto LEDs, 5-24 V (111 mW at 24 V)
 }
 
 c = Circuit(PALETTE, r_fp=R0402, c_fp=C0402)
@@ -864,27 +864,28 @@ for port, j, r0 in (("A", "J13", 213), ("B", "J14", 221)):
 # +3V3_PMOD: TPS2553 as +3V3_BUS (U44). 2 ports x ~100 mA = 200 mA. RILIM 47 kΩ (datasheet eq. 1):
 # IOSmin = 25230 / 47^1.016 = 504 mA, IOSmax = 22980 / 47^0.94 = 614 mA: 2.5 x the requirement.
 c.part("U70", "Archet:TPS2553", "TPS2553DBVR", "Package_TO_SOT_SMD:SOT-23-6", "C55266",
-       {1: "+3V3", 3: "SPARE_0_0", 5: "U70_ILIM", 6: "+3V3_PMOD", 2: "GND"},
-       "+3V3_PMOD: both Pmod ports, 504-614 mA limit. EN = PMOD_EN, provisionally on SPARE_0_0 (FPGA P134). "
-       "FAULT not connected (no IO left)")
+       {1: "+3V3", 3: "PMOD_EN", 4: "PMOD_FLT_N", 5: "U70_ILIM", 6: "+3V3_PMOD", 2: "GND"},
+       "+3V3_PMOD: both Pmod ports, 504-614 mA limit. EN from the FPGA (P134), FAULT to the FPGA (P66): "
+       "active-low open drain (datasheet pin functions), asserted on overcurrent, overtemperature, reverse voltage")
 c.R("R237", "47k", "U70_ILIM", "GND", note="IOS 504-614 mA (TPS2553 eq. 1)")
-c.R("R238", "10k", "SPARE_0_0", "GND", note="PMOD_EN low: Pmod power off until the FPGA is configured")
+c.R("R238", "10k", "PMOD_EN", "GND", note="PMOD_EN low: Pmod power off until the FPGA is configured")
+c.R("R239", "10k", "+3V3", "PMOD_FLT_N", note="FAULT open drain: pull-up, high when no fault")
 c.C("C160", "100nF", "+3V3", "GND", note="U70 input")
 c.C("C161", "10µF 25V", "+3V3_PMOD", "GND", fp=C0805, note="U70 output (datasheet: 120 µF max)")
 # Handler: Lite-On LTV-817S-TA1-C (C109227, JLCPCB basic): rank C, CTR 200-400 % at IF = 5 mA, VCE = 5 V (no
-# guaranteed minimum at 1 mA; typical curve fig. 5: CTR(1 mA) / CTR(5 mA) = 75 / 118). VCEO 35 V, IC 50 mA,
+# guaranteed minimum below 5 mA; typical curve fig. 5, from 1 mA up: 75 % at 1 mA, 118 % at 5 mA). VCEO 35 V, IC 50 mA,
 # 5 kVrms. Symbol: PC817 pinout (1 A, 2 K, 3 E, 4 C), same SMD-4 7.62 mm package as U7.
 OPTO = ("Isolator:PC817", "LTV-817S-TA1-C", "Package_DIP:SMDIP-4_W7.62mm", "C109227")
 for i, (u, rin, d, rpu) in enumerate((("U64", "R229", "D22", "R231"), ("U65", "R230", "D23", "R232"))):
     n = f"HANDLER_IN{i}"
     c.part(u, *OPTO, {1: n + "_LED", 2: "HANDLER_IN_COM", 4: n, 3: "GND"},
            f"Input {i}: 5-24 V between IN{i} and IN_COM on the machine side, low on the FPGA pin when active")
-    c.R(rin, "3.3k", n + "_EXT", n + "_LED", fp=R1206,
-        note="IF 1.2 mA at 5 V, 6.9 mA at 24 V (157 mW: above half the 250 mW rating, see the report)")
+    c.R(rin, "4.7k", n + "_EXT", n + "_LED", fp=R1206,
+        note="IF 0.84 mA at 5 V, 4.9 mA at 24 V: 111 mW, under half the 250 mW rating (163 mW at 28.8 V)")
     c.part(d, *SCHOTTKY[:3], SCHOTTKY[3], {1: n + "_LED", 2: "HANDLER_IN_COM"},
            "Antiparallel on the LED: a reversed input meets the diode, not the 6 V LED reverse rating")
-    c.R(rpu, "47k", "+3V3", n, note="70 µA to sink: the opto gives >= 1.5 mA at 5 V input (CTR >= 128 % from "
-        "the rank C minimum and the typical curve)")
+    c.R(rpu, "47k", "+3V3", n, note="70 µA to sink; typical opto current at 5 V input ~0.59 mA (CTR ~70 % at "
+        "0.84 mA, typical curve; no guaranteed minimum at this current)")
 for i, (u, r) in enumerate(zip(("U66", "U67", "U68", "U69"), ("R233", "R234", "R235", "R236"))):
     n = f"HANDLER_OUT{i}"
     c.part(u, *OPTO, {1: n + "_LED", 2: "GND", 4: n + "_EXT", 3: "HANDLER_OUT_COM"},

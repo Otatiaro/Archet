@@ -29710,8 +29710,8 @@
 			)
 		)
 	)
-	(global_label "SPARE_0_0"
-		(shape bidirectional)
+	(global_label "PMOD_EN"
+		(shape output)
 		(at 76.2 213.36 180)
 		(fields_autoplaced yes)
 		(effects
@@ -29720,7 +29720,7 @@
 			)
 			(justify right)
 		)
-		(uuid "1a8967ad-08e1-5de9-9ea0-50835cd24ef9")
+		(uuid "8e30d829-5e08-579a-88c9-20d226a462b2")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 76.2 213.36 0)
 			(effects
@@ -29728,86 +29728,6 @@
 					(size 1.27 1.27)
 				)
 				(hide yes)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Connector:TestPoint")
-		(at 58.42 213.36 90)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board yes)
-		(dnp no)
-		(uuid "9b585cf9-713b-5ecd-aec1-3824192a8d82")
-		(property "Reference" "TP5"
-			(at 53.34 213.36 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "SPARE_0_0"
-			(at 53.34 215.9 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-				(hide yes)
-			)
-		)
-		(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm"
-			(at 58.42 213.36 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 58.42 213.36 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-				(hide yes)
-			)
-		)
-		(property "Description" "Spare FPGA IO pad, bottom side: solder a wire"
-			(at 58.42 213.36 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-				(hide yes)
-			)
-		)
-		(property "LCSC" ""
-			(at 58.42 213.36 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "f2fa21ca-e523-598f-acd1-446fab255df5")
-		)
-		(instances
-			(project "archet"
-				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/83b58830-c5a8-5b0f-967b-fc6b6f5a6688"
-					(reference "TP5")
-					(unit 1)
-				)
 			)
 		)
 	)
@@ -32171,8 +32091,8 @@
 		(in_bom no)
 		(on_board yes)
 		(dnp no)
-		(uuid "538e5be0-1fe2-5645-b8d4-74d37de6163e")
-		(property "Reference" "TP6"
+		(uuid "9b585cf9-713b-5ecd-aec1-3824192a8d82")
+		(property "Reference" "TP5"
 			(at 269.24 226.06 90)
 			(effects
 				(font
@@ -32210,7 +32130,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" ""
+		(property "Description" "Spare FPGA IO pad, bottom side: solder a wire"
 			(at 274.32 226.06 90)
 			(effects
 				(font
@@ -32231,12 +32151,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "267e31e9-7e69-58d8-b724-a0ec74688a54")
+			(uuid "f2fa21ca-e523-598f-acd1-446fab255df5")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/83b58830-c5a8-5b0f-967b-fc6b6f5a6688"
-					(reference "TP6")
+					(reference "TP5")
 					(unit 1)
 				)
 			)
@@ -32250,8 +32170,8 @@
 		(in_bom no)
 		(on_board yes)
 		(dnp no)
-		(uuid "ed2a251c-10d5-5a49-a10d-129722e1e4dc")
-		(property "Reference" "TP7"
+		(uuid "538e5be0-1fe2-5645-b8d4-74d37de6163e")
+		(property "Reference" "TP6"
 			(at 269.24 223.52 90)
 			(effects
 				(font
@@ -32310,12 +32230,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "231729d9-890a-5333-b2b9-5856265ddb87")
+			(uuid "267e31e9-7e69-58d8-b724-a0ec74688a54")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/83b58830-c5a8-5b0f-967b-fc6b6f5a6688"
-					(reference "TP7")
+					(reference "TP6")
 					(unit 1)
 				)
 			)
@@ -32447,82 +32367,24 @@
 			)
 		)
 	)
-	(symbol
-		(lib_id "Connector:TestPoint")
-		(at 274.32 200.66 90)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board yes)
-		(dnp no)
-		(uuid "da06380f-4740-5a16-a173-b769d9dec2d0")
-		(property "Reference" "TP8"
-			(at 269.24 200.66 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
+	(global_label "PMOD_FLT_N"
+		(shape input)
+		(at 292.1 200.66 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
 			)
+			(justify right)
 		)
-		(property "Value" "SPARE_2_2"
-			(at 264.16 200.66 90)
+		(uuid "3560318f-08e8-5b2a-98a8-f51968f3467f")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 292.1 200.66 0)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm"
-			(at 274.32 200.66 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
 				(hide yes)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 274.32 200.66 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-				(hide yes)
-			)
-		)
-		(property "Description" ""
-			(at 274.32 200.66 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-				(hide yes)
-			)
-		)
-		(property "LCSC" ""
-			(at 274.32 200.66 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "4cae6f3a-f61d-5162-9ae0-a3df7b17143a")
-		)
-		(instances
-			(project "archet"
-				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/83b58830-c5a8-5b0f-967b-fc6b6f5a6688"
-					(reference "TP8")
-					(unit 1)
-				)
 			)
 		)
 	)
@@ -32534,8 +32396,8 @@
 		(in_bom no)
 		(on_board yes)
 		(dnp no)
-		(uuid "b5ff537b-2ba0-5238-ba92-e61eedad1a85")
-		(property "Reference" "TP9"
+		(uuid "ed2a251c-10d5-5a49-a10d-129722e1e4dc")
+		(property "Reference" "TP7"
 			(at 269.24 198.12 90)
 			(effects
 				(font
@@ -32544,7 +32406,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "SPARE_2_3"
+		(property "Value" "SPARE_2_2"
 			(at 264.16 198.12 90)
 			(effects
 				(font
@@ -32594,12 +32456,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "3f4065ad-e377-5a2d-bebe-14f1887ebbad")
+			(uuid "231729d9-890a-5333-b2b9-5856265ddb87")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/83b58830-c5a8-5b0f-967b-fc6b6f5a6688"
-					(reference "TP9")
+					(reference "TP7")
 					(unit 1)
 				)
 			)
@@ -36215,17 +36077,6 @@
 	)
 	(wire
 		(pts
-			(xy 76.2 213.36)
-			(xy 58.42 213.36)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "19c70266-9517-52d7-aa73-44942bbee755")
-	)
-	(wire
-		(pts
 			(xy 86.36 172.72)
 			(xy 86.36 152.4)
 		)
@@ -36531,17 +36382,6 @@
 			(type default)
 		)
 		(uuid "763585cc-56f9-5a9d-a1dc-84c889edc9c0")
-	)
-	(wire
-		(pts
-			(xy 292.1 200.66)
-			(xy 274.32 200.66)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "dc47b9b0-9e79-5865-8662-9197c56fab48")
 	)
 	(wire
 		(pts

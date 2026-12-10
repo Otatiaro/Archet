@@ -2116,9 +2116,9 @@ def pmod_handler(prj):
     vpart(s, "C160", ix - 15.24, yr + 2.54)
     s.rail("GND", *s.P("C160", 2))
     ex, ey = s.P("U70", 3)
-    s.glabel("SPARE_0_0", x0, ey, 180, "input")
-    s.w("SPARE_0_0", (x0, ey), (ex, ey))
-    s.w("SPARE_0_0", (x0 + 10.16, ey), (x0 + 10.16, ey + 2.54))
+    s.glabel("PMOD_EN", x0, ey, 180, "input")
+    s.w("PMOD_EN", (x0, ey), (ex, ey))
+    s.w("PMOD_EN", (x0 + 10.16, ey), (x0 + 10.16, ey + 2.54))
     vpart(s, "R238", x0 + 10.16, ey + 2.54)
     s.rail("GND", *s.P("R238", 2))
     s.rail("GND", *s.P("U70", 2))
@@ -2126,15 +2126,22 @@ def pmod_handler(prj):
     s.w("U70_ILIM", (lx, ly), (lx + 5.08, ly), (lx + 5.08, ly + 2.54))
     vpart(s, "R237", lx + 5.08, ly + 2.54)
     s.rail("GND", *s.P("R237", 2))
-    ox, oy = s.P("U70", 6)
-    s.w("+3V3_PMOD", (ox, oy), (ox + 30.48, oy))
-    s.label("+3V3_PMOD", ox + 30.48, oy, 0)
-    s.w("+3V3_PMOD", (ox + 17.78, oy), (ox + 17.78, oy + 2.54))
-    vpart(s, "C161", ox + 17.78, oy + 2.54)
+    fx, fy = s.P("U70", 4)                           # FAULT: open drain, pull-up, to the FPGA
+    s.quiet.add("U70_ILIM")
+    s.w("PMOD_FLT_N", (fx, fy), (fx + 63.5, fy))
+    s.glabel("PMOD_FLT_N", fx + 63.5, fy, 0, "output")
+    vpart(s, "R239", fx + 53.34, fy - 7.62)
+    s.rail("+3V3", *s.P("R239", 1))
+    ox, oy = s.P("U70", 6)                            # output up and over, clear of the FAULT line
+    yo = oy - 10.16
+    s.w("+3V3_PMOD", (ox, oy), (ox + 5.08, oy), (ox + 5.08, yo), (ox + 38.1, yo))
+    s.label("+3V3_PMOD", ox + 38.1, yo, 0)
+    vpart(s, "C161", ox + 20.32, yo)
     s.rail("GND", *s.P("C161", 2))
     s.text("+3V3_PMOD: TPS2553, RILIM 47 kΩ: 504-614 mA (datasheet eq. 1) for 2 x ~100 mA.\n"
-           "PMOD_EN: provisionally SPARE_0_0 (FPGA P134, bank 0), 10 kΩ pull-down:\n"
-           "Pmod power off until the FPGA is configured. FAULT not connected.", x0 - 20.32, 236.22)
+           "PMOD_EN (FPGA P134), 10 kΩ pull-down: Pmod power off until the FPGA is configured.\n"
+           "PMOD_FLT_N (FPGA P66): FAULT is an active-low open drain (TPS2553 datasheet), 10 kΩ pull-up.",
+           x0 - 20.32, 236.22)
 
     # --- handler: two inputs, four outputs, all through LTV-817S ---
     xg2, xc = 266.7, 320.04
@@ -2163,10 +2170,12 @@ def pmod_handler(prj):
         dk, da = s.P(d, 1), s.P(d, 2)
         s.w(n + "_LED", dk, (dk[0], ay))
         s.w("HANDLER_IN_COM", da, (da[0], ky))
-    s.text("Inputs: 5-24 V between INx and IN_COM. LED through 3.3 kΩ 1206: 1.2 mA at 5 V, 6.9 mA at 24 V\n"
-           "(157 mW). LTV-817S-TA1-C rank C: CTR >= 200 % at 5 mA; at 1.2 mA >= 128 % from the typical\n"
-           "curve: >= 1.5 mA against the 70 µA of the 47 kΩ pull-up. D22 / D23 take a reversed input.",
-           xg2 - 7.62, 112.52)
+    s.text("Inputs: 5-24 V between INx and IN_COM, LED through 4.7 kΩ 1206 (250 mW).\n"
+           "IF 0.84 mA at 5 V, 4.9 mA at 24 V: 111 mW (< 125 mW); 163 mW at 28.8 V.\n"
+           "Low level at 5 V: CTR ~70 % at 0.84 mA, typical curve (fig. 5, extended below\n"
+           "its 1 mA start); the datasheet guarantees no minimum at this current (rank C:\n"
+           ">= 200 % at 5 mA only). ~0.59 mA against the 70 µA of the 47 kΩ pull-up: margin ~8.\n"
+           "D22 / D23 take a reversed input.", xg2 - 7.62, 112.52)
     for i, (u, r) in enumerate(zip(("U66", "U67", "U68", "U69"), ("R233", "R234", "R235", "R236"))):
         n, yo = f"HANDLER_OUT{i}", 142.24 + 22.86 * i
         s.place(u, xc, yo, ref_at=(xc - 2.54, yo - 7.62), val_at=(xc - 2.54, yo + 7.62))

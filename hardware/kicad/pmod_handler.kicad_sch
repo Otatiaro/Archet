@@ -29795,7 +29795,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "+3V3_PMOD: both Pmod ports, 504-614 mA limit. EN = PMOD_EN, provisionally on SPARE_0_0 (FPGA P134). FAULT not connected (no IO left)"
+		(property "Description" "+3V3_PMOD: both Pmod ports, 504-614 mA limit. EN from the FPGA (P134), FAULT to the FPGA (P66): active-low open drain (datasheet pin functions), asserted on overcurrent, overtemperature, reverse voltage"
 			(at 86.36 213.36 0)
 			(effects
 				(font
@@ -30028,7 +30028,7 @@
 			)
 		)
 	)
-	(global_label "SPARE_0_0"
+	(global_label "PMOD_EN"
 		(shape input)
 		(at 40.64 214.63 180)
 		(fields_autoplaced yes)
@@ -30038,7 +30038,7 @@
 			)
 			(justify right)
 		)
-		(uuid "4a7ec334-5f8c-53e9-ae58-40a313a27758")
+		(uuid "ad00bf33-3620-5f7f-9773-57b81c801c77")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 40.64 214.63 0)
 			(effects
@@ -30354,8 +30354,158 @@
 			)
 		)
 	)
+	(global_label "PMOD_FLT_N"
+		(shape output)
+		(at 162.56 214.63 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "27c03d60-8020-5687-a392-36877dd4d8cc")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 162.56 214.63 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 152.4 210.82 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "8856bb54-6caa-5a2c-9cfe-e532116c4c13")
+		(property "Reference" "R239"
+			(at 154.94 209.55 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "10k"
+			(at 154.94 212.09 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 152.4 210.82 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 152.4 210.82 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Description" "FAULT open drain: pull-up, high when no fault"
+			(at 152.4 210.82 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C25744"
+			(at 152.4 210.82 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "568bb772-7979-5b66-81fc-d3a34f22426d")
+		)
+		(pin "2"
+			(uuid "ced24bf0-7555-5623-bf9f-01bad7ee1214")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/4840e7f4-e728-5bdf-9e7d-cbdeaa2b81ad"
+					(reference "R239")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+3V3")
+		(at 152.4 204.47 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "bfbc6d0d-b5df-5b5c-9ee0-ccfbfa30b8f5")
+		(property "Reference" "#PWRPMO14"
+			(at 152.4 204.47 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "+3V3"
+			(at 152.4 200.66 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 152.4 204.47 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "c8f9da71-c404-591c-af52-d5edb4646220")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/4840e7f4-e728-5bdf-9e7d-cbdeaa2b81ad"
+					(reference "#PWRPMO14")
+					(unit 1)
+				)
+			)
+		)
+	)
 	(label "+3V3_PMOD"
-		(at 129.54 209.55 0)
+		(at 137.16 199.39 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -30366,7 +30516,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 116.84 215.9 0)
+		(at 119.38 203.2 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -30374,7 +30524,7 @@
 		(dnp no)
 		(uuid "2abc1ce6-5fa8-5582-b7d4-0aec5be633ba")
 		(property "Reference" "C161"
-			(at 119.38 214.63 0)
+			(at 121.92 201.93 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -30383,7 +30533,7 @@
 			)
 		)
 		(property "Value" "10µF 25V"
-			(at 119.38 217.17 0)
+			(at 121.92 204.47 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -30392,7 +30542,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
-			(at 116.84 215.9 0)
+			(at 119.38 203.2 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -30402,7 +30552,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 116.84 215.9 0)
+			(at 119.38 203.2 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -30412,7 +30562,7 @@
 			)
 		)
 		(property "Description" "U70 output (datasheet: 120 µF max)"
-			(at 116.84 215.9 0)
+			(at 119.38 203.2 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -30422,7 +30572,7 @@
 			)
 		)
 		(property "LCSC" "C15850"
-			(at 116.84 215.9 0)
+			(at 119.38 203.2 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -30432,7 +30582,7 @@
 			)
 		)
 		(property "Decouple" "U70:6"
-			(at 116.84 215.9 0)
+			(at 119.38 203.2 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -30458,15 +30608,15 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 116.84 222.25 0)
+		(at 119.38 209.55 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "bfbc6d0d-b5df-5b5c-9ee0-ccfbfa30b8f5")
-		(property "Reference" "#PWRPMO14"
-			(at 116.84 222.25 0)
+		(uuid "e4b0d52f-a29b-558b-8ba2-103fb2d786d2")
+		(property "Reference" "#PWRPMO15"
+			(at 119.38 209.55 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -30475,7 +30625,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 116.84 226.06 0)
+			(at 119.38 213.36 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -30483,7 +30633,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 116.84 222.25 0)
+			(at 119.38 209.55 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -30492,18 +30642,18 @@
 			)
 		)
 		(pin "1"
-			(uuid "c8f9da71-c404-591c-af52-d5edb4646220")
+			(uuid "78001649-7bc0-5796-99a3-afba448f8588")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/4840e7f4-e728-5bdf-9e7d-cbdeaa2b81ad"
-					(reference "#PWRPMO14")
+					(reference "#PWRPMO15")
 					(unit 1)
 				)
 			)
 		)
 	)
-	(text "+3V3_PMOD: TPS2553, RILIM 47 kΩ: 504-614 mA (datasheet eq. 1) for 2 x ~100 mA.\nPMOD_EN: provisionally SPARE_0_0 (FPGA P134, bank 0), 10 kΩ pull-down:\nPmod power off until the FPGA is configured. FAULT not connected."
+	(text "+3V3_PMOD: TPS2553, RILIM 47 kΩ: 504-614 mA (datasheet eq. 1) for 2 x ~100 mA.\nPMOD_EN (FPGA P134), 10 kΩ pull-down: Pmod power off until the FPGA is configured.\nPMOD_FLT_N (FPGA P66): FAULT is an active-low open drain (TPS2553 datasheet), 10 kΩ pull-up."
 		(exclude_from_sim no)
 		(at 20.32 236.22 0)
 		(effects
@@ -30684,7 +30834,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "70 µA to sink: the opto gives >= 1.5 mA at 5 V input (CTR >= 128 % from the rank C minimum and the typical curve)"
+		(property "Description" "70 µA to sink; typical opto current at 5 V input ~0.59 mA (CTR ~70 % at 0.84 mA, typical curve; no guaranteed minimum at this current)"
 			(at 284.48 57.15 0)
 			(effects
 				(font
@@ -30727,8 +30877,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "e4b0d52f-a29b-558b-8ba2-103fb2d786d2")
-		(property "Reference" "#PWRPMO15"
+		(uuid "fef50cd5-a0d0-57d2-be48-fd858af71061")
+		(property "Reference" "#PWRPMO16"
 			(at 284.48 50.8 0)
 			(effects
 				(font
@@ -30755,12 +30905,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "78001649-7bc0-5796-99a3-afba448f8588")
+			(uuid "55747aee-6d2f-5120-95fd-d10b01ca57d6")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/4840e7f4-e728-5bdf-9e7d-cbdeaa2b81ad"
-					(reference "#PWRPMO15")
+					(reference "#PWRPMO16")
 					(unit 1)
 				)
 			)
@@ -30774,8 +30924,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "fef50cd5-a0d0-57d2-be48-fd858af71061")
-		(property "Reference" "#PWRPMO16"
+		(uuid "3240f79e-6f42-5382-b3a4-fef0c9196a39")
+		(property "Reference" "#PWRPMO17"
 			(at 307.34 68.58 0)
 			(effects
 				(font
@@ -30802,12 +30952,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "55747aee-6d2f-5120-95fd-d10b01ca57d6")
+			(uuid "221d741a-da58-55a9-b35e-941883d2ebf0")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/4840e7f4-e728-5bdf-9e7d-cbdeaa2b81ad"
-					(reference "#PWRPMO16")
+					(reference "#PWRPMO17")
 					(unit 1)
 				)
 			)
@@ -30831,7 +30981,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "3.3k"
+		(property "Value" "4.7k"
 			(at 342.9 63.5 90)
 			(effects
 				(font
@@ -30860,7 +31010,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "IF 1.2 mA at 5 V, 6.9 mA at 24 V (157 mW: above half the 250 mW rating, see the report)"
+		(property "Description" "IF 0.84 mA at 5 V, 4.9 mA at 24 V: 111 mW, under half the 250 mW rating (163 mW at 28.8 V)"
 			(at 342.9 60.96 90)
 			(effects
 				(font
@@ -30870,7 +31020,7 @@
 				(hide yes)
 			)
 		)
-		(property "LCSC" "C26032"
+		(property "LCSC" "C17936"
 			(at 342.9 60.96 90)
 			(effects
 				(font
@@ -31154,7 +31304,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "70 µA to sink: the opto gives >= 1.5 mA at 5 V input (CTR >= 128 % from the rank C minimum and the typical curve)"
+		(property "Description" "70 µA to sink; typical opto current at 5 V input ~0.59 mA (CTR ~70 % at 0.84 mA, typical curve; no guaranteed minimum at this current)"
 			(at 284.48 90.17 0)
 			(effects
 				(font
@@ -31197,8 +31347,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "3240f79e-6f42-5382-b3a4-fef0c9196a39")
-		(property "Reference" "#PWRPMO17"
+		(uuid "df1c67d1-9622-5db6-985c-2d1d2c38c20e")
+		(property "Reference" "#PWRPMO18"
 			(at 284.48 83.82 0)
 			(effects
 				(font
@@ -31225,12 +31375,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "221d741a-da58-55a9-b35e-941883d2ebf0")
+			(uuid "3d8eef5e-6984-5cb4-8eb0-a00e49592780")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/4840e7f4-e728-5bdf-9e7d-cbdeaa2b81ad"
-					(reference "#PWRPMO17")
+					(reference "#PWRPMO18")
 					(unit 1)
 				)
 			)
@@ -31244,8 +31394,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "df1c67d1-9622-5db6-985c-2d1d2c38c20e")
-		(property "Reference" "#PWRPMO18"
+		(uuid "58e6bf84-7d4f-563f-b12a-867580271dc1")
+		(property "Reference" "#PWRPMO19"
 			(at 307.34 101.6 0)
 			(effects
 				(font
@@ -31272,12 +31422,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "3d8eef5e-6984-5cb4-8eb0-a00e49592780")
+			(uuid "2d1e8dab-51c1-5d0e-872b-7bfc597e24ea")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/4840e7f4-e728-5bdf-9e7d-cbdeaa2b81ad"
-					(reference "#PWRPMO18")
+					(reference "#PWRPMO19")
 					(unit 1)
 				)
 			)
@@ -31301,7 +31451,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "3.3k"
+		(property "Value" "4.7k"
 			(at 342.9 96.52 90)
 			(effects
 				(font
@@ -31330,7 +31480,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "IF 1.2 mA at 5 V, 6.9 mA at 24 V (157 mW: above half the 250 mW rating, see the report)"
+		(property "Description" "IF 0.84 mA at 5 V, 4.9 mA at 24 V: 111 mW, under half the 250 mW rating (163 mW at 28.8 V)"
 			(at 342.9 93.98 90)
 			(effects
 				(font
@@ -31340,7 +31490,7 @@
 				(hide yes)
 			)
 		)
-		(property "LCSC" "C26032"
+		(property "LCSC" "C17936"
 			(at 342.9 93.98 90)
 			(effects
 				(font
@@ -31467,7 +31617,7 @@
 			)
 		)
 	)
-	(text "Inputs: 5-24 V between INx and IN_COM. LED through 3.3 kΩ 1206: 1.2 mA at 5 V, 6.9 mA at 24 V\n(157 mW). LTV-817S-TA1-C rank C: CTR >= 200 % at 5 mA; at 1.2 mA >= 128 % from the typical\ncurve: >= 1.5 mA against the 70 µA of the 47 kΩ pull-up. D22 / D23 take a reversed input."
+	(text "Inputs: 5-24 V between INx and IN_COM, LED through 4.7 kΩ 1206 (250 mW).\nIF 0.84 mA at 5 V, 4.9 mA at 24 V: 111 mW (< 125 mW); 163 mW at 28.8 V.\nLow level at 5 V: CTR ~70 % at 0.84 mA, typical curve (fig. 5, extended below\nits 1 mA start); the datasheet guarantees no minimum at this current (rank C:\n>= 200 % at 5 mA only). ~0.59 mA against the 70 µA of the 47 kΩ pull-up: margin ~8.\nD22 / D23 take a reversed input."
 		(exclude_from_sim no)
 		(at 259.08 113.03 0)
 		(effects
@@ -31678,8 +31828,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "58e6bf84-7d4f-563f-b12a-867580271dc1")
-		(property "Reference" "#PWRPMO19"
+		(uuid "18697855-2ec2-543f-80e3-8b30746338dd")
+		(property "Reference" "#PWRPMO20"
 			(at 307.34 147.32 0)
 			(effects
 				(font
@@ -31706,12 +31856,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "2d1e8dab-51c1-5d0e-872b-7bfc597e24ea")
+			(uuid "cc52b3f8-bf56-5179-b9b5-2547f87a87bc")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/4840e7f4-e728-5bdf-9e7d-cbdeaa2b81ad"
-					(reference "#PWRPMO19")
+					(reference "#PWRPMO20")
 					(unit 1)
 				)
 			)
@@ -31936,8 +32086,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "18697855-2ec2-543f-80e3-8b30746338dd")
-		(property "Reference" "#PWRPMO20"
+		(uuid "d046163c-2e63-55fd-9bb8-f6bc1633bed5")
+		(property "Reference" "#PWRPMO21"
 			(at 307.34 170.18 0)
 			(effects
 				(font
@@ -31964,12 +32114,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "cc52b3f8-bf56-5179-b9b5-2547f87a87bc")
+			(uuid "571e67cc-8733-58bf-8d4c-fd097ee3f2d5")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/4840e7f4-e728-5bdf-9e7d-cbdeaa2b81ad"
-					(reference "#PWRPMO20")
+					(reference "#PWRPMO21")
 					(unit 1)
 				)
 			)
@@ -32194,8 +32344,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "d046163c-2e63-55fd-9bb8-f6bc1633bed5")
-		(property "Reference" "#PWRPMO21"
+		(uuid "05fff3c1-d0b2-5b9a-b8a6-63ecb866711c")
+		(property "Reference" "#PWRPMO22"
 			(at 307.34 193.04 0)
 			(effects
 				(font
@@ -32222,12 +32372,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "571e67cc-8733-58bf-8d4c-fd097ee3f2d5")
+			(uuid "e56a5b71-34df-53a0-87db-1f486162f29e")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/4840e7f4-e728-5bdf-9e7d-cbdeaa2b81ad"
-					(reference "#PWRPMO21")
+					(reference "#PWRPMO22")
 					(unit 1)
 				)
 			)
@@ -32452,8 +32602,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "05fff3c1-d0b2-5b9a-b8a6-63ecb866711c")
-		(property "Reference" "#PWRPMO22"
+		(uuid "a9ff2158-b0c6-544f-afa7-b81e06491d65")
+		(property "Reference" "#PWRPMO23"
 			(at 307.34 215.9 0)
 			(effects
 				(font
@@ -32480,12 +32630,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "e56a5b71-34df-53a0-87db-1f486162f29e")
+			(uuid "19794d9f-728b-5332-a748-5cc6c49c2818")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/4840e7f4-e728-5bdf-9e7d-cbdeaa2b81ad"
-					(reference "#PWRPMO22")
+					(reference "#PWRPMO23")
 					(unit 1)
 				)
 			)
@@ -32786,26 +32936,12 @@
 		(uuid "08fdd6ba-5926-567e-895b-a8b1d5bb918a")
 	)
 	(no_connect
-		(at 99.06 214.63)
-		(uuid "0ef8cc39-89b8-5796-89f9-e8fc64f28137")
-	)
-	(no_connect
 		(at 370.84 114.3)
 		(uuid "f66acc35-10d1-5493-821c-2ac98b4f751d")
 	)
 	(no_connect
 		(at 383.54 114.3)
 		(uuid "411981c2-7ca6-58c0-9af4-d23f9e410f65")
-	)
-	(label "U70_ILIM"
-		(at 101.6 217.17 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "23788a12-4d45-5054-88d8-3a3003258e3d")
 	)
 	(wire
 		(pts
@@ -33810,47 +33946,91 @@
 	)
 	(wire
 		(pts
+			(xy 99.06 214.63)
+			(xy 152.4 214.63)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7bbe41ed-90a5-5d90-83c4-eaa495b9f7cf")
+	)
+	(wire
+		(pts
+			(xy 152.4 214.63)
+			(xy 162.56 214.63)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7e8b75de-11c4-53c6-b5e9-b2c3dfbb967e")
+	)
+	(wire
+		(pts
+			(xy 152.4 207.01)
+			(xy 152.4 204.47)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b3496a75-1307-5ec1-aa40-12fc955f09c1")
+	)
+	(wire
+		(pts
 			(xy 99.06 209.55)
-			(xy 116.84 209.55)
+			(xy 104.14 209.55)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "5157d961-6b58-5a79-b84c-dc33238c3b59")
+		(uuid "296b2b76-9cc1-5e14-af00-a3b9c3ffdb28")
 	)
 	(wire
 		(pts
-			(xy 116.84 209.55)
-			(xy 129.54 209.55)
+			(xy 104.14 209.55)
+			(xy 104.14 199.39)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "e488f2cf-51c0-55a3-9744-0d0da4cb13c1")
+		(uuid "43ff3077-8fe6-557c-a6aa-2db49bdc7266")
 	)
 	(wire
 		(pts
-			(xy 116.84 209.55)
-			(xy 116.84 212.09)
+			(xy 104.14 199.39)
+			(xy 119.38 199.39)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "064e2829-25ab-51b9-b97d-7e19d7ec03cd")
+		(uuid "e2c7b116-1ac7-5133-a91b-f6e12f7cc770")
 	)
 	(wire
 		(pts
-			(xy 116.84 219.71)
-			(xy 116.84 222.25)
+			(xy 119.38 199.39)
+			(xy 137.16 199.39)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "2be91267-bb15-535c-a3bc-fd23208206a2")
+		(uuid "4adb35ce-0721-5c09-86ac-ff384b1faeb5")
+	)
+	(wire
+		(pts
+			(xy 119.38 207.01)
+			(xy 119.38 209.55)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4d989bb7-61d1-5cf3-bd63-c31e92627e7f")
 	)
 	(wire
 		(pts
@@ -34481,10 +34661,16 @@
 		(uuid "70aaff82-2745-5924-b744-01dcd996799a")
 	)
 	(junction
-		(at 116.84 209.55)
+		(at 119.38 199.39)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "6dacc69a-8e4d-5f8e-99d1-258f30095923")
+		(uuid "2612c794-36fb-5bfe-8757-fe21b9130720")
+	)
+	(junction
+		(at 152.4 214.63)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "72fee347-6598-5179-b5b8-5b169c1e0da7")
 	)
 	(junction
 		(at 284.48 60.96)

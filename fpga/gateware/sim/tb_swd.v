@@ -21,7 +21,13 @@ module tb_swd;
     parameter integer SWEEP = 0;        // 1: short functional run (delay window search)
     parameter integer TRN = 0;          // SWD turnaround cycles - 1 (engine and target)
     parameter integer IDLE = 0;         // idle cycles after each transfer
-    parameter integer DATAPH = 0;       // data phase after WAIT / FAULT
+    parameter integer DATAPH = 0;       // data phase after WAIT / FAULT (target: ORUNDETECT)
+    // Back-pressure on the block read, with an 8-word result FIFO: 1 the bench stops
+    // reading until the FIFO is full, waits, then drains it; 2 it reads one word every
+    // 58 to 80 cycles, slower than the engine, so that the FIFO fills then hovers at full
+    // and the engine waits for room at varying points of a transfer.
+    parameter integer STALL = 0;
+    localparam integer RAW = STALL ? 3 : 8;     // result FIFO: 2^RAW words
     integer errors = 0;
 
     reg sclk = 1'b0;
@@ -65,10 +71,17 @@ module tb_swd;
         .idle(idle), .err(err));
     reg         r_pop = 1'b0;
     wire [31:0] r_rd;
-    wire [8:0]  r_level;
-    sfifo #(.DW(32), .AW(8)) rf (
-        .clk(sclk), .rst(rst), .we(r_we), .wd(r_wd), .full(r_full), .ovf(),
+    wire [RAW:0] r_level;
+    wire        r_ovf;
+    sfifo #(.DW(32), .AW(RAW)) rf (
+        .clk(sclk), .rst(rst), .we(r_we), .wd(r_wd), .full(r_full), .ovf(r_ovf),
         .re(r_pop), .rd(r_rd), .empty(), .level(r_level));
+    // the engine must never push into a full result FIFO (the word would be lost)
+    integer n_full = 0;
+    always @(posedge sclk) begin
+        if (r_ovf) begin $display("%0t: result FIFO overflow", $time); errors = errors + 1; end
+        if (r_full) n_full = n_full + 1;
+    end
 
     // --- Pins (FPGA side) ------------------------------------------------------------------
     wire p_swclk, p_swdio, p_dir, p_tdi, p_tdo;
@@ -151,6 +164,17 @@ module tb_swd;
             end
         end
     endtask
+    // block read under back-pressure (STALL = 2): one word every 58 to 80 cycles
+    integer slow_k = 0;
+    task get_slow(output [31:0] w);
+        begin
+            if (STALL == 2) begin
+                repeat (55 + (slow_k * 7) % 23) @(posedge sclk);
+                slow_k = slow_k + 1;
+            end
+            get(w);
+        end
+    endtask
     task chk(input [31:0] got, input [31:0] want, input [8*24:1] what);
         if (got !== want) begin
             if (errors < 20) $display("%0t: %0s: got %08x want %08x", $time, what, got, want);
@@ -207,6 +231,7 @@ module tb_swd;
             line_reset;
             swd_read(0, 2'd0, v);
             chk(v, 32'h6BA0_2477, "IDCODE");
+            if (DATAPH) swd_write(0, 2'd1, 32'h0000_0001);     // CTRL/STAT.ORUNDETECT
             if (SWEEP) begin
                 // short check for the delay window search
                 swd_write(0, 2'd2, 32'h0);
@@ -237,9 +262,14 @@ module tb_swd;
                 t0 = $time;
                 cmd(xfer(1, 1'b1, 2'd3, n));
                 cmd(xfer(0, 1'b1, 2'd3, 1));
-                get(v);
+                if (STALL == 1) begin
+                    // the result FIFO fills up and stays full: the engine must wait
+                    while (!r_full) @(posedge sclk);
+                    repeat (2000) @(posedge sclk);
+                end
+                get_slow(v);
                 for (k = 0; k < n - 1; k = k + 1) begin
-                    get(v); chk(v, 32'hA5000000 ^ (k * 32'h01010101), "block read");
+                    get_slow(v); chk(v, 32'hA5000000 ^ (k * 32'h01010101), "block read");
                 end
                 get(s); chk(s, {16'(n), 16'h0001}, "block read status");
                 get(v); chk(v, 32'hA5000000 ^ ((n - 1) * 32'h01010101), "RDBUFF");
@@ -272,6 +302,16 @@ module tb_swd;
                 get(v); get(s); chk(s, 32'h0000_0014, "FAULT status");
                 @(posedge sclk) clear_err <= 1'b1;
                 @(posedge sclk) clear_err <= 1'b0;
+                // writes answered WAIT (then OK) and FAULT
+                tgt_wait(2);
+                swd_write(1, 2'd1, 32'h0000_0204);
+                chk(tgt_tar(0), 32'h0000_0204, "TAR after write WAIT");
+                tgt_fault;
+                cmd(xfer(1, 1'b0, 2'd1, 1)); cmd(32'h0000_0300);
+                get(s); chk(s, 32'h0000_0014, "write FAULT status");
+                chk(tgt_tar(0), 32'h0000_0204, "TAR kept after write FAULT");
+                @(posedge sclk) clear_err <= 1'b1;
+                @(posedge sclk) clear_err <= 1'b0;
                 // parity error on read data
                 tgt_badpar;
                 cmd(xfer(0, 1'b1, 2'd0, 1));
@@ -302,6 +342,14 @@ module tb_swd;
                 get(v); chk(v, 32'h1234_003F, "mark");
                 if (tgt_errs(0) != 0) begin
                     $display("target saw %0d parity errors", tgt_errs(0)); errors = errors + 1;
+                end
+                // data phases after WAIT / FAULT: present with ORUNDETECT only, line left alone
+                $display("target data phases after WAIT / FAULT: %0d, line driven during them: %0d",
+                         tgt_dph(0), tgt_dph_err(0));
+                if ((DATAPH != 0) != (tgt_dph(0) != 0) || tgt_dph_err(0) != 0) errors = errors + 1;
+                if (STALL) begin
+                    $display("result FIFO full during %0d cycles", n_full);
+                    if (n_full < 100) errors = errors + 1;
                 end
             end
         end else begin
@@ -353,6 +401,9 @@ module tb_swd;
     function [31:0] tgt_mem(input integer i); tgt_mem = 0; endfunction
     function integer tgt_errs(input integer d); tgt_errs = 0; endfunction
     function integer tgt_tck(input integer d); tgt_tck = g_jtag.tgt.n_tck; endfunction
+    function [31:0] tgt_tar(input integer d); tgt_tar = 0; endfunction
+    function integer tgt_dph(input integer d); tgt_dph = 0; endfunction
+    function integer tgt_dph_err(input integer d); tgt_dph_err = 0; endfunction
     task tgt_wait(input integer n); ; endtask
     task tgt_fault; ; endtask
     task tgt_badpar; ; endtask
@@ -361,6 +412,9 @@ module tb_swd;
     function [31:0] tgt_mem(input integer i); tgt_mem = 0; endfunction
     function integer tgt_errs(input integer d); tgt_errs = 0; endfunction
     function integer tgt_tck(input integer d); tgt_tck = g_cjtag.tgt.n_tck; endfunction
+    function [31:0] tgt_tar(input integer d); tgt_tar = 0; endfunction
+    function integer tgt_dph(input integer d); tgt_dph = 0; endfunction
+    function integer tgt_dph_err(input integer d); tgt_dph_err = 0; endfunction
     task tgt_wait(input integer n); ; endtask
     task tgt_fault; ; endtask
     task tgt_badpar; ; endtask
@@ -369,6 +423,9 @@ module tb_swd;
     function [31:0] tgt_mem(input integer i); tgt_mem = g_swd.tgt.mem[i]; endfunction
     function integer tgt_errs(input integer d); tgt_errs = g_swd.tgt.n_err; endfunction
     function integer tgt_tck(input integer d); tgt_tck = 0; endfunction
+    function [31:0] tgt_tar(input integer d); tgt_tar = g_swd.tgt.tar; endfunction
+    function integer tgt_dph(input integer d); tgt_dph = g_swd.tgt.n_dph; endfunction
+    function integer tgt_dph_err(input integer d); tgt_dph_err = g_swd.tgt.n_dph_err; endfunction
     task tgt_wait(input integer n); g_swd.tgt.wait_n = n; endtask
     task tgt_fault; g_swd.tgt.fault_next = 1'b1; endtask
     task tgt_badpar; g_swd.tgt.bad_par = 1'b1; endtask

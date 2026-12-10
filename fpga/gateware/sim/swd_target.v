@@ -11,6 +11,12 @@
 // Fault injection: `wait_n` requests answered WAIT, `fault_next` answers FAULT once,
 // `mute_next` does not answer once (protocol error), `bad_par` corrupts one parity.
 // At least 50 ones on SWDIO reset the line state.
+//
+// Overrun detection (CTRL/STAT.ORUNDETECT, bit 0): a WAIT or FAULT answer is followed by a
+// data phase anyway (ADIv5, "Sticky overrun behavior"). Read: 33 cycles that nobody drives
+// right after the ACK, then the turnaround. Write: the turnaround, then 33 host bits that
+// are ignored. `n_dph` counts those data phases; the model checks that the host leaves the
+// line alone during a read data phase (SWDIO must stay at the pull-up level).
 module swd_target #(
     parameter real TCO = 5.0,
     parameter integer TRN = 1
@@ -26,11 +32,14 @@ module swd_target #(
     reg [31:0] csw = 32'h0000_0010, tar = 0, sel = 0, ctrl = 0, rdbuf = 0, ap_last = 0;
     integer wait_n = 0;
     reg fault_next = 1'b0, mute_next = 1'b0, bad_par = 1'b0;
-    integer n_req = 0, n_wait = 0, n_fault = 0, n_err = 0, n_reset = 0;
+    integer n_req = 0, n_wait = 0, n_fault = 0, n_err = 0, n_reset = 0, n_dph = 0, n_dph_err = 0;
+    wire orun = ctrl[0];
     integer i;
     initial for (i = 0; i < 1024; i = i + 1) mem[i] = 32'hDEAD_0000 | i;
 
-    localparam IDLE = 0, REQ = 1, TRN1 = 2, ACK = 3, RDATA = 4, WTRN = 5, WDATA = 6, RTRN = 7;
+    localparam IDLE = 0, REQ = 1, TRN1 = 2, ACK = 3, RDATA = 4, WTRN = 5, WDATA = 6, RTRN = 7,
+               RDPH = 8, WDPH = 9;   // data phases after WAIT / FAULT (overrun detection)
+    reg        dph = 1'b0;            // the current WTRN leads to an ignored data phase
     integer st = IDLE, cnt = 0, ones = 0;
     reg [7:0]  rq;
     reg [2:0]  ack;
@@ -104,6 +113,12 @@ module swd_target #(
         end
         ACK: begin
             if (cnt < 3) begin out <= ack[cnt]; cnt = cnt + 1; end
+            else if (ack != 3'b001 && orun) begin
+                // data phase anyway
+                oe <= 1'b0; cnt = 0; n_dph = n_dph + 1;
+                if (rnw) st = RDPH;
+                else begin dph = 1'b1; st = WTRN; end
+            end
             else if (ack != 3'b001) begin oe <= 1'b0; cnt = 0; st = RTRN; end
             else if (rnw) begin
                 if (apndp) begin
@@ -137,7 +152,17 @@ module swd_target #(
         end
         WTRN: begin
             cnt = cnt + 1;
-            if (cnt == TRN) begin cnt = 0; st = WDATA; end
+            if (cnt == TRN) begin cnt = 0; st = dph ? WDPH : WDATA; dph = 1'b0; end
+        end
+        RDPH: begin
+            // nobody drives: the line stays at the pull-up level
+            if (swdio !== 1'b1) n_dph_err = n_dph_err + 1;
+            cnt = cnt + 1;
+            if (cnt == 33) begin cnt = 0; st = RTRN; end
+        end
+        WDPH: begin
+            cnt = cnt + 1;
+            if (cnt == 33) st = IDLE;
         end
         WDATA: begin
             sh[cnt] = swdio;

@@ -18,7 +18,7 @@ CHK = "";      // check: one part only
 $fn = 40;
 
 // --- Board and stack ---------------------------------------------------------------------------------------
-BW = 150; BH = 100; TOP = 1.6;      // board outline, board top
+BW = BOARD[0]; BH = BOARD[1]; TOP = 1.6;   // board outline (board.scad), board top
 HX = -1.04;                          // host connector faces = host wall outer face (board.py HOST_FACE)
 GAP = 0.3;                           // board edge to wall
 WALL = 2.0;
@@ -162,7 +162,31 @@ FFSD = [5.08, 7 * 1.27 + 4.19];
 W7 = [cx(J7P) - FFSD[0] / 2 - M, cy(J7P) - FFSD[1] / 2 - M, cy(J7P) + FFSD[1] / 2 + M];   // x0, y0, y1
 C7 = [C_PLUG, 2.0, 0, C_PLUG];   // 2.0 toward J9, whose top stands just under the lid
 SW4_Y = cy(SW4P); SW4_SLOT = 5.5;
+// Pmod ports (J13 top wall, J14 target wall): the module plugs in flat, outward, through the wall. Digilent Pmod
+// Interface Specification 1.2.0 p. 3: single-connector modules "should be 0.8" wide" (wider ones exist); it gives
+// no thickness. Height: the CJT A2541HWR-2x6P socket's lower contact row stands PMOD_ROW over the board (catalogue
+// p. A-387); a right-angle male header puts its lower row 1.27 over the module's board, whose 1.6 mm board then
+// spans PMOD_ROW - 1.27 - 1.6 to PMOD_ROW - 1.27 over the probe's board top, and its header body 5.08 above that.
+PMOD_W = 0.8 * 25.4; PMOD_ROW = 1.60;
+PMOD_Z0 = TOP + PMOD_ROW - 1.27 - 1.6 - M; PMOD_Z1 = TOP + PMOD_ROW - 1.27 + 5.08 + M;
+module pmod_opening(ref) {
+    p = part(ref);
+    if (p[1] > BW - 20) {        // target wall
+        c = cy(p); bbox(BW - 1, c - PMOD_W / 2 - M, X_OUT + 1, c + PMOD_W / 2 + M, PMOD_Z0, PMOD_Z1);
+    } else {                     // top wall
+        c = cx(p); bbox(c - PMOD_W / 2 - M, Y0_OUT - 1, c + PMOD_W / 2 + M, 1, PMOD_Z0, PMOD_Z1);
+    }
+}
+// Handler terminal J15 (bottom wall): Kefa KF2EDGK-3.5-8P plug (drawing KF2EDGK-3.5 rev. A, 2021-03-15): length
+// P x 3.5 + 0.8 (28.8 for 8 poles), 11.10 high, 15.70 deep of which a 6.65 tongue enters the header; screws on top,
+// wires from the back. Mated, its 11.10 body starts at the header face (the board edge) and stands above the target
+// lid (9.0): the lid opens from the board up through the outer wall and the top over the plug, as J12's well.
+J15P = part("J15");
+KF_PLUG = [8 * 3.5 + 0.8, 11.10, 15.70, 6.65];   // length, height, depth, tongue
+J15_NOTCH = [cx(J15P) - KF_PLUG[0] / 2 - M, cx(J15P) + KF_PLUG[0] / 2 + M, BH - M];   // x0, x1, inner y
 module target_openings() {
+    for (r = ["J13", "J14"]) pmod_opening(r);
+    bbox(J15_NOTCH[0], J15_NOTCH[2], J15_NOTCH[1], Y1_OUT + 1, TOP, 50);
     // J9: plug enters through the end wall
     bbox(J9P[1] - 1, J9P[2] - M, X_OUT + 1, J9P[4] + M, TOP, J9P[6] + M);
     // J7 well, open from the board up and through the end wall: the ribbon leaves flat under the shield
@@ -281,7 +305,7 @@ module host() {
         for (l = LEDS) { p = part(l[0]); engrave_top(ox(p), oy(p) + l[2] * 4.0, ZH_OUT, l[1], 2.4, FONT_NARROW, spacing = 1.05); }
         for (b = BUTTONS) { p = part(b[0]); engrave_top(ox(p) + b[2] * (PL_HOLE / 2 + (b[2] > 0 ? 6.0 : 4.0)), oy(p), ZH_OUT, b[1], 2.6, FONT_NARROW, spacing = 1.05); }
         // name across the width, at the joint end, read from the target end
-        engrave_top(56, 46, ZH_OUT, "ARCHET", 6, rot = 90);
+        engrave_top(56, BH / 2 - 4, ZH_OUT, "ARCHET", 6, rot = 90);
         engrave_top((W8[0] + W8[1]) / 2, W8[2] + C_PLUG + 3.5, ZH_OUT, "ESP", 3.2);
     }
 }

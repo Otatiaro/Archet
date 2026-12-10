@@ -22,17 +22,21 @@ EXE = os.environ.get("OPENSCAD") or shutil.which("openscad") or r"C:\Program Fil
 
 PARTS = ["bottom", "host", "target", "plunger"]
 # name: (PART, camera translate x,y,z, rotate x,y,z, distance)
-VIEWS = {
-    "assembly": ("assembly", "75,-50,5,60,0,35,330"),
-    "assembly-target": ("assembly", "75,-50,5,60,0,215,330"),
-    "assembly-top": ("assembly", "75,-50,5,0,0,0,300"),
-    "bottom": ("bottom", "75,-50,0,55,0,25,330"),
-    "host-top": ("host", "30,-50,10,0,0,0,260"),
-    "target-top": ("target", "105,-50,5,0,0,0,280"),
-    "host-inside": ("host", "30,-50,10,130,0,20,230"),
-    "target-inside": ("target", "105,-50,5,130,0,20,260"),
+VIEWS = {   # board 170 x 110: centre (85, -55) in the model frame; target lid x 62-170
+    "assembly": ("assembly", "85,-55,5,60,0,35,370"),
+    "assembly-target": ("assembly", "85,-55,5,60,0,215,370"),
+    "assembly-top": ("assembly", "85,-55,5,0,0,0,340"),
+    "bottom": ("bottom", "85,-55,0,55,0,25,370"),
+    "host-top": ("host", "30,-55,10,0,0,0,280"),
+    "target-top": ("target", "116,-55,5,0,0,0,300"),
+    "host-inside": ("host", "30,-55,10,130,0,20,250"),
+    "target-inside": ("target", "116,-55,5,130,0,20,300"),
+    # walls with the Pmod and handler openings, seen from outside
+    "wall-top": ("assembly", "116,0,5,90,0,180,200"),
+    "wall-target": ("assembly", "170,-55,5,90,0,90,200"),
+    "wall-bottom": ("assembly", "116,-110,5,90,0,0,200"),
 }
-CHECK = ["J1", "J2", "J3", "J5", "U6", "J7", "J8", "J9", "J10", "J11", "J12", "SW2", "SW3", "BZ1",
+CHECK = ["J1", "J2", "J3", "J5", "U6", "J7", "J8", "J9", "J10", "J11", "J12", "J13", "J14", "J15", "SW2", "SW3", "BZ1",
          "D10", "D11", "D12", "D13", "D14", "D19"]
 # 3D models for KiCad's viewer (board.py hangs them on a board-only footprint at the board origin): name: colour.
 KICAD = {"bottom": (0.35, 0.35, 0.37), "host": (0.27, 0.51, 0.71), "target": (0.93, 0.55, 0.15),

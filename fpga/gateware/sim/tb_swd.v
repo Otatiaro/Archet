@@ -19,6 +19,9 @@ module tb_swd;
     parameter real    TPD = 5.0;
     parameter real    TCO = 5.0;
     parameter integer SWEEP = 0;        // 1: short functional run (delay window search)
+    parameter integer TRN = 0;          // SWD turnaround cycles - 1 (engine and target)
+    parameter integer IDLE = 0;         // idle cycles after each transfer
+    parameter integer DATAPH = 0;       // data phase after WAIT / FAULT
     integer errors = 0;
 
     reg sclk = 1'b0;
@@ -34,6 +37,8 @@ module tb_swd;
     reg  [5:0]  cfg_sdly = SDLY;
     reg  [1:0]  cfg_mode = 0;
     reg  [7:0]  cfg_retry = 8;
+    wire [1:0]  cfg_trn = TRN;
+    wire [5:0]  cfg_idle = IDLE;
     reg         clear_err = 1'b0, abort = 1'b0;
     wire        c_empty, c_re;
     wire [7:0]  c_rd;
@@ -50,8 +55,8 @@ module tb_swd;
         .wclk(sclk), .we(t_we), .wd(t_wd), .wfull(), .wovf(),
         .rclk(sclk), .re(c_re), .rd(c_rd), .rempty(c_empty), .rlevel(), .rfree(), .rflush(abort));
     swd_engine eng (
-        .clk(sclk), .rst(rst), .cfg_div(cfg_div), .cfg_sdly(cfg_sdly), .cfg_trn(2'd0),
-        .cfg_mode(cfg_mode), .cfg_dataph(1'b0), .cfg_retry(cfg_retry), .cfg_idle(6'd0),
+        .clk(sclk), .rst(rst), .cfg_div(cfg_div), .cfg_sdly(cfg_sdly), .cfg_trn(cfg_trn),
+        .cfg_mode(cfg_mode), .cfg_dataph(DATAPH != 0), .cfg_retry(cfg_retry), .cfg_idle(cfg_idle),
         .tick_us(us == 0), .clear_err(clear_err), .abort(abort),
         .c_empty(c_empty), .c_re(c_re), .c_rd(c_rd),
         .r_we(r_we), .r_wd(r_wd), .r_mark(r_mark), .r_full(r_full),
@@ -95,7 +100,7 @@ module tb_swd;
 
     generate
     if (TGT == 0) begin : g_swd
-        swd_target #(.TCO(TCO)) tgt (.swclk(t_swclk), .swdio(t_swdio));
+        swd_target #(.TCO(TCO), .TRN(TRN + 1)) tgt (.swclk(t_swclk), .swdio(t_swdio));
         assign t_tdo = 1'b0;
     end else if (TGT == 1) begin : g_jtag
         jtag_target #(.TCO(TCO), .CJTAG(0)) tgt (.tck_in(t_swclk), .tms_in(t_swdio),

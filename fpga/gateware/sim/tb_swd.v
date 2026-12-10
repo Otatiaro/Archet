@@ -1,8 +1,8 @@
 // Test bench of the SWD / JTAG / cJTAG engine against target models, through the IO
 // cells (yosys models), level translators and cable delays.
 //
-//   TGT = 0: SWD target (DP + MEM-AP); 1: JTAG TAP, TDO through the SWO pin sampled
-//   at 137.5 MHz and resynchronised; 2: the same TAP behind a cJTAG OScan1 adapter.
+//   TGT = 0: SWD target (DP + MEM-AP); 1: JTAG TAP, TDO on its own pin, DDR input
+//   register on the engine clock; 2: the same TAP behind a cJTAG OScan1 adapter.
 //   DIV: SWCLK divider (50 MHz / DIV). SDLY: sample delay (half cycles, 10 ns).
 //   TPD: one-way delay probe pin -> target pin (translator + cable), TCO: target.
 `timescale 1ns/1ps
@@ -45,7 +45,7 @@ module tb_swd;
     always @(posedge sclk) r_flush <= r_we && r_mark;
     wire [3:0]  pin_wd;
     wire        o_clk0, o_clk1, o_dio, o_oe, o_tdi;
-    wire        i_dio0, i_dio1, i_tdo;
+    wire        i_dio0, i_dio1, i_tdo0, i_tdo1;
     afifo #(.DW(8), .AW(11)) cf (
         .wclk(sclk), .we(t_we), .wd(t_wd), .wfull(), .wovf(),
         .rclk(sclk), .re(c_re), .rd(c_rd), .rempty(c_empty), .rlevel(), .rfree(), .rflush(abort));
@@ -56,7 +56,7 @@ module tb_swd;
         .c_empty(c_empty), .c_re(c_re), .c_rd(c_rd),
         .r_we(r_we), .r_wd(r_wd), .r_mark(r_mark), .r_full(r_full),
         .o_clk0(o_clk0), .o_clk1(o_clk1), .o_dio(o_dio), .o_oe(o_oe), .o_tdi(o_tdi),
-        .i_dio0(i_dio0), .i_dio1(i_dio1), .i_tdo(i_tdo), .pin_we(pin_we), .pin_wd(pin_wd),
+        .i_dio0(i_dio0), .i_dio1(i_dio1), .i_tdo0(i_tdo0), .i_tdo1(i_tdo1), .pin_we(pin_we), .pin_wd(pin_wd),
         .idle(idle), .err(err));
     reg         r_pop = 1'b0;
     wire [31:0] r_rd;
@@ -76,10 +76,9 @@ module tb_swd;
         .CLOCK_ENABLE(1'b1), .D_OUT_0(o_oe));
     SB_IO #(.PIN_TYPE(6'b0101_01)) io_tdi (.PACKAGE_PIN(p_tdi), .OUTPUT_CLK(sclk),
         .CLOCK_ENABLE(1'b1), .D_OUT_0(o_tdi));
-    // TDO: SWO pin sampled by the SWO clock, resynchronised to the system clock.
-    reg tdo_s = 1'b0;
-    always @(posedge clk_s) tdo_s <= p_tdo;
-    sync2 #(1) s_tdo (.clk(sclk), .d(tdo_s), .q(i_tdo));
+    // TDO: its own pin, DDR input register on the engine clock (as SWDIO).
+    SB_IO #(.PIN_TYPE(6'b0000_00)) io_tdo (.PACKAGE_PIN(p_tdo), .INPUT_CLK(sclk),
+        .CLOCK_ENABLE(1'b1), .D_IN_0(i_tdo0), .D_IN_1(i_tdo1));
 
     // --- Translators and cable -------------------------------------------------------------
     wire t_swclk, t_swdio, t_tdi, t_tdo;

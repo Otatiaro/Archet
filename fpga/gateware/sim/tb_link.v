@@ -192,6 +192,17 @@ module tb_link;
         rst = 1'b0;
         #1000;
 
+        // 0. First contact: READ_ID_SDR at 25 and 10 MHz, without DTR or delay block
+        mcu.read_id_sdr(40.0, r);
+        if (r !== 32'h4843_5241 || mcu.sdr_err) begin
+            $display("SDR ID at 25 MHz: %08x, %0d unstable nibbles", r, mcu.sdr_err); errors = errors + 1;
+        end
+        mcu.read_id_sdr(100.0, r);
+        if (r !== 32'h4843_5241 || mcu.sdr_err) begin
+            $display("SDR ID at 10 MHz: %08x, %0d unstable nibbles", r, mcu.sdr_err); errors = errors + 1;
+        end
+        $display("SDR ID: %08x at 25 and 10 MHz, errors %0d", r, errors);
+
         // 1. Registers
         mcu.read_reg(8'hFF, r);
         if (r !== 32'h41524348) begin $display("ID: %08x", r); errors = errors + 1; end

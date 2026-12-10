@@ -9,6 +9,14 @@
 //                          512-byte payload area); the block is released when NCS rises
 // Opcode and address give the two cycles the errata ES0491 requires before data.
 //
+// One more transaction, for the first contact, in quad SDR (one nibble per cycle, no
+// DTR, no delay block): READ_ID_SDR 0x9F, two opcode cycles (nibbles 9 then F, taken
+// on the rising edges), two dummy cycles, then the ID in 8 cycles (bytes little
+// endian, high nibble first), each nibble driven from a falling edge to the next one,
+// so that the MCU samples it on the rising edge in between. It needs only the QSPI
+// clock: no system clock, no PLL. The DTR decoder sees 0x99 or 0x9F at its opcode
+// edge, which is none of its opcodes.
+//
 // The clock only runs during a transaction and stops right after the last data
 // byte: a byte is registered by the fabric on the next rising edge, so the last byte of
 // a write needs one more cycle (the pad byte). NCS resets the transaction state
@@ -18,7 +26,8 @@
 // read data through a holding register that is stable before the data phase (DUMMY
 // cycles cover the round trip, see the test bench), block counts in 2-bit Gray code.
 module qspi_slave #(
-    parameter DUMMY = 13
+    parameter DUMMY = 13,
+    parameter [31:0] ID = 32'h4843_5241       // "ARCH", as register ID
 ) (
     // QSPI clock domain
     input  wire        qclk,
@@ -48,13 +57,16 @@ module qspi_slave #(
     output reg  [1:0]  blk_rgray_s = 2'b00 // blocks read, as seen by sys (updated with NCS high)
 );
     localparam [7:0] OP_RREG = 8'h52, OP_WREG = 8'h57, OP_RBLK = 8'h42, OP_WSTR = 8'h53;
+    localparam [7:0] OP_SDR_ID = 8'h9F;
     localparam [4:0] D0 = 2 + DUMMY;          // edge at which the first data byte leaves
+    localparam [4:0] S0 = 3;                  // SDR: edge whose falling half drives nibble 0
 
     wire [7:0] bin = {din_r, din_f};          // byte k-1 at edge k
 
     // --- Transaction state (reset by NCS) ----------------------------------------------
     reg [4:0] cnt = 0;                        // edges seen, saturating
-    reg       is_rreg = 0, is_wreg = 0, is_rblk = 0, is_wstr = 0;
+    reg       is_rreg = 0, is_wreg = 0, is_rblk = 0, is_wstr = 0, is_sdr = 0;
+    reg [3:0] h0 = 0;                         // SDR: nibble of rising edge 0
     reg [7:0] addr = 0;
     reg       avail = 0, cur_buf = 0;
     reg [9:0] ra = 0;                         // block byte read address
@@ -62,7 +74,7 @@ module qspi_slave #(
     always @(posedge qclk or posedge ncs) begin
         if (ncs) begin
             cnt <= 0;
-            is_rreg <= 1'b0; is_wreg <= 1'b0; is_rblk <= 1'b0; is_wstr <= 1'b0;
+            is_rreg <= 1'b0; is_wreg <= 1'b0; is_rblk <= 1'b0; is_wstr <= 1'b0; is_sdr <= 1'b0;
             ra <= 0; ri <= 0; oe <= 1'b0;
         end else begin
             if (cnt != 5'd31) cnt <= cnt + 1'b1;
@@ -72,8 +84,12 @@ module qspi_slave #(
                 is_rblk <= bin == OP_RBLK;
                 is_wstr <= bin == OP_WSTR;
             end
-            if (cnt == 2) addr <= bin;
+            if (cnt == 2) begin
+                addr   <= bin;
+                is_sdr <= {h0, din_r} == OP_SDR_ID;
+            end
             if ((is_rreg || is_rblk) && cnt == D0 - 1) oe <= 1'b1;
+            if (is_sdr && cnt == S0) oe <= 1'b1;
             if (is_rblk && cnt >= D0 - 1) ra <= ra + 1'b1;
             if (is_rreg && cnt >= D0) ri <= ri + 1'b1;
         end
@@ -126,8 +142,16 @@ module qspi_slave #(
     reg  [31:0] rhold;                        // sys domain, stable before the data phase
     wire [7:0]  rbyte = rhold >> {ri, 3'b000};
     wire [7:0]  obyte = is_rblk ? (avail ? bb_rdata : 8'h00) : rbyte;
-    assign dout_r = obyte[7:4];
-    always @(posedge qclk) dout_f <= obyte[3:0];
+    // SDR: nibble j (ID nibble j ^ 1: bytes little endian, high nibble first) is set at
+    // edge S0 + j and leaves on its falling half; the rising half of the next cycle
+    // repeats it (dout_r = dout_f), so it holds from one falling edge to the next.
+    wire [4:0]  sj = cnt - S0;
+    wire [3:0]  snib = sj < 8 ? ID[{sj[2:0] ^ 3'd1, 2'b00} +: 4] : 4'h0;
+    assign dout_r = is_sdr ? dout_f : obyte[7:4];
+    always @(posedge qclk) begin
+        if (cnt == 1) h0 <= din_r;
+        dout_f <= is_sdr ? snib : obyte[3:0];
+    end
 
     // --- System side ---------------------------------------------------------------------
     sync2 #(1) s_ncs (.clk(sclk), .d(ncs), .q(ncs_s));

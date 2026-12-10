@@ -11,14 +11,14 @@
 // the first N half-cycles of the bit, high during the last N. The host changes its
 // data at the start of the bit (falling edge) and the target samples on the rising
 // edge. A target bit is sampled cfg_sdly half-cycles (10 ns) after the start of its
-// bit, from the DDR input register of SWDIO (SWD, OScan1) or from the resynchronised
-// TDO (JTAG): the delay compensates the cable and translator round trip. Between
-// operations the clock rests high.
+// bit, from the DDR input register of SWDIO (SWD, OScan1) or of TDO (JTAG, its own
+// pin): the delay compensates the cable and translator round trip. Between operations
+// the clock rests high.
 //
 // SWD: the target launches a bit on the rising edge that ends the previous bit, so a
 // target bit is valid from about the start of its own bit; a delay of the round trip
 // plus margin suits every clock divider. JTAG: TDO changes on the falling edge that
-// starts the bit; add the TDO resynchronisation (2 to 3 cycles).
+// starts the bit, so it is valid from the start of the bit plus the round trip.
 module swd_engine (
     input  wire        clk,
     input  wire        rst,
@@ -50,7 +50,8 @@ module swd_engine (
     output reg         o_tdi = 1'b0,
     input  wire        i_dio0,         // SWDIO sampled at the start of a cycle
     input  wire        i_dio1,         // and at its middle (both seen one cycle later)
-    input  wire        i_tdo,          // TDO, resynchronised
+    input  wire        i_tdo0,         // TDO sampled at the start of a cycle
+    input  wire        i_tdo1,         // and at its middle (both seen one cycle later)
     output reg         pin_we = 1'b0,  // target pins write (PINS command)
     output reg  [3:0]  pin_wd,         // {set IO0, set nRST, IO0, nRST}
     // status
@@ -185,8 +186,8 @@ module swd_engine (
     reg         cap_wv = 1'b0;
     reg         cap_clr = 1'b0;
     reg         cap_align = 1'b0;       // shift cap right by one (partial last word)
-    wire        s0 = jtag4 ? i_tdo : i_dio0;
-    wire        s1 = jtag4 ? i_tdo : i_dio1;
+    wire        s0 = jtag4 ? i_tdo0 : i_dio0;
+    wire        s1 = jtag4 ? i_tdo1 : i_dio1;
     wire        hit = tok[0] | tok[1];
     wire [31:0] cap_n = {tok[0] ? s0 : s1, cap[31:1]};
     always @(posedge clk) begin

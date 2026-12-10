@@ -34,7 +34,14 @@ RUNS = [
     ("tb_swd", ["-PDIV=1", "-PSDLY=2"]),
     ("tb_swd", ["-PDIV=2", "-PSDLY=2"]),
     ("tb_swd", ["-PDIV=7", "-PSDLY=3"]),
-    ("tb_swd", ["-DTGT_JTAG", "-PDIV=2", "-PSDLY=6"]),
+    # JTAG, TDO on its own pin (DDR register on the engine clock): 50 MHz at both points
+    # of the window for 5 ns each way, and at its edges for 2 and 10 ns (sweep_swd.py)
+    ("tb_swd", ["-DTGT_JTAG", "-PDIV=1", "-PSDLY=2"]),
+    ("tb_swd", ["-DTGT_JTAG", "-PDIV=1", "-PSDLY=3"]),
+    ("tb_swd", ["-DTGT_JTAG", "-PDIV=1", "-PSDLY=1", "-PTPD=2.0"]),
+    ("tb_swd", ["-DTGT_JTAG", "-PDIV=1", "-PSDLY=4", "-PTPD=10.0"]),
+    # (delay 6 at DIV=2 suited the former TDO path, resynchronised from the SWO pin)
+    ("tb_swd", ["-DTGT_JTAG", "-PDIV=2", "-PSDLY=4"]),
     ("tb_swd", ["-DTGT_JTAG", "-PDIV=5", "-PSDLY=9"]),
     ("tb_swd", ["-DTGT_CJTAG", "-PDIV=1", "-PSDLY=2"]),
     ("tb_swd", ["-DTGT_CJTAG", "-PDIV=3", "-PSDLY=4"]),

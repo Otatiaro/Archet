@@ -56,8 +56,9 @@ def main():
         print("\n".join(l for l in stat
                         if re.match(r"\s+\d+\s+(cells|LUT|FD|RAMB|SRL|MUXCY|XORCY|CARRY|MUXF|DSP)", l)))
         return
-    ucf = os.path.join(HERE, "archet.ucf")
-    with open(ucf) as f, open(os.path.join(out, "archet.ucf"), "w") as g:
+    # UCF from the IO list of the board (hardware/fpga-io-xc6s.csv) and timing.ucf
+    sh([sys.executable, os.path.join(HERE, "gen_ucf.py")])
+    with open(os.path.join(HERE, "archet.ucf")) as f, open(os.path.join(out, "archet.ucf"), "w") as g:
         g.write(f.read())
     ise = os.path.abspath(a.ise).replace("\\", "/") if a.ise else None
     met = 0
@@ -92,6 +93,19 @@ def main():
         print(f"seed {seed}: " + "; ".join(use))
         for m in re.finditer(r"Timing constraint: (TS_\w+).*?Minimum period is\s+([\d.]+)ns", twr, re.S):
             print(f"  {m.group(1)}: minimum period {m.group(2)} ns ({1000 / float(m.group(2)):.1f} MHz)")
+        # I/O constraints of the QSPI link: errors and the offset the design needs
+        for blk in re.split(r"\n(?=Timing constraint: )", twr):
+            m = re.match(r'Timing constraint: TIMEGRP "(\w+)" OFFSET = (IN|OUT) ([\d.]+ ns)'
+                         r'(?: VALID ([\d.]+ ns))?\s+(BEFORE|AFTER)\s+COMP\s+"(\w+)"\s+"(\w+)"', blk)
+            if not m:
+                continue
+            err = re.search(r"(\d+) timing errors? detected\.", blk)
+            slack = re.findall(r"Slack:\s+([-\d.]+)ns", blk)
+            need = re.search(r"(Minimum allowable offset|Offset) is\s+([-\d.]+)ns", blk)
+            worst = min(float(s) for s in slack) if slack else None
+            print(f"  OFFSET {m.group(2)} {m.group(3)} {m.group(7).lower()}: "
+                  f"{err.group(1) if err else '?'} errors, worst slack {worst} ns"
+                  + (f", {need.group(1).lower()} {need.group(2)} ns" if need else ""))
         tail = re.search(r"^Timing errors: (\d+)", twr, re.M)
         print("  " + (f"{tail.group(1)} timing errors" if tail else "summary not found"))
         met += bool(tail) and tail.group(1) == "0" and os.path.exists(os.path.join(out, f"archet_s{seed}.bit"))

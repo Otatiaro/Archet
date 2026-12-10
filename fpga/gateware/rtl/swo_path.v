@@ -22,7 +22,8 @@ module swo_path #(
     input  wire        locked,
     input  wire        d_rise,     // D_IN_0 / D_IN_1 of the SWO pin IO cell (clk_s)
     input  wire        d_fall,
-    output reg         tdo_q,      // pin sampled on clk_s rising edges (JTAG TDO)
+    output reg         tdo_q,      // pin sampled on clk_s rising edges (unused by the top:
+                                   // TDO has its own pin on the engine clock)
     // system clock
     input  wire        sclk,
     input  wire [1:0]  mode,

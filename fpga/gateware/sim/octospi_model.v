@@ -121,6 +121,41 @@ module octospi_model #(
         read(8'h42, 8'h00, n);
     endtask
 
+    // READ_ID_SDR (0x9F), quad SDR at period ts, no delay block: the MCU changes its
+    // nibbles on falling edges and samples read nibbles on rising edges, with the setup
+    // and hold of DS13313 table 76 (ts(IN) 3.0 ns, th(IN) 1.5 ns): a nibble that is not
+    // stable from 3 ns before to 1.5 ns after its rising edge counts in sdr_err.
+    integer sdr_err = 0;
+    task automatic read_id_sdr(input real ts, output [31:0] v);
+        integer j;
+        reg [3:0] a, b;
+        reg [31:0] r;
+        begin
+            ncs = 1'b0; io_o = 4'h9; io_oe = 1'b1;
+            #(ts / 2);
+            clk = 1'b1; #(ts / 2); clk = 1'b0;            // cycle 0: nibble 9
+            #(TLAUNCH) io_o = 4'hF; #(ts / 2 - TLAUNCH);
+            clk = 1'b1; #(ts / 2); clk = 1'b0;            // cycle 1: nibble F
+            #(TLAUNCH) io_oe = 1'b0; #(ts / 2 - TLAUNCH);
+            clk = 1'b1; #(ts / 2); clk = 1'b0; #(ts / 2);  // two dummy cycles
+            clk = 1'b1; #(ts / 2); clk = 1'b0; #(ts / 2 - 3.0);
+            r = 0;
+            for (j = 0; j < 8; j = j + 1) begin
+                a = io;                                     // 3 ns before the rising edge
+                #3.0 clk = 1'b1;
+                #1.5 b = io;                                // 1.5 ns after
+                if (a !== b || ^a === 1'bx) sdr_err = sdr_err + 1;
+                r = r | ({28'd0, a} << (4 * (j ^ 1)));
+                #(ts / 2 - 1.5) clk = 1'b0;
+                #(ts / 2 - 3.0);
+            end
+            v = r;
+            #(3.0 + ts / 2) ncs = 1'b1;
+            #(TCSH);
+            ntrans = ntrans + 1;
+        end
+    endtask
+
     // Bytes to send are taken from wbuf[0 .. n-1].
     reg [7:0] wbuf [0:4095];
     task automatic write_stream(input [7:0] id, input integer n);

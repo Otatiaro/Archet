@@ -1,16 +1,18 @@
 // Archet gateware (protocol: docs/protocol.md, design notes: fpga/gateware/README.md).
-// Written against the iCE40 primitives (iCE40UP5K-SG48, pins: hardware/fpga-pins.csv);
-// the target is the Spartan-6 XC6SLX9 through port/xc6s (XC6S define).
+// Written against the iCE40 primitives (SB_IO cells, simulated with the yosys models);
+// the target is the Spartan-6 XC6SLX9 through port/xc6s (XC6S define), pins in
+// hardware/fpga-io-xc6s.csv.
 //
 // Clock domains:
-//   refclk   50 MHz, FPGA_REFCLK (MCO2 of the MCU): SWD / JTAG engine (SWCLK up to
-//            50 MHz by the DDR output register of its pin)
-//   clk      25 MHz, refclk / 2 in the fabric on a global buffer, system clock:
-//            registers, time base, uplink former, SPRAM FIFOs, raw IOs, UART, SWO
-//            packer. Crossings with refclk go through FIFOs, toggles and snapshots.
+//   clk_e    50 MHz, SWD / JTAG engine (SWCLK up to 50 MHz by the DDR output register
+//            of its pin; SWDIO and TDO sampled by DDR input registers)
+//   clk      25 MHz, system clock: registers, time base, uplink former, stream FIFOs,
+//            raw IOs, UART, SWO packer. Crossings with clk_e go through FIFOs, toggles
+//            and snapshots.
 //   clk_s    137.5 MHz (PLL), SWO sampling, DDR: 275 MS/s
-//   clk_r    68.75 MHz (PLL, GENCLK_HALF), SWO decoders
+//   clk_r    68.75 MHz (PLL), SWO decoders
 //   qspi_clk up to 50 MHz, MCU link, runs only during transactions
+// On the Spartan-6 the PLL gives the first four from FPGA_REFCLK (50 MHz).
 `ifndef NM
 `define NM 0
 `endif
@@ -37,18 +39,37 @@ module archet_top (
     // shield
     output wire        sync_out,
     input  wire        sync_in,
-    inout  wire [15:0] shield_io,
+    inout  wire [31:0] shield_io,
     output wire        shield_oe_n,
+    input  wire        shield_uart_tx,     // listened to, timestamped
+    input  wire        shield_uart_rx,
+    // field bus, listened to
+    input  wire        field_rx,
+    input  wire        field_tx,
+    input  wire        rs485_de,
+    // Pmod ports: A on 7:0, B on 15:8
+    inout  wire [15:0] pmod_io,
+    output wire        pmod_en,
+    input  wire        pmod_flt_n,
+    // handler port (optocouplers)
+    input  wire [1:0]  handler_in,
+    output wire [3:0]  handler_out,
     // target (3.3 V side of the translators)
     input  wire        tgt_uart_rx,
     output wire        tgt_uart_tx,
+    output wire        tgt_uart_dir,
     output wire        tgt_io0,
     output wire        tgt_nrst,
+    input  wire        tgt_nrst_in,
     input  wire        tgt_swo,
+    input  wire        tgt_tdo,
+    input  wire        tgt_rtck,           // wired, no logic yet
     output wire        tgt_tdi,
+    output wire        tgt_out_dir,
     output wire        tgt_swdio_dir,
     output wire        tgt_swclk,
     inout  wire        tgt_swdio,
+    input  wire        tgt_detect_n,
     // user interface
     output wire        led_link,
     output wire        led_spare
@@ -56,10 +77,6 @@ module archet_top (
     // =====================================================================================
     // Clocks and reset
     // =====================================================================================
-    // The two-output PLL (SB_PLL40_2F_CORE) routes its port B through the input path of
-    // the IO cell of pin 37 (SHIELD_IO7), which would then be output only. The
-    // one-output PLL leaves it free: clk_r is divided in the fabric and put on a global
-    // buffer; the SWO deserialiser finds its phase against clk_s by itself.
 `ifdef XC6S
     // Spartan-6: the PLL gives all four clocks, phase-aligned. Fabric dividers skew
     // their clock by ~4.5 ns against the source and fail hold on the crossings.
@@ -67,6 +84,8 @@ module archet_top (
     xc6s_clocks pll (.REFERENCECLK(refclk), .CLK_E(clk_e), .CLK_SYS(clk), .CLK_S(clk_s),
         .CLK_R(clk_r), .LOCK(locked));
 `else
+    // iCE40 (simulation): clk_e is refclk, clk divided in the fabric, clk_s from the
+    // one-output PLL, clk_r divided in the fabric.
     wire clk_e = refclk;                    // SWD engine
     wire clk;                               // system, 25 MHz
     wire clk_s, clk_r, locked;
@@ -151,10 +170,10 @@ module archet_top (
         .rflush(1'b0));
 
     // =====================================================================================
-    // Registers, time base
+    // Registers, time base, arming, target port
     // =====================================================================================
     wire [47:0] now;
-    wire        tick_us, armed, safe, wdog_exp, pins_we, io_wr;
+    wire        tick_us, armed, safe, wdog_exp, lock_lost, pins_we, io_wr, port_on, port_dir;
     wire [15:0] block_timeout, swd_div, status;
     wire [31:0] swd_cfg, swo_cfg, swo_manch, io_rd;
     wire [14:0] swo_period;
@@ -164,25 +183,33 @@ module archet_top (
     wire [7:0]  control;
     wire [3:0]  pins_wd;
     wire [5:0]  io_waddr, io_raddr;
-    wire [17:0] a0, a1;                     // raw IOs, SYNC_IN, PPS samples
-    reg  [17:0] a0q, a1q;
+    wire [63:0] a0, a1;                     // DDR samples of the 64 sources
+    reg  [1:0]  a0q, a1q;                   // SYNC_IN, PPS
     regs regs (
-        .clk(clk), .rst(rst), .rw_stb(rw_stb), .rw_addr(rw_addr), .rw_data(rw_data),
+        .clk(clk), .rst(rst), .locked(locked), .rw_stb(rw_stb), .rw_addr(rw_addr), .rw_data(rw_data),
         .rr_stb(rr_stb), .rr_addr(rr_addr), .rr_valid(rr_valid), .rr_data(rr_data),
-        .now(now), .tick_us(tick_us), .pps_s({a1q[17], a0q[17]}), .sync_s({a1q[16], a0q[16]}),
+        .now(now), .tick_us(tick_us), .pps_s({a1q[1], a0q[1]}), .sync_s({a1q[0], a0q[0]}),
         .status_in(status), .block_timeout(block_timeout), .swd_div(swd_div), .swd_cfg(swd_cfg),
         .swo_cfg(swo_cfg), .swo_period(swo_period), .swo_manch(swo_manch), .uart_div(uart_div),
         .leds(leds), .sync_out_reg(sync_out_reg), .control(control), .pins_we(pins_we),
-        .pins_wd(pins_wd), .armed(armed), .safe(safe), .wdog_exp(wdog_exp),
+        .pins_wd(pins_wd), .armed(armed), .safe(safe), .wdog_exp(wdog_exp), .lock_lost(lock_lost),
+        .port_on(port_on), .port_dir(port_dir),
         .io_wr(io_wr), .io_waddr(io_waddr), .io_raddr(io_raddr), .io_rd(io_rd));
     // control pulses
     wire clr_flags = control[0], swd_clear = control[1], swd_abort = control[2];
     wire flush_swd = control[3], flush_swo = control[4], flush_evt = control[5], flush_urx = control[6];
 
+    // Target port directions (translators U19: SWCLK, TDI; U21: UART TX): high drives the
+    // target. The FPGA outputs of the port are enabled by port_on (regs sequences both).
+    SB_IO #(.PIN_TYPE(6'b0101_01)) io_odir (.PACKAGE_PIN(tgt_out_dir), .OUTPUT_CLK(clk),
+        .CLOCK_ENABLE(1'b1), .D_OUT_0(port_dir));
+    SB_IO #(.PIN_TYPE(6'b0101_01)) io_udir (.PACKAGE_PIN(tgt_uart_dir), .OUTPUT_CLK(clk),
+        .CLOCK_ENABLE(1'b1), .D_OUT_0(port_dir));
+
     // =====================================================================================
     // SWD / JTAG engine
     // =====================================================================================
-    wire swclk0, swclk1, dio_o, dio_oe, tdi_o, dio_i0, dio_i1, tdo_q, tdo_s;
+    wire swclk0, swclk1, dio_o, dio_oe, tdi_o, dio_i0, dio_i1, tdo_i0, tdo_i1;
     wire r_we, r_mark, r_full, e_pin_we, swd_idle_e, swd_err_e, swd_idle, swd_err;
     wire [31:0] r_wd;
     wire [3:0]  e_pin_wd;
@@ -206,8 +233,8 @@ module archet_top (
         .c_empty(c_empty), .c_re(c_re), .c_rd(c_rd),
         .r_we(r_we), .r_wd(r_wd), .r_mark(r_mark), .r_full(r_full),
         .o_clk0(swclk0), .o_clk1(swclk1), .o_dio(dio_o), .o_oe(dio_oe), .o_tdi(tdi_o),
-        .i_dio0(dio_i0), .i_dio1(dio_i1), .i_tdo(tdo_s), .pin_we(e_pin_we), .pin_wd(e_pin_wd),
-        .idle(swd_idle_e), .err(swd_err_e));
+        .i_dio0(dio_i0), .i_dio1(dio_i1), .i_tdo0(tdo_i0), .i_tdo1(tdo_i1),
+        .pin_we(e_pin_we), .pin_wd(e_pin_wd), .idle(swd_idle_e), .err(swd_err_e));
 `else
     assign c_re = 1'b0; assign r_we = 1'b0; assign r_wd = 0; assign r_mark = 1'b0;
     assign swclk0 = 1'b1; assign swclk1 = 1'b1; assign dio_o = 1'b0; assign dio_oe = 1'b0;
@@ -215,24 +242,29 @@ module archet_top (
     assign swd_idle_e = 1'b1; assign swd_err_e = 1'b0;
 `endif
     assign c_flush = e_abort;
-    sync2 #(1) s_tdo (.clk(clk_e), .d(tdo_q), .q(tdo_s));
     sync2 #(2) s_est (.clk(clk), .d({swd_err_e, swd_idle_e}), .q({swd_err, swd_idle}));
 
-    SB_IO #(.PIN_TYPE(6'b0100_01)) io_swclk (.PACKAGE_PIN(tgt_swclk), .OUTPUT_CLK(clk_e),
-        .CLOCK_ENABLE(1'b1), .D_OUT_0(swclk0), .D_OUT_1(swclk1));
+    // Pins of the port. port_on (system clock, aligned 2:1 with clk_e) gates every enable:
+    // SWCLK (DDR, enable sampled on both edges), TDI, SWDIO and its translator direction.
+    wire dio_oe_p = dio_oe && port_on;
+    SB_IO #(.PIN_TYPE(6'b1000_01)) io_swclk (.PACKAGE_PIN(tgt_swclk), .OUTPUT_CLK(clk_e),
+        .CLOCK_ENABLE(1'b1), .OUTPUT_ENABLE(port_on), .D_OUT_0(swclk0), .D_OUT_1(swclk1));
     SB_IO #(.PIN_TYPE(6'b1101_00)) io_swdio (.PACKAGE_PIN(tgt_swdio), .INPUT_CLK(clk_e),
-        .OUTPUT_CLK(clk_e), .CLOCK_ENABLE(1'b1), .OUTPUT_ENABLE(dio_oe), .D_OUT_0(dio_o),
+        .OUTPUT_CLK(clk_e), .CLOCK_ENABLE(1'b1), .OUTPUT_ENABLE(dio_oe_p), .D_OUT_0(dio_o),
         .D_IN_0(dio_i0), .D_IN_1(dio_i1));
-    // TGT_SWDIO_DIR (pin 34) shares its IO tile with SHIELD_IO7 (system clock): driven by a
-    // fabric register that switches with the OE register of the SWDIO cell.
+    // TGT_SWDIO_DIR: a fabric register that switches with the OE register of the SWDIO cell.
     reg dir_q = 1'b0;
-    always @(posedge clk_e) dir_q <= dio_oe;
+    always @(posedge clk_e) dir_q <= dio_oe_p;
     SB_IO #(.PIN_TYPE(6'b0110_01)) io_dir (.PACKAGE_PIN(tgt_swdio_dir), .D_OUT_0(dir_q));
-    SB_IO #(.PIN_TYPE(6'b0101_01)) io_tdi (.PACKAGE_PIN(tgt_tdi), .OUTPUT_CLK(clk_e),
-        .CLOCK_ENABLE(1'b1), .D_OUT_0(tdi_o));
+    SB_IO #(.PIN_TYPE(6'b1101_01)) io_tdi (.PACKAGE_PIN(tgt_tdi), .OUTPUT_CLK(clk_e),
+        .CLOCK_ENABLE(1'b1), .OUTPUT_ENABLE(port_on), .D_OUT_0(tdi_o));
+    // TDO: its own pin (same net as SWO), DDR input register on the engine clock, as
+    // SWDIO: the sample delay of SWD_CFG applies to it in JTAG mode.
+    SB_IO #(.PIN_TYPE(6'b0000_00)) io_tdo (.PACKAGE_PIN(tgt_tdo), .INPUT_CLK(clk_e),
+        .CLOCK_ENABLE(1'b1), .D_IN_0(tdo_i0), .D_IN_1(tdo_i1));
 
     // Results: 32-bit words (and the MARK flag) to the system clock, then two 16-bit
-    // words each into the SPRAM FIFO of uplink stream 0, committed together; a MARK
+    // words each into the stream FIFO of uplink stream 0, committed together; a MARK
     // flushes the stream once written.
     wire        rr_empty;
     wire [32:0] rr_rd;
@@ -300,7 +332,7 @@ module archet_top (
 `ifndef NO_SWO
     swo_path swo (
         .clk_s(clk_s), .clk_r(clk_r), .locked(locked), .d_rise(swo_r), .d_fall(swo_f),
-        .tdo_q(tdo_q), .sclk(clk), .mode(swo_cfg[1:0]), .period(swo_period),
+        .tdo_q(), .sclk(clk), .mode(swo_cfg[1:0]), .period(swo_period),
         .m_t15(swo_manch[11:0]), .m_t25(swo_manch[27:16]), .m_pol(swo_cfg[2]),
         .runs_max(swo_cfg[23:16]), .tgray(tgray), .re(s_re), .rd(s_rd), .rempty(s_empty),
         .ovf(s_ovf), .flush(flush_swo));
@@ -314,7 +346,7 @@ module archet_top (
         .wd(p_wd), .wready(p_wready), .wreserve(p_wreserve), .wcommit(p_wcommit),
         .wfree(p_wfree), .lost(p_lost));
 `else
-    assign tdo_q = 1'b0; assign s_ovf = 1'b0; assign p_we = 1'b0; assign p_wslot_we = 1'b0;
+    assign s_ovf = 1'b0; assign p_we = 1'b0; assign p_wslot_we = 1'b0;
     assign p_wslot = 0; assign p_wd = 0; assign p_wreserve = 1'b0; assign p_wcommit = 1'b0;
     assign p_lost = 1'b0;
 `endif
@@ -339,8 +371,8 @@ module archet_top (
     assign ut_re = 1'b0; assign utx = 1'b1; assign u_we = 1'b0; assign u_wd = 0;
 `endif
 
-    SB_IO #(.PIN_TYPE(6'b0101_01)) io_utx (.PACKAGE_PIN(tgt_uart_tx), .OUTPUT_CLK(clk),
-        .CLOCK_ENABLE(1'b1), .D_OUT_0(utx));
+    SB_IO #(.PIN_TYPE(6'b1101_01)) io_utx (.PACKAGE_PIN(tgt_uart_tx), .OUTPUT_CLK(clk),
+        .CLOCK_ENABLE(1'b1), .OUTPUT_ENABLE(port_on), .D_OUT_0(utx));
     wire [8:0]  l3;
     wire [15:0] rd3;
     wire        pop3, u_ovf;
@@ -351,60 +383,91 @@ module archet_top (
     always @(posedge clk) rv3 <= pop3;
 
     // =====================================================================================
-    // Raw IOs
+    // Raw IOs: shield (banks 0, 1), Pmod (bank 2), services and listened lines (bank 3)
     // =====================================================================================
-    wire [15:0] o_val, o_oe;
+    wire [31:0] o_val, o_oe;
+    wire [15:0] pm_val, pm_oe;
+    wire [3:0]  h_out;
+    wire        pmod_en_r;
     wire        rule_sync, e_we, e_lost, e_full;
-    wire [31:0] e_wd;
+    wire [98:0] e_wd;
     wire [8:0]  e_level;
-    generate for (g = 0; g < 16; g = g + 1) begin : g_sio
-        SB_IO #(.PIN_TYPE(6'b1101_00)) io (
+    // Output enables: one fabric register (the latency of the enable register of the IO
+    // cell it replaces), then gated by `armed` without a register, so that a lost PLL
+    // lock releases the pins even if the clock has stopped.
+    reg  [31:0] o_oe_q = 0;
+    reg  [15:0] pm_oe_q = 0;
+    always @(posedge clk) begin o_oe_q <= o_oe; pm_oe_q <= pm_oe; end
+    generate for (g = 0; g < 32; g = g + 1) begin : g_sio
+        SB_IO #(.PIN_TYPE(6'b1001_00)) io (
             .PACKAGE_PIN(shield_io[g]), .INPUT_CLK(clk), .OUTPUT_CLK(clk), .CLOCK_ENABLE(1'b1),
-            .OUTPUT_ENABLE(o_oe[g] && armed), .D_OUT_0(o_val[g]), .D_IN_0(a0[g]), .D_IN_1(a1[g]));
+            .OUTPUT_ENABLE(o_oe_q[g] && armed), .D_OUT_0(o_val[g]), .D_IN_0(a0[g]), .D_IN_1(a1[g]));
+    end
+    for (g = 0; g < 16; g = g + 1) begin : g_pio
+        SB_IO #(.PIN_TYPE(6'b1001_00)) io (
+            .PACKAGE_PIN(pmod_io[g]), .INPUT_CLK(clk), .OUTPUT_CLK(clk), .CLOCK_ENABLE(1'b1),
+            .OUTPUT_ENABLE(pm_oe_q[g] && armed), .D_OUT_0(pm_val[g]), .D_IN_0(a0[32 + g]),
+            .D_IN_1(a1[32 + g]));
     end endgenerate
-    SB_IO #(.PIN_TYPE(6'b0000_00)) io_syncin (.PACKAGE_PIN(sync_in), .INPUT_CLK(clk),
-        .CLOCK_ENABLE(1'b1), .D_IN_0(a0[16]), .D_IN_1(a1[16]));
-    SB_IO #(.PIN_TYPE(6'b0000_00)) io_pps (.PACKAGE_PIN(pps), .INPUT_CLK(clk),
-        .CLOCK_ENABLE(1'b1), .D_IN_0(a0[17]), .D_IN_1(a1[17]));
-    always @(posedge clk) begin a0q <= a0; a1q <= a1; end
+    wire [11:0] b3 = {pmod_flt_n, shield_uart_rx, shield_uart_tx, rs485_de, field_tx, field_rx,
+                      tgt_detect_n, tgt_nrst_in, handler_in[1], handler_in[0], pps, sync_in};
+    generate for (g = 0; g < 12; g = g + 1) begin : g_b3
+        SB_IO #(.PIN_TYPE(6'b0000_00)) io (.PACKAGE_PIN(b3[g]), .INPUT_CLK(clk),
+            .CLOCK_ENABLE(1'b1), .D_IN_0(a0[48 + g]), .D_IN_1(a1[48 + g]));
+    end endgenerate
+    assign a0[63:60] = 4'd0;
+    assign a1[63:60] = 4'd0;
+    always @(posedge clk) begin a0q <= a0[49:48]; a1q <= a1[49:48]; end
 `ifndef NO_RAWIO
     rawio #(.NM(`NM), .NR(`NR)) rio (
         .clk(clk), .rst(rst), .now(now), .tick_us(tick_us), .a0(a0), .a1(a1), .safe(safe), .armed(armed),
         .wr_stb(io_wr), .wr_addr(io_waddr), .wr_data(rw_data), .rd_addr(io_raddr), .rd_data(io_rd),
-        .o_val(o_val), .o_oe(o_oe), .sync_out(rule_sync), .t_we(t_we), .t_wd(t_wd),
+        .o_val(o_val), .o_oe(o_oe), .pm_val(pm_val), .pm_oe(pm_oe), .pmod_en(pmod_en_r),
+        .h_out(h_out), .sync_out(rule_sync), .t_we(t_we), .t_wd(t_wd),
         .e_we(e_we), .e_wd(e_wd), .e_full(e_full), .e_level(e_level), .e_lost(e_lost));
 `else
-    assign io_rd = 0; assign o_val = 0; assign o_oe = 0; assign rule_sync = 1'b0;
+    assign io_rd = 0; assign o_val = 0; assign o_oe = 0; assign pm_val = 0; assign pm_oe = 0;
+    assign pmod_en_r = 1'b0; assign h_out = 0; assign rule_sync = 1'b0;
     assign t_we = 1'b0; assign t_wd = 0; assign e_we = 1'b0; assign e_wd = 0; assign e_lost = 1'b0;
 `endif
+    // Pmod supply switch: by register only, outside the arming (pulled down while the FPGA
+    // is not configured).
+    SB_IO #(.PIN_TYPE(6'b0101_01)) io_pmod_en (.PACKAGE_PIN(pmod_en), .OUTPUT_CLK(clk),
+        .CLOCK_ENABLE(1'b1), .D_OUT_0(pmod_en_r));
+    // Handler outputs: the pin sources the optocoupler LED (220 ohm to the LED, LED to
+    // ground). On = driven high; off, disarmed or unconfigured = high-Z: LED off, output
+    // open. Gated by `armed` without a register, as the shield enables.
+    generate for (g = 0; g < 4; g = g + 1) begin : g_hout
+        SB_IO #(.PIN_TYPE(6'b1010_01)) io (.PACKAGE_PIN(handler_out[g]),
+            .OUTPUT_ENABLE(h_out[g] && armed), .D_OUT_0(1'b1));
+    end endgenerate
 
-    // SYNC_OUT shares its IO tile with a QSPI pin (other clock): output not registered in\n    // the IO cell, driven by a fabric register.
+    // SYNC_OUT: driven by a fabric register.
     reg sync_out_q = 1'b0;
     always @(posedge clk) sync_out_q <= rule_sync ^ sync_out_reg;
     SB_IO #(.PIN_TYPE(6'b0110_01)) io_syncout (.PACKAGE_PIN(sync_out), .D_OUT_0(sync_out_q));
 
-    // Event records: staging FIFO (EBR), then 2 words each into SPRAM, committed together.
-    wire        es_empty;
-    wire [31:0] es_rd;
-    reg         es_re = 1'b0, es_v = 1'b0, ev_hi = 1'b0, ev_we = 1'b0;
+    // Event entries: staging FIFO (block RAM) turned into 32-bit records, then 2 words
+    // each into the stream FIFO, committed together.
+    wire        ev_rv;
+    wire [31:0] ev_rec;
+    reg         ev_hi = 1'b0, ev_we = 1'b0;
     reg  [31:0] ev_w;
     wire        ev_ready;
     wire [15:0] evt_free;
-    sfifo #(.DW(32), .AW(8)) f_es (
-        .clk(clk), .rst(rst || flush_evt), .we(e_we), .wd(e_wd), .full(e_full), .ovf(),
-        .re(es_re), .rd(es_rd), .empty(es_empty), .level(e_level));
+    // Stream FIFO full: entries wait in the staging FIFO; when it fills too, the capture
+    // drops entries, flags the loss and resynchronises (rawio).
+    wire        ev_take = ev_rv && !ev_we && evt_free >= 16'd4;
+    evt_stage #(.AW(8)) f_es (
+        .clk(clk), .rst(rst || flush_evt), .we(e_we), .wd(e_wd), .full(e_full),
+        .level(e_level), .rv(ev_rv), .rec(ev_rec), .take(ev_take));
     always @(posedge clk) begin
-        es_re <= 1'b0;
-        es_v  <= es_re;
-        if (es_v) begin ev_w <= es_rd; ev_we <= 1'b1; ev_hi <= 1'b0; end
+        if (ev_take) begin ev_w <= ev_rec; ev_we <= 1'b1; ev_hi <= 1'b0; end
         else if (ev_we && ev_ready) begin
             if (ev_hi) ev_we <= 1'b0;
             ev_hi <= ~ev_hi;
         end
-        // Stream FIFO full: records wait in the staging FIFO; when it fills too, the
-        // capture drops records, flags the loss and resynchronises (rawio).
-        if (!es_empty && !es_re && !es_v && !ev_we && evt_free >= 16'd4) es_re <= 1'b1;
-        if (rst || flush_evt) begin ev_we <= 1'b0; es_v <= 1'b0; end
+        if (rst || flush_evt) ev_we <= 1'b0;
     end
     wire [15:0] l2, rd2;
     wire        pop2, rv2;
@@ -440,11 +503,12 @@ module archet_top (
         .raddr(bb_raddr), .rd(bb_rdata));
     SB_IO #(.PIN_TYPE(6'b0101_01)) io_irq (.PACKAGE_PIN(fpga_irq), .OUTPUT_CLK(clk),
         .CLOCK_ENABLE(1'b1), .D_OUT_0(irq));
-    assign status = {6'd0, irq, locked, flags};
+    assign status = {5'd0, lock_lost, irq, locked, flags};
 
     // =====================================================================================
-    // Shield enable and LEDs: current sinks of the RGB pins. RGB0 sinks (OE_N low) only
-    // while armed; unconfigured or disarmed, R29 pulls it high: drivers off.
+    // Shield enable and LEDs: open-drain outputs. OE_N is pulled low only while armed
+    // (combinational: released at once on a disarm, including a lost PLL lock);
+    // unconfigured or disarmed, R29 pulls it high: drivers off.
     // =====================================================================================
 `ifdef SIM
     assign shield_oe_n = armed ? 1'b0 : 1'bz;

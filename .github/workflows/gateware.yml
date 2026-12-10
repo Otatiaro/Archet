@@ -5,9 +5,9 @@ name: gateware
 
 on:
   push:
-    paths: ["fpga/**", ".github/workflows/gateware.yml"]
+    paths: ["fpga/**", "hardware/fpga-io-xc6s.csv", ".github/workflows/gateware.yml"]
   pull_request:
-    paths: ["fpga/**", ".github/workflows/gateware.yml"]
+    paths: ["fpga/**", "hardware/fpga-io-xc6s.csv", ".github/workflows/gateware.yml"]
   workflow_dispatch:
 
 permissions:

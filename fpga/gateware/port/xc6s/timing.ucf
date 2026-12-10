@@ -1,0 +1,45 @@
+# Timing constraints, appended to the pins by gen_ucf.py.
+
+# Clocks. The PLL derives every internal clock from refclk (ISE derives their PERIOD):
+# pll_c0 clk_s 137.5 MHz, pll_c1 clk_r 68.75 MHz, pll_c2 clk_e 50 MHz, pll_c3 clk 25 MHz.
+NET "refclk"   TNM_NET = "tn_refclk";
+TIMESPEC "TS_refclk" = PERIOD "tn_refclk" 20 ns HIGH 50%;
+# QSPI link: 25 MHz by default in the firmware, constrained at 50 MHz (the reserve).
+NET "qspi_clk" TNM_NET = "tn_qspi";
+TIMESPEC "TS_qspi" = PERIOD "tn_qspi" 20 ns HIGH 50%;
+
+# The SWO domains cross to the engine and system domains through synchronisers and
+# Gray-pointer FIFOs only: not timed. Engine <-> system (2:1, aligned) stays timed.
+TIMESPEC "TS_cdc_s2e" = FROM "pll_c0" TO "pll_c2" TIG;
+TIMESPEC "TS_cdc_e2s" = FROM "pll_c2" TO "pll_c0" TIG;
+TIMESPEC "TS_cdc_s2y" = FROM "pll_c0" TO "pll_c3" TIG;
+TIMESPEC "TS_cdc_y2s" = FROM "pll_c3" TO "pll_c0" TIG;
+TIMESPEC "TS_cdc_r2e" = FROM "pll_c1" TO "pll_c2" TIG;
+TIMESPEC "TS_cdc_e2r" = FROM "pll_c2" TO "pll_c1" TIG;
+TIMESPEC "TS_cdc_r2y" = FROM "pll_c1" TO "pll_c3" TIG;
+TIMESPEC "TS_cdc_y2r" = FROM "pll_c3" TO "pll_c1" TIG;
+# The QSPI clock comes from the MCU: asynchronous to every internal clock (crossings through
+# Gray-pointer FIFOs, toggles and synchronisers).
+TIMESPEC "TS_cdc_q2p0" = FROM "tn_qspi" TO "pll_c0" TIG;
+TIMESPEC "TS_cdc_p0q" = FROM "pll_c0" TO "tn_qspi" TIG;
+TIMESPEC "TS_cdc_q2p1" = FROM "tn_qspi" TO "pll_c1" TIG;
+TIMESPEC "TS_cdc_p1q" = FROM "pll_c1" TO "tn_qspi" TIG;
+TIMESPEC "TS_cdc_q2p2" = FROM "tn_qspi" TO "pll_c2" TIG;
+TIMESPEC "TS_cdc_p2q" = FROM "pll_c2" TO "tn_qspi" TIG;
+TIMESPEC "TS_cdc_q2p3" = FROM "tn_qspi" TO "pll_c3" TIG;
+TIMESPEC "TS_cdc_p3q" = FROM "pll_c3" TO "tn_qspi" TIG;
+
+# QSPI link input and output timing at 50 MHz, from the STM32H723 datasheet DS13313 rev 5,
+# table 77 (OCTOSPI in DTR mode, no DQS, DHQC = 0); board delays neglected (short traces).
+# MCU -> FPGA: the MCU changes its data tv(OUT) = 7 ns at most after a clock edge and holds
+# it th(OUT) = 4.5 ns at least after the next one: a nibble is valid from T/2 - 7 = 3 ns
+# before to 4.5 ns after the edge that samples it, a 7.5 ns window, on both edges.
+NET "qspi_io<*>" TNM = "tn_qspi_in";
+TIMEGRP "tn_qspi_in" OFFSET = IN 3 ns VALID 7.5 ns BEFORE "qspi_clk" RISING;
+TIMEGRP "tn_qspi_in" OFFSET = IN 3 ns VALID 7.5 ns BEFORE "qspi_clk" FALLING;
+# FPGA -> MCU: a nibble launched on one edge is sampled on the next with the delay block
+# bypassed, setup tsr/tsf(IN) = 3 ns: valid at most T/2 - 3 = 7 ns after its edge. (The
+# delay block, used at 50 MHz, moves the sampling point; at 25 MHz the budget is 17 ns.)
+NET "qspi_io<*>" TNM = "tn_qspi_out";
+TIMEGRP "tn_qspi_out" OFFSET = OUT 7 ns AFTER "qspi_clk" RISING;
+TIMEGRP "tn_qspi_out" OFFSET = OUT 7 ns AFTER "qspi_clk" FALLING;

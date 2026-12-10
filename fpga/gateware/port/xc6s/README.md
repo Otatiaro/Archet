@@ -8,8 +8,10 @@ aligned, instead of fabric dividers.
 | File | Role |
 |---|---|
 | `cells.v` | iCE40 primitives on Spartan-6 (IDDR2/ODDR2/IOBUF, BUFG, PLL_BASE, block RAM) |
-| `archet.ucf` | provisional pinout and timing constraints (no schematic yet) |
-| `build_xc6s.py` | yosys synthesis, then ISE implementation in a Docker container |
+| `gen_ucf.py` | writes `archet.ucf` from the IO list of the board, [`hardware/fpga-io-xc6s.csv`](../../../../hardware/fpga-io-xc6s.csv), and `timing.ucf`; fails if a port has no pin or a signal no port. Run by the build |
+| `timing.ucf` | clock periods, asynchronous crossings, OFFSET IN/OUT of the QSPI link (STM32H723 datasheet DS13313, table 77) |
+| `archet.ucf` | generated, committed for reading: one LOC per port, LVCMOS33, VCCAUX 3.3 V |
+| `build_xc6s.py` | UCF, yosys synthesis, then ISE implementation in a Docker container |
 | `ise/` | reduction of an ISE install to this flow, and its Docker image |
 
 ## Flow
@@ -26,7 +28,8 @@ python build_xc6s.py --ise <dir holding 14.7/ISE_DS> --lic <dir> ... # full inst
 
 Outputs go to `../../build/xc6s`: `archet_s<seed>.bit`, the map report (`archet_map_s<seed>.mrp`)
 and the timing report per seed (`archet_s<seed>.twr`). The script prints utilisation, the
-minimum period of each clock and the timing error count.
+minimum period of each clock, the result of each OFFSET constraint of the QSPI link and
+the timing error count.
 
 ## ISE image
 

@@ -1,10 +1,12 @@
-// Register file (system clock), time base, PPS and SYNC_IN capture, watchdog and
-// arming of the shield outputs. Register map: docs/protocol.md.
+// Register file (system clock), time base, PPS and SYNC_IN capture, watchdog, arming of
+// the outputs, release of the target port. Register map: docs/protocol.md.
 module regs #(
-    parameter CLK_MHZ = 25
+    parameter CLK_MHZ = 25,
+    parameter PORT_GAP = 4           // cycles between the FPGA outputs and the translator DIR
 ) (
     input  wire        clk,
     input  wire        rst,
+    input  wire        locked,       // PLL lock: its loss disarms at once (asynchronous)
     // from the QSPI slave
     input  wire        rw_stb,
     input  wire [7:0]  rw_addr,
@@ -35,8 +37,12 @@ module regs #(
     output reg  [3:0]  pins_wd,
     // arming
     output reg         armed = 1'b0,
-    output reg         safe = 1'b0,   // pulse on disarm or watchdog expiry
+    output reg         safe = 1'b0,   // pulse on disarm, watchdog expiry or lock loss
     output reg         wdog_exp = 1'b0,
+    output reg         lock_lost = 1'b1,
+    // target port: FPGA outputs enabled, translator directions (1 = towards the target)
+    output reg         port_on = 1'b0,
+    output reg         port_dir = 1'b0,
     // raw IO local registers
     output wire        io_wr,
     output wire [5:0]  io_waddr,
@@ -44,7 +50,7 @@ module regs #(
     input  wire [31:0] io_rd
 );
     localparam [31:0] ID = 32'h4843_5241;          // "ARCH", little endian
-    localparam [31:0] VERSION = 32'h0001_0000;
+    localparam [31:0] VERSION = 32'h0002_0000;
     localparam [31:0] ARM_KEY = 32'h2131_4D41;     // "AM1!"
 
     // --- Time base -------------------------------------------------------------------
@@ -71,25 +77,64 @@ module regs #(
     end
 
     // --- Watchdog and arming -----------------------------------------------------------
-    reg [15:0] wdog_to = 0, wdog_cnt = 0;
-    always @(posedge clk) begin
-        safe <= 1'b0;
-        if (armed && tick_us) begin
-            if (wdog_cnt >= wdog_to) begin
-                armed <= 1'b0; safe <= 1'b1; wdog_exp <= 1'b1;
-            end else wdog_cnt <= wdog_cnt + 1'b1;
+    // The system clock comes from the PLL: when the PLL loses its lock (FPGA_REFCLK
+    // stopped, MCU in reset) the clock itself cannot be trusted, so `armed` is cleared
+    // and `lock_lost` set asynchronously; the output enables are gated by `armed` without
+    // a register. The safe pulse that clears the output registers follows on the first
+    // clock edges (falling edge of `armed`).
+    reg  [15:0] wdog_to = 0, wdog_cnt = 0;
+    wire        w_arm = rw_stb && rw_addr == 8'h0B;
+    wire        key = rw_data == ARM_KEY && wdog_to != 0;
+    wire        expire = armed && tick_us && wdog_cnt >= wdog_to;
+    always @(posedge clk or negedge locked) begin
+        if (!locked) begin
+            armed     <= 1'b0;
+            lock_lost <= 1'b1;
+        end else begin
+            if (expire) armed <= 1'b0;
+            if (w_arm) begin
+                armed <= key;
+                if (key) lock_lost <= 1'b0;
+            end
+            if (rst) armed <= 1'b0;
         end
+    end
+    reg armed_q = 1'b0;
+    always @(posedge clk) begin
+        armed_q <= armed;
+        safe    <= (armed_q && !armed) || (w_arm && !key) || rst;
+        if (armed && tick_us && !expire) wdog_cnt <= wdog_cnt + 1'b1;
+        if (expire) wdog_exp <= 1'b1;
         if (rw_stb) case (rw_addr)
             8'h0A: wdog_to <= rw_data[15:0];
-            8'h0B: if (rw_data == ARM_KEY && wdog_to != 0) begin
-                       armed <= 1'b1; wdog_cnt <= 0; wdog_exp <= 1'b0;
-                   end else begin
-                       armed <= 1'b0; safe <= 1'b1;
-                   end
+            8'h0B: if (key) begin wdog_cnt <= 0; wdog_exp <= 1'b0; end
             8'h0C: wdog_cnt <= 0;
             default: ;
         endcase
-        if (rst) begin armed <= 1'b0; safe <= 1'b1; end
+    end
+
+    // --- Target port: release and take back without a cycle of conflict --------------------
+    // Release: the FPGA outputs (SWCLK, TDI, SWDIO, UART TX) go high-Z first, the
+    // translator directions drop PORT_GAP cycles later (the translators then drive the
+    // FPGA side). Take: directions first, outputs PORT_GAP cycles later. A request that
+    // turns around midway resumes from the current state. Released at reset, as the
+    // pull-downs of the DIR pins hold it while the FPGA is not configured.
+    reg       port_req = 1'b0;
+    reg [3:0] port_cnt = 0;
+    always @(posedge clk) begin
+        if (port_req) begin
+            if (!port_dir) begin port_dir <= 1'b1; port_cnt <= PORT_GAP - 1; end
+            else if (!port_on) begin
+                if (port_cnt == 0) port_on <= 1'b1; else port_cnt <= port_cnt - 1'b1;
+            end
+        end else begin
+            if (port_on) begin port_on <= 1'b0; port_cnt <= PORT_GAP - 1; end
+            else if (port_dir) begin
+                if (port_cnt == 0) port_dir <= 1'b0; else port_cnt <= port_cnt - 1'b1;
+            end
+        end
+        if (rw_stb && rw_addr == 8'h13) port_req <= rw_data[0];
+        if (rst) begin port_req <= 1'b0; port_on <= 1'b0; port_dir <= 1'b0; end
     end
 
     // --- Writes ------------------------------------------------------------------------
@@ -131,7 +176,8 @@ module regs #(
             8'h07: rr_data <= {24'd0, pps_n};
             8'h08: rr_data <= sync_t;
             8'h09: rr_data <= {24'd0, sync_n};
-            8'h0B: rr_data <= {30'd0, wdog_exp, armed};
+            8'h0B: rr_data <= {29'd0, lock_lost, wdog_exp, armed};
+            8'h13: rr_data <= {29'd0, !port_on && !port_dir, port_on && port_dir, port_req};
             default: rr_data <= rr_addr[7:6] == 2'b01 ? io_rd : 32'd0;
             endcase
         end

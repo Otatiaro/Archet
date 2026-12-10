@@ -4,7 +4,8 @@
 //
 // SB_IO PIN_TYPE: input [1:0] 00 registered DDR (IDDR2: D_IN_0 rising, D_IN_1 falling),
 // 01 not registered; output [5:2] 0000 none, 0100 DDR, 0101 registered, 0110 not
-// registered, 1000 DDR with OE not registered, 1100 DDR with OE registered, 1101
+// registered, 1000 DDR with OE not registered, 1001 registered with OE not registered,
+// 1010 not registered with OE not registered, 1100 DDR with OE registered, 1101
 // registered with OE registered.
 module SB_IO #(
     parameter [5:0] PIN_TYPE = 6'b000000,
@@ -27,7 +28,7 @@ module SB_IO #(
     localparam HAS_OUT = OT != 4'b0000;
     localparam HAS_OE  = OT[3];
     localparam DDR_OUT = OT == 4'b0100 || OT == 4'b1000 || OT == 4'b1100;
-    localparam REG_OUT = OT == 4'b0101 || OT == 4'b1101;
+    localparam REG_OUT = OT == 4'b0101 || OT == 4'b1101 || OT == 4'b1001;
     localparam REG_OE  = OT == 4'b1100 || OT == 4'b1101;
 
     // output data

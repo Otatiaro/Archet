@@ -4,29 +4,32 @@ Every function of the FPGA of [`docs/architecture.md`](../../docs/architecture.m
 and tested in simulation, integrated into one top, placed and routed. The MCU ↔ FPGA
 protocol is in [`docs/protocol.md`](../../docs/protocol.md).
 
-**Status (2026-12-09): functionally complete in simulation; the whole gateware fits the
-XC6SLX9 (73 % of the LUTs) and meets timing on every clock, with a bitstream, in CI.**
-The pinout is provisional: the schematic still carries the iCE40UP5K the design started
-on. That device is too small (the probe core alone, link + SWD + SWO, takes 94 % of it),
-see "Results". The RTL is still written against the iCE40 primitives;
+**Status (2026-12-10): functionally complete in simulation at the level of the Spartan-6
+schematic (32 shield IOs, Pmod and handler ports, separate TDO, releasable target port);
+the whole gateware fits the XC6SLX9 (90 % of the LUTs, 99 % of the slices) and meets
+timing on every internal clock; the QSPI output timing at 50 MHz needs the MCU delay
+block (see "Results").** Pins come from the board's IO list
+([`hardware/fpga-io-xc6s.csv`](../../hardware/fpga-io-xc6s.csv)). The design started on
+the iCE40UP5K, too small (the probe core alone, link + SWD + SWO, takes 94 % of it), see
+"Results". The RTL is still written against the iCE40 primitives;
 [`port/xc6s`](port/xc6s/README.md) maps them to the Spartan-6 and holds its build flow.
 
 ## Structure
 
 | File | Block |
 |---|---|
-| `rtl/archet_top.v` | Top: pins ([`hardware/fpga-pins.csv`](../../hardware/fpga-pins.csv)), PLL, clocks, wiring. `NM`, `NR` and `NO_<block>` defines size or remove blocks (capacity measurements) |
-| `rtl/qspi_slave.v` | Quad DTR slave on OCTOSPI2: opcodes, register CDC handshake, downlink stream bytes, block reads |
+| `rtl/archet_top.v` | Top: ports (pins in [`hardware/fpga-io-xc6s.csv`](../../hardware/fpga-io-xc6s.csv)), PLL, clocks, wiring, output gating by the arming, target port pins. `NM`, `NR` and `NO_<block>` defines size or remove blocks (capacity measurements) |
+| `rtl/qspi_slave.v` | Quad DTR slave on OCTOSPI2: opcodes, register CDC handshake, downlink stream bytes, block reads; READ_ID_SDR for the first contact |
 | `rtl/uplink.v` | Block former: stream choice, 16-byte header, two block buffers (EBR, written 16-bit by the system clock, read 8-bit by the QSPI clock), IRQ |
 | `rtl/spram_fifo.v` | 16-bit FIFO in one or two SPRAM blocks, reserved header slots for the SWO packer |
-| `rtl/swd_engine.v` | SWD / JTAG / cJTAG OScan1 engine: command queue, WAIT retries, parity, blocks, sequences, scans, escapes, pins, delays, markers; SWCLK by DDR output, SWDIO sampled by DDR input with an adjustable delay |
+| `rtl/swd_engine.v` | SWD / JTAG / cJTAG OScan1 engine: command queue, WAIT retries, parity, blocks, sequences, scans, escapes, pins, delays, markers; SWCLK by DDR output, SWDIO and TDO (its own pin) sampled by DDR inputs with an adjustable delay |
 | `rtl/swo_path.v` | SWO: DDR sampling at 275 MS/s, deserialiser, UART receiver (`../swo/swo_rx.v`), Manchester, run lengths for baud rate detection, CDC FIFO; packer of timestamped records |
 | `rtl/uart.v` | Target UART bridge, fractional baud rate |
-| `rtl/rawio.v` | 16 raw IOs: event timestamps to half a system cycle (20 ns), rules (trigger, delay, action), outputs and safe state; measurement units (count, period, high time) only with `NM` > 0 |
-| `rtl/regs.v` | Register file, time base, PPS and SYNC_IN capture, watchdog, arming |
+| `rtl/rawio.v` | 64 sources in 4 banks of 16 (32 shield IOs, 16 Pmod IOs, services and listened lines): event timestamps to half a system cycle (20 ns), one record per changed bank; rules (trigger, delay, action); shield, Pmod and handler outputs, Pmod supply, safe state; measurement units (count, period, high time) only with `NM` > 0. `evt_stage`: staging FIFO of the event entries, expanded into 32-bit records |
+| `rtl/regs.v` | Register file, time base, PPS and SYNC_IN capture, watchdog, arming (cleared asynchronously by a lost PLL lock), release of the target port |
 | `rtl/lib.v` | Synchronisers, Gray code, asynchronous and synchronous FIFOs |
-| `sim/` | Test benches, target models, OCTOSPI model, `run.py` |
-| `port/xc6s/` | Spartan-6 target: primitive mapping, constraints, yosys + ISE build, ISE image |
+| `sim/` | Test benches, target models, OCTOSPI model, `run.py`, `regress.py`, `sweep_swd.py` (sample delay windows) |
+| `port/xc6s/` | Spartan-6 target: primitive mapping, UCF generated from the IO list (`gen_ucf.py`, timing in `timing.ucf`), yosys + ISE build, ISE image |
 | `build.py` | iCE40 flow (yosys, nextpnr), kept for the capacity measurements |
 
 ## Clocks
@@ -67,17 +70,19 @@ python run.py tb_rawio; python run.py tb_uart
 
 | Bench | What it proves |
 |---|---|
-| `tb_link` | OCTOSPI model (quad DTR, 4 ns of clock routing, DLYB sampling) → IO cells → slave: 200 register write/read pairs, 20 downlink bursts (8 kB), 114 uplink blocks from four streams under random traffic (content, order, sequence numbers), empty read, block timeout and flush. Register reads pass from 10 dummy cycles at 50 MHz: 13 are specified |
-| `tb_swd` | Engine against a DP + MEM-AP target (posted AP reads) behind translators and cable (5 ns each way, target 5 ns): line reset, IDCODE, 64-word block write and read, WAIT retried and exhausted, skipped commands, FAULT, parity error, no answer, recovery, pins, delay, marker. JTAG TAP (IDCODE, 32-bit and 41-bit DMI-shaped scans, per-bit TMS) with TDO through the SWO pin; the same TAP behind a cJTAG adapter (escape, activation packet, OScan1) |
+| `tb_link` | OCTOSPI model (quad DTR, 4 ns of clock routing, DLYB sampling) → IO cells → slave: 200 register write/read pairs, 20 downlink bursts (8 kB), 114 uplink blocks from four streams under random traffic (content, order, sequence numbers), empty read, block timeout and flush. Register reads pass from 10 dummy cycles at 50 MHz: 13 are specified. READ_ID_SDR at 25 and 10 MHz, every nibble stable from 3 ns before to 1.5 ns after the MCU's sampling edge (DS13313 table 76), before the DTR traffic |
+| `tb_swd` | Engine against a DP + MEM-AP target (posted AP reads) behind translators and cable (5 ns each way, target 5 ns): line reset, IDCODE, 64-word block write and read, WAIT retried and exhausted, skipped commands, FAULT, parity error, no answer, recovery, pins, delay, marker. JTAG TAP (IDCODE, 32-bit and 41-bit DMI-shaped scans, per-bit TMS) with TDO on its own pin, at 50 MHz; the same TAP behind a cJTAG adapter (escape, activation packet, OScan1) |
 | `tb_swo` | 275 MS/s pin model; UART at 10 and 50 MBd with ±3 % offset (3,000 bytes, timestamps within 63 ns of the line); Manchester at 2, 10, 13.75 and 20 Mbit/s in packets of 1–8 bytes; run lengths: the firmware estimate is within 0.05 % at 2 to 62.5 MBd |
 | `tb_uart` | 115.2 kbaud to 10 Mbaud, TX and RX, RX with ±2 % offset |
-| `tb_rawio` | 302 random edges on 16 IOs: every timestamp within one 10 ns step; units: 20 pulses of 301.3 ns every 1 µs counted and measured; rule with a 1 µs delay: 1,112.5–1,129.8 ns pin to pin over 40 trials (delay + one step + ~90 ns of fixed path; 17 ns jitter); chained and software rules; safe state; overflow and resynchronisation |
-| `tb_top` | Integrated gateware: configuration, arming, an SWD queue (line reset, IDCODE, 200-word block write then read back, marker), SWO at 50 MBd back to back, 60 edges on four IOs with a rule, target UART echo, all at once; 14 blocks, 211 SWD words, 2,771 SWO bytes, 60 events, 100 UART bytes, no error. Also checked: safe state at power-up, LEDs, SYNC_OUT, PPS and SYNC_IN capture (count, 5 µs period, 3 ns offset); then the watchdog expires and the shield drivers are released. With `+stall` and small FIFOs (`-DSPRAM_AW=9`): the MCU stops reading for 1.5 ms while 613 SWD results and 1,200 edges arrive; the engine waits and every result comes out right, events are dropped with the loss flag and a new sync record |
+| `tb_rawio` | 404 edges one at a time on the 60 sources: bank, levels and timestamp of every record (within one 10 ns step); three banks changing at the same instant (three records, same time, dt 0 after the first); two banks in the two halves of one cycle; gaps of 400 µs and 2.5 ms (timers, here every 1 ms instead of 10.7 s); input registers and status bits; units: 20 pulses of 301.3 ns every 1 µs counted and measured; rule with a 1 µs delay: 1,110.1–1,129.5 ns pin to pin over 40 trials (19 ns jitter); chained and software rules; rules triggered by the target nRST read back and by a handler input; safe state (shield, Pmod and handler outputs off, Pmod supply kept); overflow, then a sync record and the following edges timed right |
+| `tb_top` | Integrated gateware: READ_ID_SDR with FPGA_REFCLK stopped; safe state at power-up (every output off, Pmod supply off, target port released); outputs written while disarmed stay off, then arming drives the 32 shield IOs, the Pmod IOs and the handler outputs; target port taken; an SWD queue (line reset, IDCODE, 200-word block write then read back, marker), SWO at 50 MBd back to back, 60 edges on four IOs with a rule, target UART echo, all at once (15 blocks, 211 SWD words, 2,747 SWO bytes, 60 events, 100 UART bytes); LEDs, SYNC_OUT, PPS and SYNC_IN capture; watchdog expiry: every output released, Pmod supply kept, enables cleared; JTAG at 50 MHz through the top (IDCODE, TDO pin); port released and taken back to back, with a check that the FPGA and a translator never drive a line together; PLL lock lost with the reference clock stopped: outputs released without a clock, then disarmed, flagged, enables cleared; arming refused without the lock. With `+stall` and small FIFOs (`-DSPRAM_AW=9`): the MCU stops reading for 1.5 ms while 613 SWD results and 1,200 edges arrive; the engine waits and every result comes out right, events are dropped with the loss flag and a new sync record |
 
-SWD sample delay window (half cycles from the start of the bit, round trip 15 ns):
-SWD 1–2 at 50 MHz, 0–3 at 25 MHz, 0–5 at 12.5 MHz; cJTAG 2 at 50 MHz, 2–4 at 25 MHz;
-JTAG (TDO through the SWO pin, resynchronised) 6–7 at 25 MHz, none at 50 MHz. SWD block
-reads at 50 MHz: 62.5 cycles per word, 3.2 MB/s.
+Sample delay windows (half cycles of 10 ns from the start of the bit; 5 ns each way
+through translators and cable, target clock-to-out 5 ns): SWD 1–2 at 50 MHz, 0–3 at
+25 MHz, 0–5 at 12.5 MHz; cJTAG 2 at 50 MHz, 2–4 at 25 MHz; JTAG (TDO on its own pin) 2–3
+at 50 MHz, 2–5 at 25 MHz. JTAG at 50 MHz keeps a two-step window from 2 to 10 ns each way
+and 2 to 10 ns of target clock-to-out (`python sim/sweep_swd.py --mode jtag --div 1
+--tco 10`). SWD block reads at 50 MHz: 62.5 cycles per word, 3.2 MB/s.
 
 ## Results
 
@@ -85,28 +90,43 @@ reads at 50 MHz: 62.5 cycles per word, 3.2 MB/s.
 
 | Resource | Used | Available | |
 |---|---|---|---|
-| Slice LUTs | 4,223 | 5,720 | 73 % |
-| Slice registers | 3,321 | 11,440 | 29 % |
-| Occupied slices | 1,390 | 1,430 | 97 % |
-| Block RAM | 26 RAMB16 + 5 RAMB8 (half blocks) | 32 blocks | |
-| IOs | 39 | 102 | |
+| Slice LUTs | 5,148 (worst seed) | 5,720 | 90 % |
+| Slice registers | 3,876 | 11,440 | 33 % |
+| Occupied slices | 1,425 | 1,430 | 99 % |
+| Block RAM | 26 RAMB16 + 7 RAMB8 (half blocks) | 32 blocks | |
+| IOs | 89 | 102 | |
 
-1,497 LUTs are unused, but 96 to 97 % of the slices are occupied depending on the seed:
-how much more logic packs into them is not measured.
+Before the 32 IOs, Pmod, handler and separate TDO (2026-12-09, 39 IOs): 4,191–4,223 LUTs
+(73 %), 96–97 % of the slices. The slices are now 99 % occupied: little logic can be added.
+With `map -lc auto` (not used by the build): 4,858–4,875 LUTs (84–85 %), 97–98 % of the
+slices, same timing results.
 
-Timing over three seeds (map cost tables), all constraints met, setup and hold:
+Timing over three seeds (map cost tables), setup and hold, internal clocks all met:
 
 | Clock | Target | Achieved (worst seed) |
 |---|---|---|
-| `qspi_clk` | 50 MHz | 54.6 MHz (87.9 and 88.6 on the two other seeds) |
-| `clk` | 25 MHz | 63.3 MHz |
-| `clk_e` | 50 MHz | 84.9 MHz |
-| `clk_r` | 68.75 MHz | 102.9 MHz |
-| `clk_s` | 137.5 MHz | 163.2 MHz |
+| `qspi_clk` | 50 MHz | 62.9 MHz (64.0 and 77.7 on the two other seeds) |
+| `clk` | 25 MHz | 58.8 MHz |
+| `clk_e` | 50 MHz | 80.8 MHz |
+| `clk_r` | 68.75 MHz | 119.0 MHz |
+| `clk_s` | 137.5 MHz | 163.7 MHz |
+
+QSPI link I/O (`timing.ucf`, DS13313 table 77, 50 MHz), every seed:
+
+- input: met, 3.1 ns of setup margin; the pins need −0.18 ns of setup and 2.08 ns of
+  hold, the MCU gives 3 and 4.5 ns;
+- **output: not met at 50 MHz without the delay block**: clock to pad 3.67 ns (fast
+  corner) to 9.05 ns (slow corner) for a 7 ns budget (4.7 ns of clock arrival through the
+  global buffer, 2.7 ns of LVCMOS33 output buffer). Met at 25 MHz (17 ns budget). At
+  50 MHz the data window across the corners is 10 + 3.67 − 9.05 = 4.62 ns for the 4.5 ns
+  of setup and hold the MCU needs: the delay block has to centre its sampling point
+  within 0.12 ns of margin. These 8 errors (4 pins, 2 edges) are the only ones; the
+  bitstreams are written.
 
 The SPRAM blocks of the stream FIFOs are made of block RAM: 4 k words each for the SWD
 results and the events (16 k on the iCE40), 2 x 8 k words for SWO (`SWO_AW` = 13; depths in
-[`docs/protocol.md`](../../docs/protocol.md)). About 3 block RAMs are left.
+[`docs/protocol.md`](../../docs/protocol.md)). The event staging FIFO takes 3 RAMB8 (99-bit
+entries). About 2.5 block RAMs are left.
 
 ### iCE40UP5K, first implementation (nextpnr-ice40 0.11.1): why the device changed
 
@@ -146,10 +166,10 @@ that is already too large.
 
 ## Known limits
 
-- JTAG TCK is limited to 25 MHz: TDO shares the SWO pin, whose IO cell is clocked at
-  137.5 MHz, and is resynchronised to the engine clock (7.3 ns of uncertainty). The
-  Spartan-6 has spare pins for a separate TDO.
-- SWD sample delay granularity is 10 ns (half an engine cycle).
+- SWD and JTAG sample delay granularity is 10 ns (half an engine cycle).
+- RTCK is a declared input with no logic (adaptive clocking possible later).
+- An event record dates a bank that changed only in the second half of a cycle to the
+  first half when another bank changed in the first half (20 ns early).
 - Raw IO timestamps, PPS and SYNC_IN captures have a 20 ns step; the target UART tops
   out at 6.25 Mbaud.
 - Manchester half bit ≥ 6 samples (≤ 22.9 Mbit/s); tested up to 20 Mbit/s.

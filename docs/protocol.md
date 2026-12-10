@@ -14,7 +14,11 @@ but its framing is not defined here.
 
 Quad DTR on OCTOSPI2: clock mode 0, every phase on 4 lines, one byte per clock cycle,
 high nibble on the rising edge. No DQS (erratum ES0491 §2.8.8): the MCU samples read
-data with its DLYB delay block. Clock up to 50 MHz.
+data with its DLYB delay block. Clock up to 50 MHz; 25 MHz by default. Placed and routed
+(ISE, DS13313 table 77): the FPGA takes the MCU data with 3.1 ns of margin at 50 MHz; its
+read data reach the pins 3.7 to 9.1 ns after the clock edge (fast and slow corners), within
+the 17 ns budget at 25 MHz without the delay block, but not within the 7 ns of 50 MHz: at
+50 MHz the DLYB must place the sampling point in a 4.6 ns window (4.5 ns needed).
 
 A transaction is an opcode byte, an address byte, then data:
 
@@ -26,6 +30,21 @@ A transaction is an opcode byte, an address byte, then data:
 | `0x42` 'B' | READ_BLOCK | 0 | **13 dummy cycles**, then up to 528 bytes: the oldest ready block |
 
 Opcode and address are the two cycles the erratum requires before data (§2.8.5).
+
+**First contact in SDR.** One more transaction reads the ID without DTR and without the
+delay block, to bring the link up before the DLYB is tuned:
+
+| Opcode | Name | Then |
+|---|---|---|
+| `0x9F` | READ_ID_SDR | quad SDR, clock mode 0: opcode in 2 cycles (nibble 9 then F, one per cycle), **2 dummy cycles**, then the ID `0x48435241` in 8 cycles, bytes little endian, high nibble first (`4`, `1`, `5`, `2`, ...) |
+
+No address phase. The FPGA takes the opcode nibbles on the rising edges and drives each
+ID nibble from a falling edge to the next one, so that the MCU samples it on the rising
+edge in between (OCTOSPI default sampling, `SSHT` = 0; `SSHT` = 1 works too). The
+transaction runs on the QSPI clock alone: it answers before FPGA_REFCLK runs and before
+the PLL locks. Simulated at 10 and 25 MHz with the setup and hold of DS13313 table 76
+(3.0 and 1.5 ns). The quad DTR decoder sees `0x99` or `0x9F` as its opcode byte and ignores
+it.
 
 Firmware rules:
 
@@ -55,7 +74,8 @@ events, SWD results, UART; full payloads first.
 
 Stream FIFOs behind the block buffers, on the Spartan-6: SWD results 4,096 words of 16
 bits (2,048 results) plus 256 results in the clock crossing, SWO 16,384 words (32 KB), events
-4,096 words (2,048 records) plus 256 records of staging, UART RX 256 words. When the
+4,096 words (2,048 records) plus 256 entries of staging (an entry gives 1 to 5 records),
+UART RX 256 words. When the
 firmware does not read fast enough: the SWD engine waits (no result is lost); SWO data
 is dropped and a record of type 3 marks the gap (flag [0]); event records are dropped,
 then a sync record gives the time again (flag [1]); UART bytes are dropped (flag [2]).
@@ -92,8 +112,8 @@ registers are write only (the firmware keeps their values).
 | Addr | Name | Access | Content |
 |---|---|---|---|
 | 0x00 | ID | R | `0x48435241` ("ARCH") |
-| 0x01 | VERSION | R | `0x00010000` |
-| 0x02 | STATUS | R | [7:0] header flags, [8] PLL locked, [9] IRQ |
+| 0x01 | VERSION | R | `0x00020000` |
+| 0x02 | STATUS | R | [7:0] header flags, [8] PLL locked, [9] IRQ, [10] PLL lock lost since the last arming (set at power-up) |
 | 0x03 | CONTROL | W | pulses: [0] clear loss flags, [1] SWD clear error, [2] SWD abort (engine reset, command FIFO emptied), [3] discard the SWD results waiting, [4] discard SWO, [5] discard events, [6] discard UART RX |
 | 0x04 | TIME_LO | R | system time, 40 ns cycles, bits 31:0; latches TIME_HI |
 | 0x05 | TIME_HI | R | bits 47:32 at the last TIME_LO read |
@@ -102,7 +122,7 @@ registers are write only (the firmware keeps their values).
 | 0x08 | SYNC_TIME | R | same for SYNC_IN |
 | 0x09 | SYNC_COUNT | R | |
 | 0x0A | WDOG_TIMEOUT | W | µs, 1–65535; 0 forbids arming |
-| 0x0B | ARM | W / R | write `0x21314D41` ("AM1!") to arm the shield outputs, anything else disarms; read: [0] armed, [1] watchdog expired |
+| 0x0B | ARM | W / R | write `0x21314D41` ("AM1!") to arm the outputs, anything else disarms; ignored while the PLL is not locked; read: [0] armed, [1] watchdog expired, [2] PLL lock lost (both cleared by arming) |
 | 0x0C | WDOG_KICK | W | any value |
 | 0x0D | BLOCK_TIMEOUT | W | µs (1–1023; 0 is 1024). Reset: 200 |
 | 0x0E | SYNC_OUT | W | [0] level (XOR with the rule output) |
@@ -110,37 +130,92 @@ registers are write only (the firmware keeps their values).
 | 0x10 | SWD_CLK | W | SWCLK = 50 MHz / value (≥ 1). Reset: 10 |
 | 0x11 | SWD_CFG | W | [4:0] sample delay in 10 ns steps (0–31), [7:6] turnaround − 1, [9:8] mode (0 SWD, 1 JTAG, 2 cJTAG OScan1), [10] data phase after WAIT/FAULT, [23:16] WAIT retries, [29:24] idle cycles after a transfer (0–32). Reset: delay 2, 8 retries, the rest 0 |
 | 0x12 | TGT_PINS | W | [0] nRST asserted, [1] IO0 asserted (2N7002, active high) |
+| 0x13 | TGT_PORT | W / R | W: [0] 1 drive the target port, 0 release it. R: [0] request, [1] driven (sequence done), [2] released (sequence done). Reset: released |
 | 0x18 | SWO_CFG | W | [1:0] mode (0 off, 1 UART, 2 Manchester, 3 run lengths), [2] Manchester polarity, [15:8] record gap (40 ns cycles), [23:16] run lengths to capture |
 | 0x19 | SWO_PERIOD | W | UART bit period in samples (275 MS/s), 6 fractional bits |
 | 0x1A | SWO_MANCH | W | [11:0] 1.5 half bits, [27:16] 2.5 half bits, in samples |
 | 0x1C | UART_DIV | W | bit period in 40 ns cycles, 4 fractional bits (≥ 4.0: 6.25 Mbaud at most; simulated up to 5 Mbaud). Reset: 434 (921.6 kbaud) |
 | 0x40–0x7F | raw IO block | | see below |
 
-Shield arming: the shield drivers (SHIELD_OE_N, open drain, released) and the
-raw IO outputs are off at power-up, after a disarm and when the watchdog expires. Each of
-these also clears the output enables of `IO_OUT`, disarms the rules and stops the event
-capture: the firmware writes `IO_OUT`, `EVT_CFG` and the rules again after arming. Arming
-needs a non-zero watchdog timeout.
+Arming: the shield drivers (SHIELD_OE_N, open drain, released), the 32 shield IO outputs,
+the 16 Pmod IO outputs and the 4 handler outputs are off at power-up, after a disarm,
+when the watchdog expires and when the PLL loses its lock. Each of these also clears the
+output enables of `SHIELD_OE` and `PMOD_OUT` and the `HANDLER_OUT` bits, disarms the rules
+and stops the event capture: the firmware writes them, `EVT_CFG` and the rules again
+after arming. Outputs written while disarmed take effect at arming. Arming needs a
+non-zero watchdog timeout and a locked PLL.
 
-**A rule can only be enabled while the probe is armed**, whatever its target (raw IO,
+**PLL lock lost.** The internal clocks come from the PLL, fed by FPGA_REFCLK (MCO2 of the
+MCU): with the MCU in reset the clock may stop. A lost lock disarms at once, without a
+clock edge: `armed` is cleared asynchronously and gates every output enable after its
+register, so SHIELD_OE_N, the shield, Pmod and handler outputs are released even with the
+clocks stopped. ARM [2] and STATUS [10] tell the cause; the enables, rules and capture are
+cleared once the clock runs again.
+
+**Pmod supply.** `PMOD_CTL` [0] (PMOD_EN) switches +3V3_PMOD and ignores the arming: it
+stays on through a disarm, a watchdog expiry and a lost lock. Off at reset (and while
+the FPGA is not configured, by a pull-down). The Pmod IO outputs follow the arming.
+
+**Handler outputs.** `HANDLER_OUT` bit set: the FPGA pin sources the optocoupler LED, the
+output conducts. Cleared, disarmed or FPGA not configured: pin high-Z, LED off, output
+open.
+
+**A rule can only be enabled while the probe is armed**, whatever its target (shield IO,
 SYNC_OUT, target nRST or IO0): the enable bit of a RULE CFG written while disarmed is
-ignored (STATUS [25] stays 0). With the host silent, nothing acts on its own.
+ignored (STATUS [25] stays 0). With the host silent, nothing acts on its own. Rules do not
+drive the Pmod or handler outputs (registers only); every input is a rule source.
+
+**Target port.** The translators of SWCLK / TCK with TDI (U19) and of the UART TX (U21)
+drive the target while their direction pin is high. `TGT_PORT` [0] = 0 releases the port:
+the FPGA first puts SWCLK, TDI, SWDIO and UART TX in high-Z, then lowers the two
+directions 4 cycles (160 ns) later; the translators then drive the FPGA side and leave the
+target lines free. `TGT_PORT` [0] = 1 takes it back in the reverse order: directions
+first, FPGA outputs 4 cycles later. No cycle has the FPGA and a translator driving the
+same line. The SWDIO direction follows the engine but stays towards the FPGA while the
+port is released. Reset state: released, as the 1 kΩ pull-downs of the direction pins
+(R188, R189, R44) hold it while the FPGA is not configured. **The firmware takes the
+port before any SWD, JTAG or UART traffic.**
+
+### Sources
+
+64 sources in four banks of 16, all sampled by DDR input registers (20 ns timestamps).
+Source number = 16 × bank + bit:
+
+| Bank | Bits 0–15 |
+|---|---|
+| 0 | shield IO 0–15 |
+| 1 | shield IO 16–31 |
+| 2 | Pmod A 0–7 (bits 0–7), Pmod B 0–7 (bits 8–15) |
+| 3 | 0 SYNC_IN, 1 PPS, 2 HANDLER_IN0, 3 HANDLER_IN1, 4 TGT_NRST_IN (target nRST read back), 5 TGT_DETECT_N, 6 FIELD_RX, 7 FIELD_TX, 8 RS485_DE, 9 SHIELD_UART_TX, 10 SHIELD_UART_RX, 11 PMOD_FLT_N; 12–15 reserved, read 0 |
+
+Levels are those of the pins: the handler inputs, TGT_DETECT_N and PMOD_FLT_N are active
+low; TGT_NRST_IN reads 0 while the target is held in reset or unpowered.
 
 ### Raw IO block (0x40 + local address)
 
 | Local | Name | Content |
 |---|---|---|
-| 0x00 | IO_OUT | [15:0] levels, [31:16] output enables (R/W) |
-| 0x01 | IO_IN | R: [15:0] raw IOs, [16] SYNC_IN, [17] PPS |
-| 0x02 | EVT_CFG | [15:0] channel mask, [16] capture enable (R/W) |
-| 0x04 + 4k | UNIT k CFG | **Measurement units are not built by default** (`NM` = 0). When built: W: [4:0] source (0–15 IO, 16 SYNC_IN, 17 PPS), [6:5] counted edges (1 rising, 2 falling, 3 both), [7] enable (0 → 1 clears) |
+| 0x00 | SHIELD_OUT | [31:0] levels of the shield IOs 0–31 (R/W) |
+| 0x01 | SHIELD_OE | [31:0] output enables of the shield IOs (R/W), effective while armed |
+| 0x02 | EVT_CFG | [16] capture enable (R/W); other bits reserved, write 0 |
+| 0x03 | PMOD_OUT | [7:0] Pmod A levels, [15:8] Pmod B levels, [23:16] A output enables, [31:24] B output enables (R/W), effective while armed |
+| 0x04 + 4k | UNIT k CFG | **Measurement units are not built by default** (`NM` = 0). When built: W: [5:0] source (0–63), [7:6] counted edges (1 rising, 2 falling, 3 both), [8] enable (0 → 1 clears) |
 | 0x05 + 4k | UNIT k COUNT | R: edges counted |
 | 0x06 + 4k | UNIT k PERIOD | R: rising to rising, half cycles |
 | 0x07 + 4k | UNIT k HIGH | R: rising to falling, half cycles |
-| 0x20 + 4r | RULE r CFG | W: [4:0] source (0–17, 18 software, 19 previous rule's action), [6:5] edge, [7] enable (needs the probe armed), [8] repeat, [13:9] target (0–15 IO, 16 SYNC_OUT, 17 target nRST, 18 target IO0), [15:14] action (0 low, 1 high, 2 toggle, 3 release), [16] delay in µs |
-| 0x21 + 4r | RULE r DELAY | W: 24 bits; the action comes DELAY + 1 steps after the trigger; a step is a 40 ns cycle, or 1 µs with CFG [16]. Four rules (r = 0–3); writing CFG clears STATUS |
+| 0x20 + 4r | RULE r CFG | W: [5:0] source (0–59, 60 software, 61 previous rule's action; 62, 63 never), [7:6] edge (bit 6 rising, bit 7 falling), [8] enable (needs the probe armed), [9] repeat, [15:10] target (0–31 shield IO, 32 SYNC_OUT, 33 target nRST, 34 target IO0; others: no action), [17:16] action (0 low, 1 high, 2 toggle, 3 release), [18] delay in µs |
+| 0x21 + 4r | RULE r DELAY | W: 24 bits; the action comes DELAY + 1 steps after the trigger; a step is a 40 ns cycle, or 1 µs with CFG [18]. Four rules (r = 0–3); writing CFG clears STATUS |
 | 0x22 + 4r | RULE r STATUS | R: [7:0] fired (wraps), [19:16] missed (triggers while counting, saturates at 15), [24] counting, [25] armed |
 | 0x30 | RULE_FIRE | W: software trigger, one bit per rule |
+| 0x31 | EVT_MASK_LO | capture mask, sources 0–31 (R/W) |
+| 0x32 | EVT_MASK_HI | capture mask, sources 32–63 (R/W) |
+| 0x33 | IN_LO | R: levels of sources 0–31 |
+| 0x34 | IN_HI | R: levels of sources 32–63 |
+| 0x35 | HANDLER_OUT | [3:0] handler outputs, 1 = conducting (R/W), effective while armed |
+| 0x36 | PMOD_CTL | [0] PMOD_EN, +3V3_PMOD on (R/W), outside the arming. Reset: 0 |
+| 0x37 | IO_STATUS | R: [0] PMOD_FLT_N (0: Pmod supply in current limit or thermal fault), [1] TGT_DETECT_N (0: target seated), [2] target nRST read back (TGT_NRST_IN) |
+
+A rule's nRST and IO0 actions: action 1 asserts the line, any other releases it.
 
 ## SWD stream
 
@@ -171,7 +246,14 @@ producing the same number of result words (zeros) with the skipped bit, until
 a known size. An unknown opcode is a NOP. AP reads are posted by the target: the firmware
 appends a DP RDBUFF read.
 
-In JTAG mode TMS is on SWDIO, TDI on its pin and TDO on the SWO pin. In OScan1 mode
+In JTAG mode TMS is on SWDIO, TDI on its pin and TDO on its own pin (TGT_TDO, the same
+net as SWO on a second FPGA pin), sampled by a DDR input register of the engine clock
+with the sample delay of `SWD_CFG`, as SWDIO in SWD. TDO changes on the falling edge that
+starts a bit: the right delay is the round trip (translators, cable, target clock-to-out)
+rounded up to 10 ns. JTAG runs up to 50 MHz (`SWD_CLK` = 1): simulated with 2 to 10 ns
+each way and a target clock-to-out of 2 to 10 ns, a delay window of two steps (20 ns)
+every time, for example 2–3 with 5 ns each way and 5 ns clock-to-out (`sim/sweep_swd.py`).
+The firmware finds the window by scanning the delay with IDCODE, as for SWD. In OScan1 mode
 (cJTAG) every TCK is three TCKC cycles (nTDI, TMS, TDO); the firmware first sends the
 selection escape (ESCAPE 7) and the activation packet (SEQ_OUT 12 bits).
 
@@ -191,13 +273,35 @@ full time is the latest value at or before the block's arrival (records are less
 
 ## Events stream
 
-32-bit records (two 16-bit words, low first), times in half cycles (20 ns):
+32-bit records (two 16-bit words, low first), times in half cycles (20 ns). Bits 31:29
+give the type:
 
-| Record | Content |
-|---|---|
-| event | `{0, dt[14:0], levels[15:0]}`: one or more masked channels changed, dt since the previous record |
-| timer | `{1, dt[14:0], levels}`: no change for dt (sent before dt can overflow) |
-| sync | `{0x8000, levels}`, `t[31:0]`, `{0, t[47:32]}`: absolute time; first record after the capture starts and after lost records |
+| Bits 31:29 | Record | Content |
+|---|---|---|
+| `0bb` | event | `{0, bank[1:0], dt[12:0], levels[15:0]}`: masked sources of bank `bank` changed; `levels` are the 16 levels of that bank (masked or not) at the end of the cycle; `dt` since the previous record |
+| `100` | timer | `{100, dt[28:0]}`: time advanced by dt with no record; no levels |
+| `101` | sync | header `{101, 13'd0, t[47:32]}`, then 3 words: `t[31:0]`, `{levels of bank 1, bank 0}`, `{levels of bank 3, bank 2}` (4 records in all): absolute time and the levels of the 64 sources |
+| `110`, `111` | | reserved, not sent |
+
+Decoding: keep a time t; a sync sets it and gives every level; a timer adds its dt; an
+event adds its dt, then replaces the levels of its bank. The 3 words after a sync header
+are not records.
+
+- **Several banks in one cycle**: one event record per changed bank, in ascending bank
+  order; the first carries dt, the following ones dt = 0. Their time is that of the first
+  half cycle in which any masked source changed (a bank that changed only in the second
+  half is then dated 20 ns early; within a bank, as with one record per cycle, the
+  levels are those at the end of the cycle).
+- **Long gaps**: an event whose dt does not fit 13 bits (more than 8,191 half cycles,
+  163.8 µs) is preceded by a timer that carries the whole dt, and itself has dt = 0. With
+  no change at all, a timer is sent before dt reaches 2^29 − 16 half cycles: the longest
+  timer is 2^29 − 1 half cycles, 10.74 s; with no source changing, one record every
+  10.7 s.
+- **Sync**: first records after the capture starts, and after records were lost (the
+  staging FIFO was full: header flag [1]).
+
+The capture writes at most one entry per cycle into a staging FIFO of 256 entries (block
+RAM); each entry becomes 1 to 5 records on its way to the stream.
 
 ## UART stream
 

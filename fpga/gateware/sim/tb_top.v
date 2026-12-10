@@ -1,13 +1,24 @@
 // Test bench of the integrated gateware (archet_top, -DSIM): the OCTOSPI model drives
 // the board as the firmware will, with every stream running at once:
-//   - configuration registers, arming with the watchdog;
+//   - first contact in SDR (READ_ID_SDR) with FPGA_REFCLK stopped;
+//   - safe state at power-up: shield, Pmod and handler outputs off, Pmod supply off,
+//     target port released (FPGA outputs high-Z, translator directions low);
+//   - configuration registers, outputs written while disarmed (off), then arming with
+//     the watchdog: 32 shield IOs, Pmod IOs and handler outputs driven; PMOD_EN by
+//     register only;
+//   - the target port taken (directions first, then the FPGA outputs);
 //   - an SWD queue (line reset, IDCODE, 256-word block write and read back through
 //     the MEM-AP) against the SWD target model, through translators and cable;
 //   - an SWO trace (UART, 50 MBd, frames back to back) on the SWO pin;
 //   - edges on four raw IOs (event capture) and a rule (IO0 rising -> IO8 high);
 //   - a UART echo on the target UART;
-//   - blocks read on IRQ, each stream parsed and checked; at the end the watchdog
-//     expires and the shield drivers must be released.
+//   - blocks read on IRQ, each stream parsed and checked; then the watchdog expires:
+//     every output released, PMOD_EN kept;
+//   - JTAG at 50 MHz against the TAP model, TDO on its own pin;
+//   - target port released (FPGA outputs high-Z first, then the directions), with a
+//     check that the FPGA and a translator never drive a line together;
+//   - PLL lock lost with FPGA_REFCLK stopped: outputs released without a clock, then
+//     disarmed, flagged and cleared once the clock is back.
 `timescale 1ns/1ps
 module sim_pll (input wire REFERENCECLK, output reg PLLOUTGLOBAL = 1'b0, output reg LOCK = 1'b0);
     initial begin
@@ -20,42 +31,76 @@ module tb_top;
     integer errors = 0, seed = 5, i, k;
 
     // --- Clocks and pins ---------------------------------------------------------------
-    reg refclk = 1'b0;
-    always #10 refclk = ~refclk;
+    reg refclk = 1'b0, refclk_run = 1'b0;
+    always #10 if (refclk_run) refclk = ~refclk;
     wire mclk, ncs;
     wire [3:0] qio;
     octospi_model #(.T(20.0), .TSAMPLE(4.0 + 5.0 + 1.0), .TCSH(200.0), .DUMMY(13)) mcu (.clk(mclk), .ncs(ncs), .io(qio));
     wire qclk;
     assign #4 qclk = mclk;
     wire irq, sync_out, shield_oe_n, led_link, led_spare;
-    wire [15:0] sio;
-    reg  [15:0] sio_drv = 0, sio_en = 16'h000F;          // the bench drives IO0..3
+    wire [31:0] sio;
+    reg  [31:0] sio_drv = 0, sio_en = 32'h0000_000F;      // the bench drives IO0..3
     genvar g;
-    generate for (g = 0; g < 16; g = g + 1) begin : g_s
+    generate for (g = 0; g < 32; g = g + 1) begin : g_s
         assign sio[g] = sio_en[g] ? sio_drv[g] : 1'bz;
     end endgenerate
     pullup (shield_oe_n);
-    reg pps = 1'b0, sync_in = 1'b0;
-    wire u_tx, u_rx, io0, nrst, tdi, dir, swclk, swdio;
+    wire [15:0] pmod;
+    wire        pmod_en;
+    reg         pmod_flt_n = 1'b1;
+    reg  [1:0]  h_in = 2'b11;
+    wire [3:0]  h_out;
+    reg pps = 1'b0, sync_in = 1'b0, nrst_in = 1'b1;
+    wire u_tx, u_rx, udir, io0, nrst, tdi, odir, dir, swclk, swdio, tdo_pin;
     reg  swo = 1'b1;
-    assign #30 u_rx = u_tx;                               // target UART echo
 
     archet_top dut (
         .qspi_clk(qclk), .qspi_ncs(ncs), .qspi_io(qio), .fpga_irq(irq), .pps(pps), .refclk(refclk),
         .sync_out(sync_out), .sync_in(sync_in), .shield_io(sio), .shield_oe_n(shield_oe_n),
-        .tgt_uart_rx(u_rx), .tgt_uart_tx(u_tx), .tgt_io0(io0), .tgt_nrst(nrst), .tgt_swo(swo),
-        .tgt_tdi(tdi), .tgt_swdio_dir(dir), .tgt_swclk(swclk), .tgt_swdio(swdio),
-        .led_link(led_link), .led_spare(led_spare));
+        .shield_uart_tx(1'b1), .shield_uart_rx(1'b1), .field_rx(1'b1), .field_tx(1'b1), .rs485_de(1'b0),
+        .pmod_io(pmod), .pmod_en(pmod_en), .pmod_flt_n(pmod_flt_n),
+        .handler_in(h_in), .handler_out(h_out),
+        .tgt_uart_rx(u_rx), .tgt_uart_tx(u_tx), .tgt_uart_dir(udir), .tgt_io0(io0), .tgt_nrst(nrst),
+        .tgt_nrst_in(nrst_in), .tgt_swo(tdo_pin), .tgt_tdo(tdo_pin), .tgt_rtck(1'b0), .tgt_tdi(tdi),
+        .tgt_out_dir(odir), .tgt_swdio_dir(dir), .tgt_swclk(swclk), .tgt_swdio(swdio),
+        .tgt_detect_n(1'b0), .led_link(led_link), .led_spare(led_spare));
 
-    // SWD target behind the translators (5 ns each way)
-    wire t_swclk, t_swdio, dir_t, fwd, back;
-    assign #5 t_swclk = swclk;
+    // --- Translators (5 ns each way). U19 (SWCLK, TDI) and U21 (UART TX) drive the target
+    // while their DIR is high; DIR low, they drive the FPGA side. ---------------------------
+    reg  jtag_sel = 1'b0;               // which target model is on the cable
+    wire t_swclk, t_tdi, t_swdio, dir_t, fwd, back, t_tdo;
+    assign #5 t_swclk = odir ? swclk : 1'b1;
+    assign #5 t_tdi = odir ? tdi : 1'b1;
     assign #5 dir_t = dir;
     assign #5 fwd = swdio;
     assign t_swdio = dir_t ? fwd : 1'bz;
+    pullup (t_swdio);                                      // R49, SWDIO idle high
     assign #5 back = t_swdio;
     assign swdio = dir ? 1'bz : back;
-    swd_target #(.TCO(5.0)) tgt (.swclk(t_swclk), .swdio(t_swdio));
+    assign #30 u_rx = udir ? u_tx : 1'b1;                  // target UART echo
+    swd_target #(.TCO(5.0)) tgt (.swclk(jtag_sel ? 1'b1 : t_swclk), .swdio(t_swdio));
+    jtag_target #(.TCO(5.0), .CJTAG(0)) jt (.tck_in(jtag_sel ? t_swclk : 1'b1), .tms_in(t_swdio),
+        .tdi_in(t_tdi), .tdo_out(t_tdo), .tmsc());
+    wire tdo_d;
+    assign #5 tdo_d = t_tdo;
+    assign tdo_pin = jtag_sel ? tdo_d : swo;               // SWO and TDO: one net, two pins
+    // No cycle where the FPGA and a translator drive the FPGA side of a port line: the
+    // translator may drive it from DIR falling until 20 ns after DIR rising (tPHZ).
+    wire odir_late, udir_late;
+    assign #(20, 0) odir_late = odir;
+    assign #(20, 0) udir_late = udir;
+    integer n_conflict = 0;
+    always @(odir_late or swclk or tdi)
+        if (!odir_late && (swclk !== 1'bz || tdi !== 1'bz) && refclk_run) begin
+            if (n_conflict < 5) $display("%0t: SWCLK/TDI driven by the FPGA while U19 drives them", $time);
+            n_conflict = n_conflict + 1;
+        end
+    always @(udir_late or u_tx)
+        if (!udir_late && u_tx !== 1'bz && refclk_run) begin
+            if (n_conflict < 5) $display("%0t: UART TX driven by the FPGA while U21 drives it", $time);
+            n_conflict = n_conflict + 1;
+        end
 
     // --- SWO trace: UART 50 MBd, bytes 0, 1, 2 ... back to back ---------------------------
     integer swo_sent = 0;
@@ -85,6 +130,10 @@ module tb_top;
     task send_q; begin mcu.write_stream(0, nq); nq = 0; end endtask
     function [31:0] xfer(input ap, input rnw, input [1:0] a, input [15:0] n);
         xfer = {n, 4'd0, a, rnw, ap, 8'h01};
+    endfunction
+    function [31:0] rule(input [5:0] src, input [1:0] ed, input en, input rep, input [5:0] tg,
+                         input [1:0] op, input us);
+        rule = {13'd0, us, op, tg, rep, en, ed, src};
     endfunction
 
     // --- Uplink parser -----------------------------------------------------------------------
@@ -152,19 +201,57 @@ module tb_top;
         end
     endtask
 
+    // Events stream: 32-bit records, low word first. Counts event records (types 0-3),
+    // sync records (type 5, four records) and checks that the parse ends on a record.
+    integer ev_n, ev_sync, ev_p;
+    task parse_events;
+        begin
+            ev_p = 0; ev_n = 0; ev_sync = 0;
+            while (ev_p + 1 < n_evt_w) begin
+                case (evt_w[ev_p + 1][15:13])
+                3'b101: begin ev_sync = ev_sync + 1; ev_p = ev_p + 8; end
+                3'b100: ev_p = ev_p + 2;
+                3'b110, 3'b111: begin $display("events: bad record type"); errors = errors + 1; ev_p = ev_p + 2; end
+                default: begin ev_n = ev_n + 1; ev_p = ev_p + 2; end
+                endcase
+            end
+        end
+    endtask
+
     // --- Scenario ---------------------------------------------------------------------------
     reg [31:0] v, t_pps, t_sync;
     integer p, typ, cnt, b, t_rule, nev;
     real tt, lat;
     initial begin
         for (i = 0; i < 4; i = i + 1) seqs[i] = 0;
+        // first contact in SDR, FPGA_REFCLK still stopped: only the QSPI clock is needed
+        #200;
+        mcu.read_id_sdr(40.0, v);
+        if (v !== 32'h4843_5241 || mcu.sdr_err) begin
+            $display("SDR ID without FPGA_REFCLK: %08x, %0d unstable nibbles", v, mcu.sdr_err); errors = errors + 1;
+        end
+        refclk_run = 1'b1;
         #3000;
-        // safe state at power-up: shield drivers off, raw IOs released, LEDs off
-        if (shield_oe_n !== 1'b1 || sio[15:4] !== 12'hzzz || led_link !== 1'bz) begin
-            $display("power-up: OE_N %b IO %b LED %b", shield_oe_n, sio, led_link); errors = errors + 1;
+        // safe state at power-up: shield drivers and every output off, Pmod supply off,
+        // target port released, LEDs off
+        if (shield_oe_n !== 1'b1 || sio[31:4] !== 28'hzzzzzzz || pmod !== 16'hzzzz || h_out !== 4'hz ||
+            pmod_en !== 1'b0 || led_link !== 1'bz) begin
+            $display("power-up: OE_N %b IO %b Pmod %b handler %b PMOD_EN %b LED %b", shield_oe_n, sio, pmod,
+                     h_out, pmod_en, led_link);
+            errors = errors + 1;
+        end
+        // (the SWDIO direction is read at its register: the yosys model of an unregistered
+        // output stays x until its input changes once)
+        if (swclk !== 1'bz || tdi !== 1'bz || u_tx !== 1'bz || odir !== 1'b0 || udir !== 1'b0 || dut.dir_q !== 1'b0) begin
+            $display("power-up: port not released: SWCLK %b TDI %b UART TX %b DIR %b %b %b", swclk, tdi, u_tx, odir,
+                     udir, dut.dir_q);
+            errors = errors + 1;
         end
         rreg(8'h00, v); if (v !== 32'h4843_5241) begin $display("ID %08x", v); errors = errors + 1; end
-        rreg(8'h02, v); if (!v[8]) begin $display("PLL not locked: status %08x", v); errors = errors + 1; end
+        rreg(8'h01, v); if (v !== 32'h0002_0000) begin $display("VERSION %08x", v); errors = errors + 1; end
+        rreg(8'h02, v); if (!v[8] || !v[10]) begin $display("PLL not locked or lock-lost flag clear: status %08x", v); errors = errors + 1; end
+        mcu.read_id_sdr(100.0, v);                         // SDR between DTR transactions
+        if (v !== 32'h4843_5241 || mcu.sdr_err) begin $display("SDR ID: %08x", v); errors = errors + 1; end
         // configuration
         wreg(8'h0D, 50);                                   // block timeout 50 us
         wreg(8'h10, 1);                                    // SWCLK 50 MHz
@@ -172,17 +259,34 @@ module tb_top;
         wreg(8'h19, 15'd352);                              // SWO 50 MBd: 5.5 samples/bit
         wreg(8'h18, {8'd0, 8'd200, 8'd50, 5'd0, 1'b0, 2'd1});  // UART mode, gap 50 cycles
         wreg(8'h1C, 20'd80);                               // target UART 5 Mbaud (40 ns cycles)
-        wreg(8'h40 + 8'h02, {15'd0, 1'b1, 16'h000F});      // events on IO0..3
+        wreg(8'h40 + 8'h31, 32'h0000_000F);                // events on IO0..3
+        wreg(8'h40 + 8'h32, 32'h0);
+        wreg(8'h40 + 8'h02, 32'h0001_0000);
+        // outputs written while disarmed stay off; the Pmod supply follows its register
+        wreg(8'h40 + 8'h00, 32'hA5C3_0000);                // shield IO16..31 levels
+        wreg(8'h40 + 8'h01, 32'hFFFF_0000);                // and enables
+        wreg(8'h40 + 8'h03, 32'hFFFF_A55A);                // Pmod levels and enables
+        wreg(8'h40 + 8'h35, 32'h5);                        // handler outputs 0 and 2 on
+        wreg(8'h40 + 8'h36, 32'h1);                        // PMOD_EN
+        #100;
+        if (sio[31:16] !== 16'hzzzz || pmod !== 16'hzzzz || h_out !== 4'hz || pmod_en !== 1'b1) begin
+            $display("disarmed: IO %b Pmod %b handler %b PMOD_EN %b", sio[31:16], pmod, h_out, pmod_en);
+            errors = errors + 1;
+        end
         // a rule enabled before arming stays off
-        wreg(8'h40 + 8'h20, {15'd0, 2'd2, 5'd8, 1'b1, 1'b1, 2'b01, 5'd0});
+        wreg(8'h40 + 8'h20, rule(6'd0, 2'b01, 1, 1, 6'd8, 2'd2, 0));
         rreg(8'h40 + 8'h22, v); if (v[25]) begin $display("rule enabled while disarmed"); errors = errors + 1; end
         wreg(8'h0A, 200);                                  // watchdog 200 us
         wreg(8'h0B, 32'h2131_4D41);                        // arm
-        rreg(8'h0B, v); if (v[0] !== 1'b1) begin $display("not armed"); errors = errors + 1; end
+        rreg(8'h0B, v); if (v[2:0] !== 3'b001) begin $display("not armed: ARM %b", v[2:0]); errors = errors + 1; end
+        rreg(8'h02, v); if (v[10]) begin $display("lock-lost flag not cleared by arming"); errors = errors + 1; end
         wreg(8'h40 + 8'h21, 32'd10);                       // rule 0: 11 x 40 ns
-        wreg(8'h40 + 8'h20, {15'd0, 2'd2, 5'd8, 1'b1, 1'b1, 2'b01, 5'd0}); // IO0 rising -> IO8 toggles
+        wreg(8'h40 + 8'h20, rule(6'd0, 2'b01, 1, 1, 6'd8, 2'd2, 0)); // IO0 rising -> IO8 toggles
         #100;
         if (shield_oe_n !== 1'b0) begin $display("OE_N not driven low when armed"); errors = errors + 1; end
+        if (sio[31:16] !== 16'hA5C3 || pmod !== 16'hA55A || h_out !== 4'bz1z1) begin
+            $display("armed: IO %h Pmod %h handler %b", sio[31:16], pmod, h_out); errors = errors + 1;
+        end
         wreg(8'h0F, 2'b01);                                // LED_LINK on
         #100;
         if (led_link !== 1'b0 || led_spare !== 1'bz) begin $display("LEDs %b %b", led_link, led_spare); errors = errors + 1; end
@@ -200,6 +304,15 @@ module tb_top;
         rreg(8'h09, v); if (v != 3) begin $display("SYNC_IN count %0d", v); errors = errors + 1; end
         rreg(8'h06, v); if (v - t_pps < 249 || v - t_pps > 251) begin $display("PPS period %0d x 20 ns", v - t_pps); errors = errors + 1; end
         if (t_sync - t_pps > 1) begin $display("PPS to SYNC_IN %0d x 20 ns for 3 ns", t_sync - t_pps); errors = errors + 1; end
+
+        // take the target port: directions first, then the FPGA outputs
+        wreg(8'h13, 1);
+        #1000;
+        rreg(8'h13, v);
+        if (v[2:0] !== 3'b011 || odir !== 1'b1 || udir !== 1'b1 || swclk !== 1'b1 || u_tx !== 1'b1) begin
+            $display("port taken: TGT_PORT %b DIR %b %b SWCLK %b UART TX %b", v[2:0], odir, udir, swclk, u_tx);
+            errors = errors + 1;
+        end
 
         // everything at once
         swo_run = 1'b1;
@@ -282,15 +395,11 @@ module tb_top;
             $display("SWO: %0d bytes received of %0d, %0d bad", n_swo_b, swo_sent, swo_bad); errors = errors + 1;
         end
         // events: one sync record then one record per edge (60 edges on IO0..3)
-        p = 0; nev = 0;
-        while (p + 1 < n_evt_w) begin
-            if (evt_w[p + 1] == 16'h8000) p = p + 6;
-            else begin
-                if (!evt_w[p + 1][15]) nev = nev + 1;
-                p = p + 2;
-            end
+        parse_events;
+        nev = ev_n;
+        if (nev != 60 || ev_sync != 1) begin
+            $display("events: %0d records for 60 edges, %0d sync", nev, ev_sync); errors = errors + 1;
         end
-        if (nev != 60) begin $display("events: %0d records for 60 edges", nev); errors = errors + 1; end
         if (n_urx != 100 || urx_bad) begin $display("UART echo: %0d bytes, %0d bad", n_urx, urx_bad); errors = errors + 1; end
         $display("blocks %0d (%0d payload bytes, %0d empty reads): SWD %0d words, SWO %0d bytes in %0d records, events %0d, UART %0d",
                  nblk, blk_bytes, n_empty, n_swd, n_swo_b, n_swo_rec, nev, n_urx);
@@ -331,31 +440,120 @@ module tb_top;
                 end
                 if (swd_res[n0 + 612] !== 32'hBEEF_003F) begin $display("stall: marker %08x", swd_res[n0 + 612]); errors = errors + 1; end
             end
-            p = 0; nev = 0; cnt = 0;
-            while (p + 1 < n_evt_w) begin
-                if (evt_w[p + 1] == 16'h8000) begin p = p + 6; cnt = cnt + 1; end
-                else begin
-                    if (!evt_w[p + 1][15]) nev = nev + 1;
-                    p = p + 2;
-                end
-            end
-            if (p != n_evt_w || cnt < 2 || nev >= 60 + 1200 || !flags_seen[1]) begin
+            parse_events;
+            if (ev_p != n_evt_w || ev_sync < 2 || ev_n >= 60 + 1200 || !flags_seen[1]) begin
                 $display("stall: events %0d of 1260, %0d sync records, %0d words parsed of %0d, flags %02x",
-                         nev, cnt, p, n_evt_w, flags_seen);
+                         ev_n, ev_sync, ev_p, n_evt_w, flags_seen);
                 errors = errors + 1;
             end
-            $display("stall: 613 SWD words kept, %0d events of 1260 with %0d sync records", nev, cnt);
+            $display("stall: 613 SWD words kept, %0d events of 1260 with %0d sync records", ev_n, ev_sync);
         end
 
-        // watchdog: stop kicking, the shield drivers must be released
+        // watchdog: stop kicking, every output must be released; PMOD_EN stays on
         #300000;
         rreg(8'h0B, v);
-        if (v[1:0] !== 2'b10 || shield_oe_n !== 1'b1 || sio[8] !== 1'bz) begin
-            $display("watchdog: arm/expired %b, OE_N %b, IO8 %b", v[1:0], shield_oe_n, sio[8]); errors = errors + 1;
+        if (v[1:0] !== 2'b10 || shield_oe_n !== 1'b1 || sio[31:4] !== 28'hzzzzzzz || pmod !== 16'hzzzz ||
+            h_out !== 4'hz || pmod_en !== 1'b1) begin
+            $display("watchdog: arm/expired %b, OE_N %b, IO %b, Pmod %b, handler %b, PMOD_EN %b", v[1:0],
+                     shield_oe_n, sio[31:4], pmod, h_out, pmod_en);
+            errors = errors + 1;
         end
+        // re-armed, the enables cleared by the expiry stay off until written again
+        wreg(8'h0A, 1000);
+        wreg(8'h0B, 32'h2131_4D41);
+        #200;
+        if (sio[31:4] !== 28'hzzzzzzz || pmod !== 16'hzzzz || h_out !== 4'hz) begin
+            $display("re-armed: IO %b Pmod %b handler %b (enables not cleared)", sio[31:4], pmod, h_out);
+            errors = errors + 1;
+        end
+
+        // JTAG at 50 MHz, TDO on its own pin (TPD 5 ns each way, TCO 5 ns: delay 3)
+        // (the TAP model took an x -> 1 TCK edge at time 0 with TMS unknown and cannot
+        // leave X by itself; a real TAP leaves any state with the 5 x TMS 1 below)
+        jt.ts = 0;
+        jtag_sel = 1'b1;
+        wreg(8'h11, {2'd0, 6'd0, 8'd8, 5'd0, 1'b0, 2'd1, 2'd0, 6'd3});
+        n0 = n_swd;
+        q({16'd5, 8'h04, 8'h10}); q(32'h0);                // 5 x TMS 1
+        q({16'd1, 8'h00, 8'h10}); q(32'h0);                // Run-Test/Idle
+        q({16'd5, 8'h02, 8'h11}); q(32'h01);               // IR = IDCODE
+        q({16'd32, 8'h01, 8'h11}); q(32'h0);               // DR scan, captured
+        q({16'd32, 8'h01, 8'h11}); q(32'h0);
+        q({16'hF00D, 8'd0, 8'h3F});
+        send_q;
+        while (n_swd < n0 + 3 && $time < 20000000) run_for(10000);
+        if (n_swd != n0 + 3 || swd_res[n0] !== 32'h1000_0E31 || swd_res[n0 + 1] !== 32'h1000_0E31) begin
+            $display("JTAG 50 MHz through the top: %0d words, IDCODE %08x %08x", n_swd - n0, swd_res[n0], swd_res[n0 + 1]);
+            errors = errors + 1;
+        end else $display("JTAG 50 MHz through the top: IDCODE %08x", swd_res[n0]);
+        jtag_sel = 1'b0;
+
+        // release the target port: FPGA outputs high-Z first, directions after
+        wreg(8'h13, 0);
+        #1000;
+        rreg(8'h13, v);
+        if (v[2:0] !== 3'b100 || odir !== 1'b0 || udir !== 1'b0 || swclk !== 1'bz || tdi !== 1'bz || u_tx !== 1'bz) begin
+            $display("port released: TGT_PORT %b DIR %b %b SWCLK %b TDI %b UART TX %b", v[2:0], odir, udir, swclk, tdi, u_tx);
+            errors = errors + 1;
+        end
+        // take and release back to back: the sequence must not overlap
+        wreg(8'h13, 1); wreg(8'h13, 0); wreg(8'h13, 1);
+        #1000;
+        wreg(8'h13, 0);
+        #1000;
+        if (n_conflict) begin $display("port: %0d conflicts", n_conflict); errors = errors + 1; end
+
+        // PLL lock lost with the reference clock stopped (MCU in reset): the outputs must
+        // be released at once, without a clock edge
+        wreg(8'h40 + 8'h01, 32'hFFFF_0000);
+        wreg(8'h40 + 8'h03, 32'hFFFF_A55A);
+        wreg(8'h40 + 8'h35, 32'hF);
+        wreg(8'h0C, 0);
+        #200;
+        if (shield_oe_n !== 1'b0 || sio[31:16] !== 16'hA5C3 || pmod !== 16'hA55A || h_out !== 4'b1111) begin
+            $display("before the lock loss: OE_N %b IO %h Pmod %h handler %b", shield_oe_n, sio[31:16], pmod, h_out);
+            errors = errors + 1;
+        end
+        refclk_run = 1'b0;
+        #100;
+        dut.pll.LOCK = 1'b0;
+        #20;
+        if (shield_oe_n !== 1'b1 || sio[31:16] !== 16'hzzzz || pmod !== 16'hzzzz || h_out !== 4'hz || pmod_en !== 1'b1) begin
+            $display("lock lost, no clock: OE_N %b IO %b Pmod %b handler %b PMOD_EN %b", shield_oe_n, sio[31:16], pmod,
+                     h_out, pmod_en);
+            errors = errors + 1;
+        end
+        #2000;
+        refclk_run = 1'b1;
+        #1000;
+        dut.pll.LOCK = 1'b1;
+        #1000;
+        rreg(8'h0B, v);
+        if (v[2:0] !== 3'b100) begin $display("after the lock loss: ARM %b", v[2:0]); errors = errors + 1; end
+        rreg(8'h02, v);
+        if (!v[10] || !v[5]) begin $display("after the lock loss: STATUS %08x", v); errors = errors + 1; end
+        wreg(8'h0B, 32'h2131_4D41);
+        #200;
+        if (sio[31:16] !== 16'hzzzz || pmod !== 16'hzzzz || h_out !== 4'hz || pmod_en !== 1'b1) begin
+            $display("re-armed after the lock loss: IO %b Pmod %b handler %b PMOD_EN %b (enables not cleared)",
+                     sio[31:16], pmod, h_out, pmod_en);
+            errors = errors + 1;
+        end
+        rreg(8'h0B, v); if (v[2:0] !== 3'b001) begin $display("re-arm: ARM %b", v[2:0]); errors = errors + 1; end
+        // arming refused while the PLL is not locked
+        dut.pll.LOCK = 1'b0;
+        #100;
+        dut.pll.LOCK = 1'b1;
+        #100;
+        wreg(8'h0B, 0);
+        dut.pll.LOCK = 1'b0;
+        wreg(8'h0B, 32'h2131_4D41);
+        rreg(8'h0B, v); if (v[0]) begin $display("armed without the PLL lock"); errors = errors + 1; end
+        dut.pll.LOCK = 1'b1;
+
         $display("tb_top: %0d errors", errors);
         if (errors) $display("FAIL"); else $display("PASS");
         $finish;
     end
-    initial begin #14000000; $display("timeout"); $display("FAIL"); $finish; end
+    initial begin #30000000; $display("timeout"); $display("FAIL"); $finish; end
 endmodule

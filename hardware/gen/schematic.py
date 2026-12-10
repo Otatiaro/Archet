@@ -2196,16 +2196,16 @@ def pmod_handler(prj):
     s.text("Outputs: open collector to OUT_COM, 35 V max (VCEO), 50 mA abs. max.\nIF ~9.5 mA (220 Ω): >= 10 mA "
            "guaranteed (CTR >= 200 % at IF = 5 mA).\nFPGA unconfigured: pin high-Z, LED off, output open.",
            xg2 - 7.62, 233.68)
-    jx, jy = 375.92, 109.22
-    s.place("J15", jx, jy, ref_at=(jx, jy - 10.16), val_at=(jx, jy - 7.62))
+    jx, jy = 381.0, 109.22                            # mirrored: pins on the right, toward the machine
+    s.place("J15", jx, jy, mirror="y", ref_at=(jx + 2.54, jy - 12.7), val_at=(jx + 2.54, jy - 10.16))
     for p, net in parts["J15"]["pins"].items():
         px, py = s.P("J15", p)
         left = px < jx
         ex = px - 5.08 if left else px + 5.08
         s.w(net, (px, py), (ex, py))
         s.label(net, ex, py, 180 if left else 0, "J15")
-    s.text("J15: provisional shrouded 2 x 5\n(LAIL-SI-2.54-2X5P-ZC); pins 9, 10\nunused. No link between the\n"
-           "commons and the probe ground:\nisolation gap at layout.", jx - 7.62, jy + 10.16)
+    s.text("J15: KF2EDGR-3.5-8P pluggable header\n(plug KF2EDGK-3.5-8P). Inputs 1-3,\noutputs 4-8. No link "
+           "between the\ncommons and the probe ground:\nHANDLER net class, 0.6 mm.", jx - 12.7, jy + 15.24)
 
 
 def shield_supply(prj):

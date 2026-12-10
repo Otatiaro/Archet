@@ -4,11 +4,13 @@
 
 Builds ../kicad/archet.kicad_pcb from a fresh netlist of the schematic (docs/architecture.md, Board):
 - 4 layers, JLC04161H-3313 stack-up, 1.6 mm;
-- outline 150 x 100 mm, rounded corners, M3 standoff holes on the corner radius centres (shared with the shield) and two enclosure joint holes;
+- outline 170 x 110 mm (decision of 2026-12-10, from 150 x 100: Spartan-6, Pmod and handler ports), rounded corners,
+  M3 standoff holes on the corner radius centres (shared with the shield) and two enclosure joint holes;
 - host connectors on the left short edge, faces on the enclosure wall plane (USB-C overhang per the HRO drawing);
-  the PoE module behind the magjack, inward; target connectors grouped at the middle of the right short edge,
-  cable entries outward; the local bus on the bottom long edge at the host end (it takes a ribbon); the shield
+  the PoE module behind the magjack, inward; target connectors and Pmod B grouped at the middle of the right short
+  edge, cable entries outward; the local bus on the bottom long edge at the host end (it takes a ribbon); the shield
   headers J10/J11 on both long edges at the target end, on a common 2.54 mm grid so that a perfboard shield fits;
+  Pmod A on the top edge and the handler terminal on the bottom edge, between the joint and the shield headers;
 - a GND plane on In1.Cu over the whole board.
 These parts are locked. Every other part is parked below the board, grouped by schematic sheet, for the placer.
 
@@ -45,7 +47,7 @@ LOC_FP = os.path.join(KICAD, "archet.pretty")
 
 # --------------------------------------------------------------------------------------------
 # Outline. Board frame: origin at the top-left corner, x along the 150 mm side, y down; drawn at (X0, Y0) on the sheet.
-W, H = 150.0, 100.0
+W, H = 170.0, 110.0
 X0, Y0 = 50.0, 50.0
 CORNER_R = 4.0
 HOLE = 4.0              # standoff centres, 4.0 from both edges (corner radius centres)
@@ -55,8 +57,9 @@ CORNER_KEEP = 8.0       # edge parts start this far from a corner: standoff cour
 # wall (x = 62, past J12 so the local bus plug stays under the host lid). Top: on the line of the corner holes;
 # bottom: pulled in behind J12 (courtyard from y 89.53), clear of SW3 (courtyard to x 47.78), and far enough from
 # J12 that the host lid's insert hole (top 1.6 mm under the lid's top face) keeps 1.3 mm of wall to the well's
-# 2.5 mm lead-in chamfer.
-JOINT = ((58.0, HOLE), (58.0, 83.5))
+# 2.5 mm lead-in chamfer. H6 follows the bottom edge (and J12): 16.5 mm above it, as on the 100 mm board.
+JOINT = ((58.0, HOLE), (58.0, H - 16.5))
+JOINT_X = JOINT[0][0] + 4.0     # the lids' joint plane (host lid end wall outer face, enclosure XJ)
 
 # Stack-up JLC04161H-3313 (JLCPCB impedance page): outer 1 oz, inner 0.5 oz, prepreg 3313 0.0994 mm (er 4.1),
 # core 1.265 mm. To confirm with the JLCPCB impedance calculator before ordering (netclasses.py, same values).
@@ -81,17 +84,30 @@ HOST = [("J3", 270, HOST_FACE, "body"), ("J1", 270, HOST_FACE, "body"),
 # PoE module behind the magjack, inward, rotation 90: the primary row (pins 4-6, VIN+, TYP2-DET, VIN-) faces J3,
 # the secondary row (12 V out, GND) faces the board. Its 3 mm primary/secondary keep-out (datasheet p. 7, 10.87 mm
 # past both ends of the module) then runs along y, from y ~ 5 to y ~ 58, between J3 and the rest:
-# it walls nothing in. Courtyard top level with J3's, POE_GAP (above the 2 mm barrier) from J3's courtyard.
+# it walls nothing in. POE_GAP (above the 2 mm barrier) from J3's courtyard in x. Its courtyard top stays at
+# POE_TOP, where J3's courtyard top was on the 150 x 100 board: on the 110 mm edge the host connectors spread out
+# and J3 sits 2 mm lower, but the module keeps its place relative to the top edge (its keep-out band ends at
+# y ~ 58, just above the LED row at y 60).
 POE = ("U6", 90)
 POE_GAP = 2.5
+POE_TOP = 15.14
 # Target edge (x = W), from the top: bus termination slide switch (housing front 0.35 mm in, so its front shell
 # tabs keep 0.3 mm to the edge; knob 1.1 mm out through the wall), field bus terminal, then the vertical probe
 # header, centred with TARGET_GAP between courtyards. Its long axis runs along the edge, so the ribbon (it leaves
 # the socket across the long axis) folds outward. Odd row on the outside, pin 1 toward the bottom: STDC14 J7 as
 # CN1 of the STLINK-V3SET (UM2448 fig. 8, rotated 180 degrees: CN1 sits at the left edge of MB1441, odd row
-# outside, pin 1 up), so the STLINK cables lie the same way.
-TARGET = [("SW4", 90, -1.1, "body"), ("J9", 90, 0.0, "body"), ("J7", 90, 0.5, "court")]
+# outside, pin 1 up), so the STLINK cables lie the same way. Pmod B (J14, right-angle socket, rotation 180: its
+# opening faces +x) heads the group, mating face on the edge: the module plugs in flat, outward; at that end it
+# stays clear of the J7 well.
+TARGET = [("J14", 180, 0.0, "body"), ("SW4", 90, -1.1, "body"), ("J9", 90, 0.0, "body"), ("J7", 90, 0.5, "court")]
 TARGET_GAP = 4.0
+# Pmod A (J13) on the top edge, rotation 270 (opening up), between the joint plane and J10, mating face on the edge;
+# the handler terminal (J15, KF2EDGR-3.5-8P, mating face at footprint +y) on the bottom edge between the joint
+# plane and J11. Each centred in its stretch.
+J13 = ("J13", 270, 0.0, "body")
+J15 = ("J15", 0, 0.0, "body")
+# Pads to solder a wire to, on the bottom side (FPGA JTAG and spare IOs): parked flipped.
+BOTTOM = ("TP1", "TP2", "TP3", "TP4", "TP5", "TP6", "TP7")
 # Local bus J12 on the bottom long edge from the host corner keep: it takes a ribbon to the Bornier.
 J12 = ("J12", 90, 1.0, "body")
 # ESP-Prog header J8 on the top long edge, under the host lid against the joint: its plug (about 9 mm) stands
@@ -101,8 +117,8 @@ J12 = ("J12", 90, 1.0, "body")
 J8 = ("J8", 270, 0.5, "court")
 J8_END = 8.0
 # Shield headers on both long edges at the target end, courtyards SHIELD_INSET from the edge and ending at the
-# target corner keep. Same rotation and pin-1 column, rows a whole number of 2.54 mm steps apart: a perfboard
-# shield takes both.
+# target corner keep (J10 2 x 25, J11 2 x 17). Same rotation, every pin of both on one 2.54 mm grid: a perfboard
+# shield takes both. The pins 1 are no longer aligned (decision of 2026-12-10).
 PITCH = 2.54
 # User interface, on top at the host end, outside the shield (it stops beyond x ~ 50): the lid takes a
 # light pipe per LED and an actuator per button. Courtyard centres in the board frame, clear of J1/J2/J5
@@ -336,7 +352,7 @@ def fixed(fps):
     fp = fps[ref]
     fp.SetOrientationDegrees(rot)
     j3, cy = courtyard(fps["J3"]), courtyard(fp)
-    shift(fp, j3[2] + POE_GAP - cy[0], j3[1] - cy[1])
+    shift(fp, j3[2] + POE_GAP - cy[0], POE_TOP - cy[1])
     fp.SetLocked(True)
     for ref, x, y in UI:
         fp = fps[ref]
@@ -355,20 +371,23 @@ def fixed(fps):
     cy = courtyard(fp)
     end = JOINT[0][0] - J8_END
     edge_row(fps, [J8], "top", end - (cy[2] - cy[0]), end)
-    # Shield headers: J10 against the top edge, J11 on the lowest grid row that keeps its courtyard on the board.
+    # Shield headers: both end at the target corner keep, J10 against the top edge, J11 against the bottom edge,
+    # then nudged (toward the host, and up) onto J10's 2.54 mm pin grid.
     top, bot = (fps[r] for r in SHIELD)
-    for fp in (top, bot):
-        fp.SetOrientationDegrees(SHIELD_ROT)
-    cy = courtyard(top)
-    edge_row(fps, [(SHIELD[0], SHIELD_ROT, SHIELD_INSET, "court")], "top", W - CORNER_KEEP - (cy[2] - cy[0]),
-             W - CORNER_KEEP)
-    x1, y1 = pin1(top)
-    bx, by = pin1(bot)
-    shift(bot, x1 - bx, y1 - by)
-    cy = courtyard(bot)
-    steps = int((H - SHIELD_INSET - cy[3]) / PITCH + 1e-6)
-    shift(bot, 0, steps * PITCH)
-    bot.SetLocked(True)
+    for ref, edge in zip(SHIELD, ("top", "bottom")):
+        fps[ref].SetOrientationDegrees(SHIELD_ROT)
+        cy = courtyard(fps[ref])
+        edge_row(fps, [(ref, SHIELD_ROT, SHIELD_INSET, "court")], edge, W - CORNER_KEEP - (cy[2] - cy[0]),
+                 W - CORNER_KEEP)
+    (x1, y1), (bx, by) = pin1(top), pin1(bot)
+    off = lambda d: d - PITCH * round(d / PITCH)         # noqa: E731  distance to the nearest grid line
+    dx, dy = off(bx - x1), off(by - y1)
+    shift(bot, -dx if dx > 0 else -(PITCH + dx) if dx < -1e-6 else 0.0,
+          -dy if dy > 0 else -(PITCH + dy) if dy < -1e-6 else 0.0)
+    # Pmod A and the handler terminal, each centred between the joint plane and a shield header.
+    for (ref, rot, inset, box), edge, hdr in ((J13, "top", top), (J15, "bottom", bot)):
+        fps[ref].SetOrientationDegrees(rot)
+        edge_row(fps, [(ref, rot, inset, box)], edge, JOINT_X, courtyard(hdr)[0])
 
 
 def park(board, fps):
@@ -390,6 +409,8 @@ def park(board, fps):
         refs.sort(key=lambda r: -(lambda b: (b[2] - b[0]) * (b[3] - b[1]))(courtyard(fps[r])))
         for ref in refs:
             fp = fps[ref]
+            if ref in BOTTOM:
+                fp.Flip(fp.GetPosition(), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
             b = courtyard(fp)
             w, h = b[2] - b[0], b[3] - b[1]
             if x > 0 and x + w > W:
@@ -495,6 +516,44 @@ def prove_barrier():
     return len(with_rule), len(without)
 
 
+def prove_handler():
+    """The HANDLER class holds 0.6 mm against every other net: two tracks 0.4 mm apart, a handler net beside GND,
+    must raise a clearance error; the same pair of Default nets (control) must not."""
+    with tempfile.TemporaryDirectory() as tmp:
+        for f in (PCB, PRO, DRU):
+            shutil.copy(f, tmp)
+        pcb = os.path.join(tmp, "archet.kicad_pcb")
+        board = pcbnew.LoadBoard(pcb)
+        names = {str(n): n for n in board.GetNetsByName().keys()}
+
+        def net(base):
+            full = next(n for n in names if n == base or n.endswith("/" + base))
+            return board.FindNet(full), full
+
+        # control: the probe-side handler nets (FPGA inputs), Default class
+        pairs = (("HANDLER_IN_COM", "GND", 30.0), ("HANDLER_IN0", "HANDLER_IN1", 40.0))
+        width, gap = 0.25, 0.4
+        used = []
+        for a, b, y in pairs:
+            for k, base in enumerate((a, b)):
+                n, full = net(base)
+                used.append(full)
+                t = pcbnew.PCB_TRACK(board)
+                t.SetStart(pt(W / 2 - 5, y + k * (width + gap)))
+                t.SetEnd(pt(W / 2 + 5, y + k * (width + gap)))
+                t.SetWidth(mm(width))
+                t.SetLayer(pcbnew.F_Cu)
+                t.SetNet(n)
+                board.Add(t)
+        pcbnew.SaveBoard(pcb, board)
+        rep = drc(pcb, parity=False)
+
+    def hits(base):
+        return sum(1 for v in rep["violations"] if v["type"] == "clearance"
+                   and any(f"[{base}]" in i["description"] or f"/{base}]" in i["description"] for i in v["items"]))
+    return hits("HANDLER_IN_COM"), hits("HANDLER_IN0")
+
+
 def main():
     if os.path.exists(PCB) and "--force" not in sys.argv:
         sys.exit(f"{PCB} exists: it holds placement and routing. Run with --force to overwrite it.")
@@ -523,7 +582,7 @@ def main():
     print(f"{len(fps)} footprints, {sum(1 for f in fps.values() if f.IsLocked())} locked; "
           f"{unrouted} unrouted connections (DRC lists at most 499)")
     print("violations:", viol or 0, " parity:", parity or 0)
-    for ref in [p[0] for p in HOST + TARGET] + [POE[0], J12[0], J8[0], *SHIELD] + [u[0] for u in UI]:
+    for ref in [p[0] for p in HOST + TARGET] + [POE[0], J12[0], J8[0], *SHIELD, J13[0], J15[0]] + [u[0] for u in UI]:
         b, cy = body(fps[ref]), courtyard(fps[ref])
         x1, y1 = pin1(fps[ref])
         print(f"  {ref:4s} body x {b[0]:6.2f}..{b[2]:6.2f}  y {b[1]:6.2f}..{b[3]:6.2f}   "
@@ -532,6 +591,11 @@ def main():
     print(f"barrier rule: {w} clearance errors on J3/U6 own pads with it, {wo} without it")
     if wo == 0:
         sys.exit("rule 'Barrier parts, own pads' not proven: no error without it")
+    h, ctl = prove_handler()
+    print(f"HANDLER class: {h} clearance errors on a handler net 0.4 mm from GND, {ctl} on two Default nets "
+          "(control) at the same gap")
+    if h == 0 or ctl:
+        sys.exit("HANDLER class isolation not proven")
     if parity or w:
         sys.exit(1)
 

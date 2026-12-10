@@ -89,6 +89,9 @@ CLASSES = {
                "<= 24 V continuous (B2 0.1 mm), 0.2 mm for the 38.9 V clamp under mask"),
     "FIELD": (0.6, 0.25, 0.6, 0.3, None, None,
               "RS-485 / CAN field lines, ±70 V fault on the THVD2450 side: B2 0.6 mm"),
+    "HANDLER": (0.6, 0.25, 0.6, 0.3, None, None,
+                "Isolated handler port, machine side: 5-24 V (28.8 V at +20 %) at an unknown potential to the "
+                "probe ground; B2 0.6 mm (31-100 V), as FIELD, against every other net"),
     "POE": (0.6, 0.5, 0.8, 0.4, None, None,
             "PoE primary 57 V (93.6 V clamp): B2 0.6 mm; class 4, 0.6 A per pair: 0.5 mm. Barrier in the .kicad_dru"),
     "USB_90R": (0.15, 0.155, 0.5, 0.3, 0.155, 0.15, "USB 2.0 HS/FS 90 Ω differential"),
@@ -97,11 +100,15 @@ CLASSES = {
                "50 Ω single-ended: ULPI 60 MHz, QSPI to the FPGA and the NAND, RMII and PHY clocks"),
 }
 
-PWR_1A = ["+1V2", "+1V8", "+3V3", "+3V3_AUX", "+3V3_BUS", "+3V3_OUT", "SH3V3_RAW", "+VIN_BUS1", "+VIN_BUS2",
-          "TGT_VCC", "TGT_VSUP", "TGT_VSUP_REG", "TGSUP_L1", "TGSUP_L2", "VDDA", "VCCPLL", "J6_VCC", "B3V3A_SW"]
+PWR_1A = ["+1V2", "+1V8", "+3V3", "+3V3_AUX", "+3V3_BUS", "+3V3_OUT", "+3V3_PMOD", "SH3V3_RAW", "+VIN_BUS1",
+          "+VIN_BUS2", "TGT_VCC", "TGT_VSUP", "TGT_VSUP_REG", "TGSUP_L1", "TGSUP_L2", "VDDA", "J6_VCC", "B3V3A_SW"]
 PWR_3A = ["VIN_EXT", "VIN_EXT_P", "VSYS_OR", "VSYS", "VBUS_CONN", "VBUS_USB", "VBUS_HS_CONN", "VBUS_HS",
           "POE_12V", "VIN_BUS", "+5V", "+5V_OUT", "SH5V_RAW", "BUCK5_SW", "B3V3_SW", "BOOST_SW", "BOOST_ISNS"]
 FIELD = ["FIELD_H", "FIELD_L", "FIELD_TERM"]
+# Machine side of the handler optocouplers: connector lines, commons, and the input LED anodes (between the 4.7 kΩ
+# and the LED), which sit on the machine side too. The output LED anodes are on the probe side.
+HANDLER = ([f"HANDLER_IN{i}_EXT" for i in range(2)] + [f"HANDLER_IN{i}_LED" for i in range(2)]
+           + [f"HANDLER_OUT{i}_EXT" for i in range(4)] + ["HANDLER_IN_COM", "HANDLER_OUT_COM"])
 # Primary side of the DP5700: everything ahead of its isolation (bridges, TVS, TYP2-DET opto LED)
 POE = ["POE_DA", "POE_DB", "POE_SA", "POE_SB", "POE_VP", "POE_VN", "POE_TYP2", "POE_OPTO_A"]
 USB_90R = ["USB_C_DP", "USB_C_DM", "USB_FS_DP", "USB_FS_DM", "HS_C_DP", "HS_C_DM", "USB_DP", "USB_DM"]
@@ -111,7 +118,7 @@ SE_50R = (["ULPI_CK", "ULPI_DIR", "ULPI_NXT", "ULPI_STP"] + [f"ULPI_D{i}" for i 
           + ["FLASH_CLK", "FLASH_NCS"] + [f"FLASH_IO{i}" for i in range(4)]
           + ["RMII_REF_CLK", "RMII_CRS_DV", "RMII_TX_EN", "RMII_TXD0", "RMII_TXD1", "RMII_RXD0", "RMII_RXD1",
              "PHY_REFCLK", "FPGA_REFCLK"])
-ASSIGN = {"PWR_1A": PWR_1A, "PWR_3A": PWR_3A, "FIELD": FIELD, "POE": POE, "USB_90R": USB_90R,
+ASSIGN = {"PWR_1A": PWR_1A, "PWR_3A": PWR_3A, "FIELD": FIELD, "HANDLER": HANDLER, "POE": POE, "USB_90R": USB_90R,
           "ETH_100R": ETH_100R, "SE_50R": SE_50R}
 
 # Footprints whose own pads sit closer than the PoE barrier: the manufacturer's geometry (magjack, PD module)

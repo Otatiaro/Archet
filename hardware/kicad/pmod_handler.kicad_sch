@@ -25525,7 +25525,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "Connector_Generic:Conn_02x05_Odd_Even"
+		(symbol "Connector:Screw_Terminal_01x08"
 			(pin_names
 				(offset 1.016)
 				(hide yes)
@@ -25536,7 +25536,7 @@
 			(in_pos_files yes)
 			(duplicate_pin_numbers_are_jumpers no)
 			(property "Reference" "J"
-				(at 1.27 7.62 0)
+				(at 0 10.16 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(effects
@@ -25545,8 +25545,8 @@
 					)
 				)
 			)
-			(property "Value" "Conn_02x05_Odd_Even"
-				(at 1.27 -7.62 0)
+			(property "Value" "Screw_Terminal_01x08"
+				(at 0 -12.7 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(effects
@@ -25577,7 +25577,7 @@
 					)
 				)
 			)
-			(property "Description" "Generic connector, double row, 02x05, odd/even pin numbering scheme (row 1 odd numbers, row 2 even numbers), script generated (kicad-library-utils/schlib/autogen/connector/)"
+			(property "Description" "Generic screw terminal, single row, 01x08, script generated (kicad-library-utils/schlib/autogen/connector/)"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -25588,7 +25588,7 @@
 					)
 				)
 			)
-			(property "ki_keywords" "connector"
+			(property "ki_keywords" "screw terminal"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -25599,7 +25599,7 @@
 					)
 				)
 			)
-			(property "ki_fp_filters" "Connector*:*_2x??_*"
+			(property "ki_fp_filters" "TerminalBlock*:*"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -25610,10 +25610,10 @@
 					)
 				)
 			)
-			(symbol "Conn_02x05_Odd_Even_1_1"
+			(symbol "Screw_Terminal_01x08_1_1"
 				(rectangle
-					(start -1.27 6.35)
-					(end 3.81 -6.35)
+					(start -1.27 8.89)
+					(end 1.27 -11.43)
 					(stroke
 						(width 0.254)
 						(type default)
@@ -25622,9 +25622,11 @@
 						(type background)
 					)
 				)
-				(rectangle
-					(start -1.27 5.207)
-					(end 0 4.953)
+				(polyline
+					(pts
+						(xy -0.5334 7.9502)
+						(xy 0.3302 7.112)
+					)
 					(stroke
 						(width 0.1524)
 						(type default)
@@ -25633,9 +25635,11 @@
 						(type none)
 					)
 				)
-				(rectangle
-					(start -1.27 2.667)
-					(end 0 2.413)
+				(polyline
+					(pts
+						(xy -0.5334 5.4102)
+						(xy 0.3302 4.572)
+					)
 					(stroke
 						(width 0.1524)
 						(type default)
@@ -25644,9 +25648,11 @@
 						(type none)
 					)
 				)
-				(rectangle
-					(start -1.27 0.127)
-					(end 0 -0.127)
+				(polyline
+					(pts
+						(xy -0.5334 2.8702)
+						(xy 0.3302 2.032)
+					)
 					(stroke
 						(width 0.1524)
 						(type default)
@@ -25655,9 +25661,11 @@
 						(type none)
 					)
 				)
-				(rectangle
-					(start -1.27 -2.413)
-					(end 0 -2.667)
+				(polyline
+					(pts
+						(xy -0.5334 0.3302)
+						(xy 0.3302 -0.508)
+					)
 					(stroke
 						(width 0.1524)
 						(type default)
@@ -25666,9 +25674,11 @@
 						(type none)
 					)
 				)
-				(rectangle
-					(start -1.27 -4.953)
-					(end 0 -5.207)
+				(polyline
+					(pts
+						(xy -0.5334 -2.2098)
+						(xy 0.3302 -3.048)
+					)
 					(stroke
 						(width 0.1524)
 						(type default)
@@ -25677,9 +25687,11 @@
 						(type none)
 					)
 				)
-				(rectangle
-					(start 3.81 5.207)
-					(end 2.54 4.953)
+				(polyline
+					(pts
+						(xy -0.5334 -4.7498)
+						(xy 0.3302 -5.588)
+					)
 					(stroke
 						(width 0.1524)
 						(type default)
@@ -25688,9 +25700,11 @@
 						(type none)
 					)
 				)
-				(rectangle
-					(start 3.81 2.667)
-					(end 2.54 2.413)
+				(polyline
+					(pts
+						(xy -0.5334 -7.2898)
+						(xy 0.3302 -8.128)
+					)
 					(stroke
 						(width 0.1524)
 						(type default)
@@ -25699,9 +25713,11 @@
 						(type none)
 					)
 				)
-				(rectangle
-					(start 3.81 0.127)
-					(end 2.54 -0.127)
+				(polyline
+					(pts
+						(xy -0.5334 -9.8298)
+						(xy 0.3302 -10.668)
+					)
 					(stroke
 						(width 0.1524)
 						(type default)
@@ -25710,9 +25726,11 @@
 						(type none)
 					)
 				)
-				(rectangle
-					(start 3.81 -2.413)
-					(end 2.54 -2.667)
+				(polyline
+					(pts
+						(xy -0.3556 8.128)
+						(xy 0.508 7.2898)
+					)
 					(stroke
 						(width 0.1524)
 						(type default)
@@ -25721,9 +25739,177 @@
 						(type none)
 					)
 				)
-				(rectangle
-					(start 3.81 -4.953)
-					(end 2.54 -5.207)
+				(polyline
+					(pts
+						(xy -0.3556 5.588)
+						(xy 0.508 4.7498)
+					)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -0.3556 3.048)
+						(xy 0.508 2.2098)
+					)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -0.3556 0.508)
+						(xy 0.508 -0.3302)
+					)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -0.3556 -2.032)
+						(xy 0.508 -2.8702)
+					)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -0.3556 -4.572)
+						(xy 0.508 -5.4102)
+					)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -0.3556 -7.112)
+						(xy 0.508 -7.9502)
+					)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -0.3556 -9.652)
+						(xy 0.508 -10.4902)
+					)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(circle
+					(center 0 7.62)
+					(radius 0.635)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(circle
+					(center 0 5.08)
+					(radius 0.635)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(circle
+					(center 0 2.54)
+					(radius 0.635)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(circle
+					(center 0 0)
+					(radius 0.635)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(circle
+					(center 0 -2.54)
+					(radius 0.635)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(circle
+					(center 0 -5.08)
+					(radius 0.635)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(circle
+					(center 0 -7.62)
+					(radius 0.635)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(circle
+					(center 0 -10.16)
+					(radius 0.635)
 					(stroke
 						(width 0.1524)
 						(type default)
@@ -25733,7 +25919,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 5.08 0)
+					(at -5.08 7.62 0)
 					(length 3.81)
 					(name "Pin_1"
 						(effects
@@ -25751,7 +25937,7 @@
 					)
 				)
 				(pin passive line
-					(at 7.62 5.08 180)
+					(at -5.08 5.08 0)
 					(length 3.81)
 					(name "Pin_2"
 						(effects
@@ -25787,7 +25973,7 @@
 					)
 				)
 				(pin passive line
-					(at 7.62 2.54 180)
+					(at -5.08 0 0)
 					(length 3.81)
 					(name "Pin_4"
 						(effects
@@ -25805,7 +25991,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 0 0)
+					(at -5.08 -2.54 0)
 					(length 3.81)
 					(name "Pin_5"
 						(effects
@@ -25823,7 +26009,7 @@
 					)
 				)
 				(pin passive line
-					(at 7.62 0 180)
+					(at -5.08 -5.08 0)
 					(length 3.81)
 					(name "Pin_6"
 						(effects
@@ -25841,7 +26027,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 -2.54 0)
+					(at -5.08 -7.62 0)
 					(length 3.81)
 					(name "Pin_7"
 						(effects
@@ -25859,7 +26045,7 @@
 					)
 				)
 				(pin passive line
-					(at 7.62 -2.54 180)
+					(at -5.08 -10.16 0)
 					(length 3.81)
 					(name "Pin_8"
 						(effects
@@ -25869,42 +26055,6 @@
 						)
 					)
 					(number "8"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at -5.08 -5.08 0)
-					(length 3.81)
-					(name "Pin_9"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "9"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at 7.62 -5.08 180)
-					(length 3.81)
-					(name "Pin_10"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "10"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -32674,8 +32824,9 @@
 		(uuid "75b8723e-3636-553c-aa31-cca32a9e7e94")
 	)
 	(symbol
-		(lib_id "Connector_Generic:Conn_02x05_Odd_Even")
-		(at 375.92 109.22 0)
+		(lib_id "Connector:Screw_Terminal_01x08")
+		(at 381 109.22 0)
+		(mirror y)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -32683,7 +32834,7 @@
 		(dnp no)
 		(uuid "fb48c0b9-1a07-54f6-b15a-a7a6b24f5621")
 		(property "Reference" "J15"
-			(at 375.92 99.06 0)
+			(at 383.54 96.52 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32692,7 +32843,7 @@
 			)
 		)
 		(property "Value" "HANDLER"
-			(at 375.92 101.6 0)
+			(at 383.54 99.06 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32700,8 +32851,8 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Connector_IDC:IDC-Header_2x05_P2.54mm_Vertical"
-			(at 375.92 109.22 0)
+		(property "Footprint" "Archet:KF2EDGR-3.5-8P"
+			(at 381 109.22 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32711,7 +32862,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 375.92 109.22 0)
+			(at 381 109.22 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32720,8 +32871,8 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "LAIL-SI-2.54-2X5P-ZC, shrouded 2 x 5 (provisional: a pluggable terminal block if the edge has room). Isolated: no link to the probe ground. Pins 9, 10 not connected"
-			(at 375.92 109.22 0)
+		(property "Description" "KF2EDGR-3.5-8P pluggable header, 3.5 mm, right angle (plug KF2EDGK-3.5-8P, C440853): inputs on pins 1-3, outputs on pins 4-8. Isolated: no link to the probe ground (HANDLER net class, 0.6 mm)"
+			(at 381 109.22 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32730,8 +32881,8 @@
 				(hide yes)
 			)
 		)
-		(property "LCSC" "C55118372"
-			(at 375.92 109.22 0)
+		(property "LCSC" "C441177"
+			(at 381 109.22 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32764,12 +32915,6 @@
 		(pin "8"
 			(uuid "21c73af9-bf6a-596c-8c45-f404a63dd0a4")
 		)
-		(pin "9"
-			(uuid "069d1072-c69c-5a1e-b8b1-c00df5baf9e7")
-		)
-		(pin "10"
-			(uuid "bff0c6ef-8a2e-5d49-a229-f184265438d4")
-		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/4840e7f4-e728-5bdf-9e7d-cbdeaa2b81ad"
@@ -32780,17 +32925,17 @@
 		)
 	)
 	(label "HANDLER_IN0_EXT"
-		(at 365.76 104.14 180)
+		(at 391.16 101.6 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify right bottom)
+			(justify left bottom)
 		)
 		(uuid "28ebc1b5-439c-5539-815d-a3f9093e221d")
 	)
 	(label "HANDLER_IN1_EXT"
-		(at 388.62 104.14 0)
+		(at 391.16 104.14 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -32800,17 +32945,17 @@
 		(uuid "4388e7f4-5397-5540-adf7-b26db240c96c")
 	)
 	(label "HANDLER_IN_COM"
-		(at 365.76 106.68 180)
+		(at 391.16 106.68 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify right bottom)
+			(justify left bottom)
 		)
 		(uuid "cfba03ef-d847-5942-b7ff-8af511082772")
 	)
 	(label "HANDLER_OUT0_EXT"
-		(at 388.62 106.68 0)
+		(at 391.16 109.22 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -32820,17 +32965,17 @@
 		(uuid "0db0d3e9-21c4-5f22-b045-16fe56c16934")
 	)
 	(label "HANDLER_OUT1_EXT"
-		(at 365.76 109.22 180)
+		(at 391.16 111.76 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify right bottom)
+			(justify left bottom)
 		)
 		(uuid "13371abd-0745-5ee6-8e24-b2e092806578")
 	)
 	(label "HANDLER_OUT2_EXT"
-		(at 388.62 109.22 0)
+		(at 391.16 114.3 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -32840,17 +32985,17 @@
 		(uuid "79808939-122d-5133-9ab9-3ace0e116fd4")
 	)
 	(label "HANDLER_OUT3_EXT"
-		(at 365.76 111.76 180)
+		(at 391.16 116.84 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify right bottom)
+			(justify left bottom)
 		)
 		(uuid "08173f5e-cd38-529e-b03b-078ca4da0c88")
 	)
 	(label "HANDLER_OUT_COM"
-		(at 388.62 111.76 0)
+		(at 391.16 119.38 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -32859,9 +33004,9 @@
 		)
 		(uuid "31f33264-4f30-5dd4-8555-7b0df549e480")
 	)
-	(text "J15: provisional shrouded 2 x 5\n(LAIL-SI-2.54-2X5P-ZC); pins 9, 10\nunused. No link between the\ncommons and the probe ground:\nisolation gap at layout."
+	(text "J15: KF2EDGR-3.5-8P pluggable header\n(plug KF2EDGK-3.5-8P). Inputs 1-3,\noutputs 4-8. No link between the\ncommons and the probe ground:\nHANDLER net class, 0.6 mm."
 		(exclude_from_sim no)
-		(at 368.3 119.38 0)
+		(at 368.3 124.46 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -32869,7 +33014,7 @@
 			)
 			(justify left top)
 		)
-		(uuid "c5207068-2ea4-5fef-92d5-a22037b2a969")
+		(uuid "dd236d62-8e2d-527a-ab1b-8afc5178109e")
 	)
 	(no_connect
 		(at 165.1 63.5)
@@ -32934,14 +33079,6 @@
 	(no_connect
 		(at 139.7 147.32)
 		(uuid "08fdd6ba-5926-567e-895b-a8b1d5bb918a")
-	)
-	(no_connect
-		(at 370.84 114.3)
-		(uuid "f66acc35-10d1-5493-821c-2ac98b4f751d")
-	)
-	(no_connect
-		(at 383.54 114.3)
-		(uuid "411981c2-7ca6-58c0-9af4-d23f9e410f65")
 	)
 	(wire
 		(pts
@@ -34562,91 +34699,91 @@
 	)
 	(wire
 		(pts
-			(xy 370.84 104.14)
-			(xy 365.76 104.14)
+			(xy 386.08 101.6)
+			(xy 391.16 101.6)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "c9c41be6-3780-5b19-8841-49ef8baaca70")
+		(uuid "dec7abfb-cdb5-558b-84d6-383a7063cad2")
 	)
 	(wire
 		(pts
-			(xy 383.54 104.14)
-			(xy 388.62 104.14)
+			(xy 386.08 104.14)
+			(xy 391.16 104.14)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "c324eeda-2d00-5713-ac49-4c6056e40be0")
+		(uuid "c2b58ef8-3937-5a4a-a0e7-58aba50125fa")
 	)
 	(wire
 		(pts
-			(xy 370.84 106.68)
-			(xy 365.76 106.68)
+			(xy 386.08 106.68)
+			(xy 391.16 106.68)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "ac1b23e5-9609-5d28-9d22-d1db3b42dce1")
+		(uuid "8e0157a5-ca9e-5a44-b0df-6a166d0d67f1")
 	)
 	(wire
 		(pts
-			(xy 383.54 106.68)
-			(xy 388.62 106.68)
+			(xy 386.08 109.22)
+			(xy 391.16 109.22)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "9e194c02-8661-5684-913f-c6fed40cbddf")
+		(uuid "05ede511-f731-55ea-97f9-3f4296462ac4")
 	)
 	(wire
 		(pts
-			(xy 370.84 109.22)
-			(xy 365.76 109.22)
+			(xy 386.08 111.76)
+			(xy 391.16 111.76)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "4b80b8f5-9806-5d9b-a906-8b87c1fcbc20")
+		(uuid "76c4f05e-cc14-5732-bb0c-95816cc42564")
 	)
 	(wire
 		(pts
-			(xy 383.54 109.22)
-			(xy 388.62 109.22)
+			(xy 386.08 114.3)
+			(xy 391.16 114.3)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "5c7a60df-729f-5a6a-800a-5a273d10347c")
+		(uuid "5195b616-ef3c-545e-940b-af6b1a81c954")
 	)
 	(wire
 		(pts
-			(xy 370.84 111.76)
-			(xy 365.76 111.76)
+			(xy 386.08 116.84)
+			(xy 391.16 116.84)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "45d062b2-4d9f-577c-b8c1-5c63584e5ad1")
+		(uuid "44e95086-89d7-5d16-b933-0ec947db3a0e")
 	)
 	(wire
 		(pts
-			(xy 383.54 111.76)
-			(xy 388.62 111.76)
+			(xy 386.08 119.38)
+			(xy 391.16 119.38)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "8414b177-6afe-52a9-b312-4428b7607b49")
+		(uuid "28197577-f40e-5103-b363-06f424c69f33")
 	)
 	(junction
 		(at 50.8 214.63)

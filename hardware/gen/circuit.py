@@ -891,12 +891,11 @@ for i, (u, r) in enumerate(zip(("U66", "U67", "U68", "U69"), ("R233", "R234", "R
     c.part(u, *OPTO, {1: n + "_LED", 2: "GND", 4: n + "_EXT", 3: "HANDLER_OUT_COM"},
            f"Output {i}: open collector to OUT_COM, open while the FPGA is unconfigured (pin high-Z)")
     c.R(r, "220", n, n + "_LED", note="IF ~9.5 mA from a 3.3 V FPGA output (VF 1.2 V)" if i == 0 else "")
-c.part("J15", "Connector_Generic:Conn_02x05_Odd_Even", "HANDLER", "Connector_IDC:IDC-Header_2x05_P2.54mm_Vertical",
-       "C55118372",
+c.part("J15", "Connector:Screw_Terminal_01x08", "HANDLER", "Archet:KF2EDGR-3.5-8P", "C441177",
        {1: "HANDLER_IN0_EXT", 2: "HANDLER_IN1_EXT", 3: "HANDLER_IN_COM", 4: "HANDLER_OUT0_EXT",
         5: "HANDLER_OUT1_EXT", 6: "HANDLER_OUT2_EXT", 7: "HANDLER_OUT3_EXT", 8: "HANDLER_OUT_COM"},
-       "LAIL-SI-2.54-2X5P-ZC, shrouded 2 x 5 (provisional: a pluggable terminal block if the edge has room). "
-       "Isolated: no link to the probe ground. Pins 9, 10 not connected")
+       "KF2EDGR-3.5-8P pluggable header, 3.5 mm, right angle (plug KF2EDGK-3.5-8P, C440853): inputs on pins 1-3, "
+       "outputs on pins 4-8. Isolated: no link to the probe ground (HANDLER net class, 0.6 mm)")
 
 # --------------------------------------------------------------------------------------------
 c.block("Shield supply: TPS259531 eFuses (5V_OUT 2 A, 3V3_OUT 1 A), INA226 monitors")

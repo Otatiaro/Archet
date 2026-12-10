@@ -302,7 +302,7 @@
         "microvia_drill": 0.1,
         "name": "ETH_100R",
         "pcb_color": "rgba(0, 0, 0, 0.000)",
-        "priority": 6,
+        "priority": 7,
         "schematic_color": "rgba(0, 0, 0, 0.000)",
         "track_width": 0.125,
         "tuning_profile": "",
@@ -338,9 +338,28 @@
         "line_style": 0,
         "microvia_diameter": 0.3,
         "microvia_drill": 0.1,
-        "name": "POE",
+        "name": "HANDLER",
         "pcb_color": "rgba(0, 0, 0, 0.000)",
         "priority": 4,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.25,
+        "tuning_profile": "",
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 12,
+        "clearance": 0.6,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "POE",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 5,
         "schematic_color": "rgba(0, 0, 0, 0.000)",
         "track_width": 0.5,
         "tuning_profile": "",
@@ -397,7 +416,7 @@
         "microvia_drill": 0.1,
         "name": "SE_50R",
         "pcb_color": "rgba(0, 0, 0, 0.000)",
-        "priority": 7,
+        "priority": 8,
         "schematic_color": "rgba(0, 0, 0, 0.000)",
         "track_width": 0.16,
         "tuning_profile": "",
@@ -416,7 +435,7 @@
         "microvia_drill": 0.1,
         "name": "USB_90R",
         "pcb_color": "rgba(0, 0, 0, 0.000)",
-        "priority": 5,
+        "priority": 6,
         "schematic_color": "rgba(0, 0, 0, 0.000)",
         "track_width": 0.155,
         "tuning_profile": "",
@@ -469,10 +488,6 @@
       },
       {
         "netclass": "PWR_1A",
-        "pattern": "/FPGA/VCCPLL"
-      },
-      {
-        "netclass": "PWR_1A",
         "pattern": "/Local bus/+3V3_BUS"
       },
       {
@@ -490,6 +505,42 @@
       {
         "netclass": "PWR_1A",
         "pattern": "/MCU/VDDA"
+      },
+      {
+        "netclass": "PWR_1A",
+        "pattern": "/Pmod and handler/+3V3_PMOD"
+      },
+      {
+        "netclass": "HANDLER",
+        "pattern": "/Pmod and handler/HANDLER_IN0_EXT"
+      },
+      {
+        "netclass": "HANDLER",
+        "pattern": "/Pmod and handler/HANDLER_IN1_EXT"
+      },
+      {
+        "netclass": "HANDLER",
+        "pattern": "/Pmod and handler/HANDLER_IN_COM"
+      },
+      {
+        "netclass": "HANDLER",
+        "pattern": "/Pmod and handler/HANDLER_OUT0_EXT"
+      },
+      {
+        "netclass": "HANDLER",
+        "pattern": "/Pmod and handler/HANDLER_OUT1_EXT"
+      },
+      {
+        "netclass": "HANDLER",
+        "pattern": "/Pmod and handler/HANDLER_OUT2_EXT"
+      },
+      {
+        "netclass": "HANDLER",
+        "pattern": "/Pmod and handler/HANDLER_OUT3_EXT"
+      },
+      {
+        "netclass": "HANDLER",
+        "pattern": "/Pmod and handler/HANDLER_OUT_COM"
       },
       {
         "netclass": "POE",
@@ -654,6 +705,14 @@
       {
         "netclass": "SE_50R",
         "pattern": "FPGA_REFCLK"
+      },
+      {
+        "netclass": "HANDLER",
+        "pattern": "Net-(D22-K)"
+      },
+      {
+        "netclass": "HANDLER",
+        "pattern": "Net-(D23-K)"
       },
       {
         "netclass": "FIELD",

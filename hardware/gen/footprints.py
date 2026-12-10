@@ -518,7 +518,46 @@ def msk12c02_3d():
     return boxes
 
 
-FOOTPRINTS = [(dsj14, dsj14_3d), (mlt8530, mlt8530_3d), (ts1187a, ts1187a_3d), (msk12c02, msk12c02_3d), (dsg8, None),
+KF35 = dict(n=8, pitch=3.5, rear=1.30, front=7.90, end=2.25, height=7.00, tail=3.7)
+
+
+def kf2edgr35():
+    """Cixi Kefa KF2EDGR-3.5-8P, 3.5 mm pluggable terminal header, right angle (drawing KF2EDGR-3.5 rev. A,
+    2021-03-13): length P x 3.50 + 1.00 (29.0 for 8 poles), depth 9.20, height 7.00, pin row 1.30 from the rear
+    face (so the mating face 7.90 ahead of it), pins 0.80 square, 3.7 below the board, PCB holes 1.40 +0.10/-0.
+    KiCad's Phoenix MC 1,5/8-G-3,5 drills 1.2. Mating face toward +y; pin 1 at the origin."""
+    k = KF35
+    x1 = (k["n"] - 1) * k["pitch"]
+    items = []
+    for i in range(k["n"]):
+        shape = "roundrect" if i == 0 else "oval"
+        rr = " (roundrect_rratio 0.15)" if i == 0 else ""
+        items.append(f'  (pad "{i + 1}" thru_hole {shape} (at {_f(i * k["pitch"])} 0) (size 2.0 3.6) (drill 1.4) '
+                     f'(layers "*.Cu" "*.Mask"){rr})')
+    bx0, bx1, by0, by1 = -k["end"], x1 + k["end"], -k["rear"], k["front"]
+    items.append(rect("F.Fab", bx0, by0, bx1, by1, 0.1))
+    # silk clear of the pads (they reach 1.80 behind the row, past the rear face) and of the board edge (front face)
+    items.append(rect("F.SilkS", bx0 - 0.11, -2.1, bx1 + 0.11, by1 - 0.6, 0.12))
+    items.append(rect("F.CrtYd", bx0 - 0.5, -2.3, bx1 + 0.5, by1 + 0.5, 0.05))
+    name = "KF2EDGR-3.5-8P"
+    return footprint(name, "Kefa KF2EDGR-3.5-8P pluggable terminal header, 8 poles, 3.5 mm, right angle "
+                     "(drawing KF2EDGR-3.5 rev. A)", (bx1 - bx0, by1 - by0), items,
+                     model=f"${{KIPRJMOD}}/archet.3dshapes/{name}.step", attr="through_hole")
+
+
+def kf2edgr35_3d():
+    """Same drawing: housing 29.0 x 9.20 x 7.00, pins 0.80 square 3.7 below the board. 3D Y up."""
+    k = KF35
+    x1 = (k["n"] - 1) * k["pitch"]
+    body, metal = (0.10, 0.45, 0.20), (0.85, 0.85, 0.85)
+    boxes = [((-k["end"], -k["front"], 0.0, x1 + k["end"], k["rear"], k["height"]), body)]
+    for i in range(k["n"]):
+        x = i * k["pitch"]
+        boxes.append(((x - 0.4, -0.4, -k["tail"], x + 0.4, 0.4, 0.0), metal))
+    return boxes
+
+
+FOOTPRINTS = [(kf2edgr35, kf2edgr35_3d), (dsj14, dsj14_3d), (mlt8530, mlt8530_3d), (ts1187a, ts1187a_3d), (msk12c02, msk12c02_3d), (dsg8, None),
               (rrk16, rrk16_3d), (hsop8, None), (sg48, None), (vqfn24, None), (usbc, usbc_3d), (microb, microb_3d),
               (wson12, wson12_3d), (wson8x6, wson8x6_3d), (arjm11, arjm11_3d), (dp5700, dp5700_3d), (ftsh107, ftsh107_3d)]
 

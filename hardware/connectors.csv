@@ -148,9 +148,7 @@ J_HANDLER,4,HANDLER_OUT0_EXT,"open collector to OUT_COM, 35 V max, >= 10 mA, iso
 J_HANDLER,5,HANDLER_OUT1_EXT,"open collector to OUT_COM, 35 V max, >= 10 mA, isolated"
 J_HANDLER,6,HANDLER_OUT2_EXT,"open collector to OUT_COM, 35 V max, >= 10 mA, isolated"
 J_HANDLER,7,HANDLER_OUT3_EXT,"open collector to OUT_COM, 35 V max, >= 10 mA, isolated"
-J_HANDLER,8,HANDLER_OUT_COM,"output common (emitters), isolated"
-J_HANDLER,9,NC,not connected
-J_HANDLER,10,NC,not connected
+J_HANDLER,8,HANDLER_OUT_COM,"output common (emitters), isolated; KF2EDGR-3.5-8P, plug KF2EDGK-3.5-8P"
 J_TARGET,1,TGT_VSUP,"target supply 1.65-5.04 V (5 V on a STLINK-V3SET with JP2), set by DAC, switched and monitored (INA226)"
 J_TARGET,2,TGT_SWDIO_DIR,"SWDIO direction, 3.3 V, high when the probe drives (as STLINK-V3SET); FPGA signal through 74LVC1G125, driven even with the port released"
 J_TARGET,3,TGT_VCC,"T_VCC: target logic voltage, sense input, translator reference"

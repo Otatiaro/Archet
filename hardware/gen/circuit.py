@@ -40,7 +40,7 @@ PALETTE = {
     ("R", "5.1k", R0402): "C25905",        # 1 %: USB-C Rd (J5)
     ("C", "2.2µF", C0402): "C12530",       # 6.3 V X5R: VCAP (1.2 V)
     ("C", "15pF", C0402): "C1548",         # 50 V C0G
-    ("R", "100", R0402): "C25076",         # VCCPLL filter
+    ("R", "100", R0402): "C25076",         # LM5155 CS filter
     ("R", "8.06k", R0402): "C25923",       # ext, 1 %: USB3320 RBIAS (value imposed by the datasheet), LMR33630 FB top
     ("R", "1M", R0402): "C26083",          # USB3320 crystal bias
     ("R", "12.1k", R0402): "C25852",       # ext, 1 %: LAN8742A RBIAS (value imposed by the datasheet)
@@ -62,7 +62,9 @@ PALETTE = {
     ("R", "3.3k", R0402): "C25890",        # LM5155 compensation
     ("C", "22nF", C0402): "C1532",         # 50 V X7R: LM5155 soft start
     ("C", "100pF", C0402): "C1546",        # 50 V C0G: LM5155 CS filter
-    ("R", "4.7k", R0402): "C25900",        # TPS27S100 ILIM: 525 mA
+    ("R", "4.7k", R0402): "C25900",        # TPS27S100 ILIM: 525 mA; Spartan-6 INIT_B pull-up
+    ("R", "330", R0402): "C25104",         # Spartan-6 DONE pull-up (UG380 figure 2-3)
+    ("C", "470nF", C0402): "C47339",       # preferred, 10 V X5R: Spartan-6 decoupling (UG393 table 2-1)
 }
 
 c = Circuit(PALETTE, r_fp=R0402, c_fp=C0402)
@@ -403,46 +405,95 @@ c.part("J4", "Connector:Conn_ARM_SWD_TagConnect_TC2030", "MCU debug (TC2030)",
        "the Tag-Connect TC2030-CTX cable. SWD, SWO and reset; the console goes over SWO or USB")
 
 # --------------------------------------------------------------------------------------------
-c.block("FPGA: iCE40UP5K-SG48, 1.2 V core LDO, PLL filter, configuration pulls")
-FPGA_SYM = "FPGA_Lattice:ICE40UP5K-SG48ITR"
+c.block("FPGA: Spartan-6 XC6SLX9-2TQG144C, 1.2 V core LDO, decoupling, slave serial configuration, JTAG pads")
+# Sources: UG380 v2.10 (configuration: figure 2-3, table 5-2), UG393 v1.3 (PCB design: decoupling table 2-1),
+# DS162 v3.1 (supplies, IRPU), ISE XPower estimate of the placed and routed gateware (VCCINT 30 mA, VCCAUX 35 mA,
+# VCCO 4 mA, 139 mW). All banks and VCCAUX at 3.3 V: allowed with VCCO_2 at 3.3 V (UG380 figure 2-3 note 9); the
+# UCF declares CONFIG VCCAUX = 3.3. No power-up sequence required (DS162 table 6 note 2).
+FPGA_SYM = "FPGA_Xilinx_Spartan6:XC6SLX9-TQG144"
+VCCINT_PINS = (19, 28, 52, 89, 128)
+VCCAUX_PINS = (20, 36, 53, 90, 129)
+VCCO_PINS = {0: (122, 125, 135), 1: (76, 86, 103), 2: (42, 63), 3: (4, 18, 31)}
+FPGA_GND_PINS = (3, 13, 25, 49, 54, 68, 77, 91, 96, 108, 113, 130, 136)
+# Configuration and JTAG pins (xc6slx9tqg144.pkg). Slave serial, M[1:0] = 11. Left unconnected: CMPCS_B (P72,
+# floating allowed), DOUT (P74), CSO_B (P38) and MOSI (P64), which toggle during serial configuration (UG380
+# figure 2-3 note 6) and are never reused as IOs.
+FPGA_CONFIG = {70: "FPGA_CCLK_IN", 65: "FPGA_DIN", 39: "FPGA_INIT_B", 71: "FPGA_DONE", 37: "FPGA_PROGRAM_B",
+               69: "FPGA_M0", 60: "FPGA_M1", 144: "FPGA_HSWAPEN", 73: "GND",
+               109: "FPGA_TCK", 110: "FPGA_TDI", 107: "FPGA_TMS", 106: "FPGA_TDO"}
+FPGA_RESERVED = {70, 69, 65, 64, 60, 39, 38, 74, 144}        # the CSV "config" rows: never reused
+
+
+def fpga_io():
+    """{pin: (net, dir)} of the user IOs, from hardware/fpga-io-xc6s.csv (written by scripts/xc6s_io.py)."""
+    with open(os.path.join(HW, "fpga-io-xc6s.csv"), encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    io = {row["pin"]: (row["signal"], row["dir"]) for row in rows if row["dir"]}
+    config = {int(row["pin"]) for row in rows if row["group"] == "config"}
+    assert config == FPGA_RESERVED, sorted(config ^ FPGA_RESERVED)
+    assert not {int(p) for p in io} & (set(FPGA_CONFIG) | FPGA_RESERVED)
+    return io
 
 
 def fpga_pins():
-    """{pin number: net} for the iCE40: signals from hardware/fpga-pins.csv, supplies and configuration here."""
-    with open(os.path.join(HW, "fpga-pins.csv"), encoding="utf-8") as f:
-        pins = {row["pin"]: row["net"] for row in csv.DictReader(f)}
-    pins.update({"1": "+3V3", "33": "+3V3",          # VCCIO_2, VCCIO_0: 3.3 V banks
-                 "22": "+3V3",                       # SPI_VCCIO1 (bank 1)
-                 "24": "+3V3",                       # VPP_2V5: NVCM unused, SPI slave configuration
-                 "5": "+1V2", "30": "+1V2", "29": "VCCPLL",
-                 "7": "FPGA_CDONE", "8": "FPGA_CRESET_B", "49": "GND"})
-    return pins                                      # 40, 41 (RGB1, RGB2): LED_LINK, LED_SPARE (current sinks)
+    """{pin number: net} for the Spartan-6: IOs from the CSV, supplies and configuration here."""
+    pins = {p: net for p, (net, _) in fpga_io().items()}
+    pins.update({p: "+1V2" for p in VCCINT_PINS} | {p: "+3V3" for p in VCCAUX_PINS}
+                | {p: "+3V3" for bank in VCCO_PINS.values() for p in bank} | {p: "GND" for p in FPGA_GND_PINS})
+    pins.update(FPGA_CONFIG)
+    return pins
 
 
-c.part("U13", FPGA_SYM, "iCE40UP5K-SG48I", "Archet:QFN-48-1EP_7x7mm_P0.5mm_EP5.3x5.3mm", "C2678152",
-       fpga_pins(), "SWD/JTAG/SWO engine, configured by the MCU as SPI slave (SPI_SS low at CRESET_B release). "
-       "Signal pins: hardware/fpga-pins.csv. RGB1/RGB2 drive LEDs (current sinks). Exposed pad = only GND")
+c.part("U13", FPGA_SYM, "XC6SLX9-2TQG144C", "Package_QFP:TQFP-144_20x20mm_P0.5mm", "C27408", fpga_pins(),
+       "SWD/JTAG/SWO engine, configured by the MCU in slave serial mode (SPI4: CCLK, DIN). IO pins: "
+       "hardware/fpga-io-xc6s.csv. HSWAPEN high: every IO high-Z, no pull-up, until DONE")
 c.part("U14", "Regulator_Linear:ME6211C12M5", "ME6211C12M5G-N", "Package_TO_SOT_SMD:SOT-23-5", "C236672",
-       {1: "+5V", 2: "GND", 3: "+5V", 5: "+1V2"},
-       "1.2 V core, 500 mA (UP5K core: a few mA to tens of mA). No basic 1.2 V LDO at JLCPCB. Fed from +5V "
-       "(6 V max): VCC and VCCPLL are up before SPI_VCCIO1 and VPP_2V5 (+3V3, buck from +5V), the order the "
-       "UltraPlus datasheet requires (§4.5, 0.5 V before the next supply). 0.1 W at 30 mA")
-c.C("C51", "1µF 50V", "+5V", "GND", note="LDO input, datasheet 1 µF")
+       {1: "+3V3", 2: "GND", 3: "+3V3", 5: "+1V2"},
+       "VCCINT 1.2 V, 500 mA: XPower 30 mA, DS162 quiescent 4 mA. No basic 1.2 V LDO at JLCPCB. Fed from +3V3, "
+       "no supply order needed: 0.06 W at 30 mA, 0.21 W at 100 mA")
+c.C("C51", "1µF 50V", "+3V3", "GND", note="LDO input, datasheet 1 µF")
 c.C("C52", "1µF 50V", "+1V2", "GND", note="LDO output, datasheet 1 µF ceramic")
-c.C("C53", "100nF", "+1V2", "GND", note="VCC pin 5")
-c.C("C54", "100nF", "+1V2", "GND", note="VCC pin 30")
-c.R("R26", "100", "+1V2", "VCCPLL", note="VCCPLL filter, Lattice UltraPlus development platform: 100 Ω, 10 µF, "
-    "100 nF. Required even with the PLL unused")
-c.C("C55", "10µF 25V", "VCCPLL", "GND", fp=C0805, note="VCCPLL filter, against pin 29")
-c.C("C56", "100nF", "VCCPLL", "GND", note="VCCPLL filter HF")
-for i, pin in zip(range(57, 61), ("1 VCCIO_2", "22 SPI_VCCIO1", "24 VPP_2V5", "33 VCCIO_0")):
-    c.C(f"C{i}", "100nF", "+3V3", "GND", note=f"Pin {pin}")
-c.R("R27", "10k", "FPGA_CRESET_B", "GND", note="FPGA held in reset until the MCU releases it: IOs high-Z while "
-    "the MCU is in reset or in the ROM bootloader (QSPI pins shared with I2C2)")
-c.R("R28", "10k", "+3V3", "FPGA_CDONE", note="CDONE pull-up, open drain")
-c.R("R29", "10k", "+3V3", "SHIELD_OE_N", note="Shield drivers off until the bitstream pulls OE_N low (RGB0, "
-    "open drain). On +3V3, not +3V3_OUT: a self-powered shield stays disabled with +3V3_OUT off (0.33 mA "
-    "into an unpowered shield at most)")
+# UG393 table 2-1, TQG144 LX9: VCCINT 3 x 4.7 µF + 1 x 0.47 µF, VCCAUX 7 x 4.7 µF + 1 x 0.47 µF, each VCCO bank
+# 1 x 4.7 µF + 2 x 0.47 µF. 4.7 µF taken by the 10 µF 0805 line: more capacitance, impedance no higher (UG393).
+# (reference, value, rail, pin served)
+FPGA_DECOUPLING = (
+    ("C53", "10µF 25V", "+1V2", 19), ("C54", "10µF 25V", "+1V2", 52), ("C55", "10µF 25V", "+1V2", 89),
+    ("C56", "470nF", "+1V2", 128),
+    ("C57", "10µF 25V", "+3V3", 20), ("C58", "10µF 25V", "+3V3", 36), ("C59", "10µF 25V", "+3V3", 53),
+    ("C60", "10µF 25V", "+3V3", 90), ("C142", "10µF 25V", "+3V3", 129), ("C143", "10µF 25V", "+3V3", 20),
+    ("C144", "10µF 25V", "+3V3", 53), ("C145", "470nF", "+3V3", 129),
+    ("C146", "10µF 25V", "+3V3", 122), ("C147", "470nF", "+3V3", 125), ("C148", "470nF", "+3V3", 135),
+    ("C149", "10µF 25V", "+3V3", 76), ("C150", "470nF", "+3V3", 86), ("C151", "470nF", "+3V3", 103),
+    ("C152", "10µF 25V", "+3V3", 42), ("C153", "470nF", "+3V3", 63), ("C154", "470nF", "+3V3", 42),
+    ("C155", "10µF 25V", "+3V3", 4), ("C156", "470nF", "+3V3", 18), ("C157", "470nF", "+3V3", 31))
+for ref, val, rail, pin in FPGA_DECOUPLING:
+    what = ("VCCINT" if pin in VCCINT_PINS else "VCCAUX" if pin in VCCAUX_PINS else
+            "VCCO_" + str(next(b for b, ps in VCCO_PINS.items() if pin in ps)))
+    c.C(ref, val, rail, "GND", fp=C0805 if val.startswith("10") else None, note=f"{what}, UG393 table 2-1")
+# Slave serial configuration from the MCU (UG380 figure 2-3, table 5-2)
+c.R("R26", "33", "FPGA_CCLK", "FPGA_CCLK_IN", note="CCLK series termination. Layout: at the MCU pin (PE12). "
+    "UG380 asks for a Thevenin parallel termination (figure 2-3 note 3)")
+c.R("R27", "1k", "FPGA_PROGRAM_B", "GND", note="FPGA held cleared (IOs high-Z) while the MCU pin is high-Z: the "
+    "internal pull-up sources up to 500 µA (DS162 IRPU), 0.5 V across 1 kΩ, under the 0.8 V VIL")
+c.R("R28", "330", "+3V3", "FPGA_DONE", note="DONE pull-up, UG380 figure 2-3 (open drain, 330 Ω since v2.2)")
+c.R("R182", "4.7k", "+3V3", "FPGA_INIT_B", note="INIT_B pull-up, UG380 figure 2-3 (open drain)")
+c.R("R183", "2k", "+3V3", "FPGA_M0", note="M0 high: slave serial. UG380 ch. 1: 2.4 kΩ or tied directly; 2 kΩ "
+    "palette value")
+c.R("R184", "2k", "+3V3", "FPGA_M1", note="M1 high: slave serial")
+c.R("R185", "2k", "+3V3", "FPGA_HSWAPEN", note="HSWAPEN high: no IO pull-up during configuration (UG380 "
+    "table 5-2), held at a valid level throughout (table 2-6)")
+c.R("R29", "10k", "+3V3", "SHIELD_OE_N", note="Shield drivers off until the bitstream pulls OE_N low (open "
+    "drain): the IOs stay high-Z until DONE. On +3V3, not +3V3_OUT: a self-powered shield stays disabled with "
+    "+3V3_OUT off (0.33 mA into an unpowered shield at most)")
+# Pads to solder a wire to: FPGA JTAG (first spin rescue, no connector) and the spare IOs (bottom side)
+TP = ("Connector:TestPoint", "TestPoint:TestPoint_Pad_D1.5mm")
+for i, net in enumerate(("FPGA_TDI", "FPGA_TDO", "FPGA_TMS", "FPGA_TCK"), 1):
+    c.part(f"TP{i}", TP[0], net.split("_")[1], TP[1], "", {1: net},
+           "FPGA JTAG pad (VCCAUX, internal pull-ups): solder a wire, no connector" if i == 1 else "")
+SPARES = sorted(net for net, _ in fpga_io().values() if net.startswith("SPARE_"))
+for i, net in enumerate(SPARES, 5):
+    c.part(f"TP{i}", TP[0], net, TP[1], "", {1: net},
+           "Spare FPGA IO pad, bottom side: solder a wire" if i == 5 else "")
 
 # --------------------------------------------------------------------------------------------
 c.block("USB HS: USB3320C ULPI PHY, 24 MHz crystal, 1.8 V LDO")
@@ -652,8 +703,8 @@ for sw, r, cf, net, rail, what in (
            f"TS-1187A-B-A-B, 5.1 x 5.1 mm. {what}")
     c.R(r, "10k", *((net, "GND") if high else ("+3V3", net)))
     c.C(cf, "100nF", net, "GND", note="Debounce, 1 ms")
-# LEDs: MCU ones active low through 1 kΩ (~1.3 mA, indicator brightness), iCE40 ones on the RGB current sinks
-# (no resistor, current set in the RGB_DRV IP, 2 mA).
+# LEDs: all active low through 1 kΩ (~1.3 mA, indicator brightness), MCU and FPGA pins alike (the Spartan-6 has
+# no current sink: D13 / D14 got the same resistor). Off while the FPGA is unconfigured (IOs high-Z).
 LED_Y = ("Device:LED", "KT-0805Y", "LED_SMD:LED_0805_2012Metric", "C2296")
 LED_G = ("Device:LED", "KT-0805G", "LED_SMD:LED_0805_2012Metric", "C2297")
 LED_R = ("Device:LED", "NCD0805R1", "LED_SMD:LED_0805_2012Metric", "C84256")
@@ -662,8 +713,10 @@ for d, r, led, net, what in (("D10", "R70", LED_Y, "LED_STATUS", "STATUS (PB8, T
                              ("D12", "R72", LED_R, "LED_FAIL", "FAIL (PA10, TIM1_CH3), red; ROM pull-up keeps it off")):
     c.part(d, *led, {1: net, 2: net + "_A"}, what)
     c.R(r, "1k", "+3V3", net + "_A")
-c.part("D13", *LED_G, {1: "LED_LINK", 2: "+3V3"}, "LINK, green: iCE40 RGB1 (pin 40) current sink")
-c.part("D14", *LED_Y, {1: "LED_SPARE", 2: "+3V3"}, "Spare, yellow: iCE40 RGB2 (pin 41) current sink")
+for d, r, led, net, what in (("D13", "R186", LED_G, "LED_LINK", "LINK (FPGA IO), green"),
+                             ("D14", "R187", LED_Y, "LED_SPARE", "Spare (FPGA IO), yellow")):
+    c.part(d, *led, {1: net, 2: net + "_A"}, what)
+    c.R(r, "1k", "+3V3", net + "_A")
 # Buzzer: MLT-8530 coil 16 Ω, 95 mA max at 5 Vo-p 2.7 kHz (datasheet), so ~53 Ω at resonance. 22 Ω in series
 # brings it to ~3.6 Vo-p, its rating. Held on (gate stuck high), 5 V / 40 Ω = 125 mA: 0.34 W in the 1206, above
 # its 0.25 W; the firmware never leaves the pin high (TIM17 PWM, reset and ROM: gate pull-down).
@@ -860,9 +913,8 @@ c.decouple({
     "C31": "U11:17", "C32": "U11:30", "C33": "U11:39", "C34": "U11:52", "C35": "U11:62", "C36": "U11:72",
     "C37": "U11:84", "C38": "U11:108", "C39": "U11:121", "C40": "U11:131", "C41": "U11:144", "C42": "U11:6",
     "C43": "U11:71", "C44": "U11:106", "C45": "U11:33", "C46": "U11:32", "C47": "U11:95",
-    # FPGA and its 1.2 V LDO
-    "C51": "U14:1", "C52": "U14:5", "C53": "U13:5", "C54": "U13:30", "C55": "U13:29", "C56": "U13:29",
-    "C57": "U13:1", "C58": "U13:22", "C59": "U13:24", "C60": "U13:33",
+    # FPGA and its 1.2 V LDO (FPGA_DECOUPLING: the pin each capacitor serves)
+    "C51": "U14:1", "C52": "U14:5", **{ref: f"U13:{pin}" for ref, _, _, pin in FPGA_DECOUPLING},
     # USB3320C and its 1.8 V LDO
     "C61": "U16:1", "C62": "U16:5", "C63": "U15:28", "C64": "U15:30", "C65": "U15:20", "C66": "U15:21",
     "C67": "U15:32",

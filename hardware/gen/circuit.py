@@ -65,6 +65,8 @@ PALETTE = {
     ("R", "4.7k", R0402): "C25900",        # TPS27S100 ILIM: 525 mA; Spartan-6 INIT_B pull-up
     ("R", "330", R0402): "C25104",         # Spartan-6 DONE pull-up (UG380 figure 2-3)
     ("C", "470nF", C0402): "C47339",       # preferred, 10 V X5R: Spartan-6 decoupling (UG393 table 2-1)
+    ("R", "220", R0402): "C25091",         # handler output opto LEDs; Pmod host series (spec: 200 Ω)
+    ("R", "3.3k", R1206): "C26032",        # ext, 250 mW: handler input opto LEDs, 5-24 V
 }
 
 c = Circuit(PALETTE, r_fp=R0402, c_fp=C0402)
@@ -784,18 +786,26 @@ c.part("J9", "Connector:Screw_Terminal_01x03", "FIELD H/L/GND",
 
 # --------------------------------------------------------------------------------------------
 c.block("Shield connectors: J_SHIELD_IO, J_SHIELD_SVC, 33 Ω series, ESD, pull-ups")
-# Pinout: hardware/connectors.csv. Same IDC 2 x 17 as the Bornier bus. 33 Ω at the header on every logic line
-# the probe drives or that may be driven both ways (iCE40 IOs, sync, OE, SWD, UART); I²C, reset (open drain)
-# and presence go straight. ESD on all 27 signals, flow-through at the headers.
+# Pinout: hardware/connectors.csv. J_SHIELD_SVC: same IDC 2 x 17 as the Bornier bus; J_SHIELD_IO: IDC 2 x 25,
+# which no Bornier ribbon fits (keying against a mix-up). 33 Ω at the header on every logic line the probe drives
+# or that may be driven both ways (FPGA IOs, sync, OE, SWD, UART); I²C, reset (open drain) and presence go
+# straight. ESD on all 43 signals, flow-through at the headers.
 IDC34 = ("Connector_Generic:Conn_02x17_Odd_Even", "Connector_IDC:IDC-Header_2x17_P2.54mm_Vertical", "C20920")
-# Nets: fpga-pins.csv / mcu-pins.csv names on the probe side, suffix _J on the header side of the 33 Ω.
-SHIELD_IOS = [f"SHIELD_IO{i}" for i in range(16)]
+# LAIL-SI-2.54-2X25P-ZC drawing: shroud 71.20 x 8.90 mm, 9.05 mm high, Ø1.02 holes on 2.54 mm, central key 4.50 mm
+# wide: the KiCad IDC 2 x 25 footprint (71.12 x 8.9 mm body, 1.0 mm drill) fits.
+IDC50 = ("Connector_Generic:Conn_02x25_Odd_Even", "Connector_IDC:IDC-Header_2x25_P2.54mm_Vertical", "C55118377")
+# Nets: fpga-io-xc6s.csv / mcu-pins.csv names on the probe side, suffix _J on the header side of the 33 Ω.
+SHIELD_IOS = [f"SHIELD_IO{i}" for i in range(32)]
 SVC_SERIES = ["SYNC_IN", "SYNC_OUT", "SHIELD_OE_N", "SHIELD_SWCLK", "SHIELD_SWDIO", "SHIELD_UART_TX",
               "SHIELD_UART_RX"]
-io_pins = {2 * i + 2: n + "_J" for i, n in enumerate(SHIELD_IOS)}
-io_pins.update({p: "GND" for p in list(range(1, 34, 2)) + [34]})
-c.part("J10", IDC34[0], "SHIELD IO", IDC34[1], IDC34[2], io_pins,
-       "Shrouded IDC 2 x 17, keyed. Every IO on an even pin between two grounds; 33-34 ground")
+# Ribbon conductor n = pin n: ground, IO, IO, ground... (pins 1, 4, ..., 49 and 50 grounded): every IO has a
+# ground on one side.
+IO_PIN_NUMS = [p for p in range(1, 49) if p % 3 != 1]
+io_pins = {p: n + "_J" for p, n in zip(IO_PIN_NUMS, SHIELD_IOS)}
+io_pins.update({p: "GND" for p in list(range(1, 50, 3)) + [50]})
+assert len(IO_PIN_NUMS) == 32 and len(io_pins) == 50
+c.part("J10", IDC50[0], "SHIELD IO", IDC50[1], IDC50[2], io_pins,
+       "LAIL-SI-2.54-2X25P-ZC, shrouded IDC 2 x 25, keyed. Ground, IO, IO, ground... (pins 1, 4, ..., 49, 50)")
 SVC = {2: "SYNC_IN_J", 4: "SYNC_OUT_J", 6: "SHIELD_OE_N_J", 8: "SHIELD_SCL", 10: "SHIELD_SDA",
        12: "SHIELD_SWCLK_J", 14: "SHIELD_SWDIO_J", 16: "SHIELD_UART_TX_J", 18: "SHIELD_UART_RX_J", 20: "SHIELD_RESET_N",
        22: "SHIELD_PRESENT_N", 23: "+3V3_OUT", 24: "+3V3_OUT", 27: "+5V_OUT", 28: "+5V_OUT", 29: "+5V_OUT",
@@ -805,20 +815,87 @@ c.part("J11", IDC34[0], "SHIELD SVC", IDC34[1], IDC34[2], SVC,
        "Shrouded IDC 2 x 17, keyed. Services, then +3V3_OUT, +5V_OUT and VIN_EXT, rail groups split by grounds. "
        "VIN_EXT pins behind F1 and D1, both ways: a shield feeding the probe meets the TVS, and a shield drawing "
        "from J1 is fused")
-for r, n in enumerate(SHIELD_IOS + SVC_SERIES, 78):           # R78-R100
+for r, n in enumerate(SHIELD_IOS[:16] + SVC_SERIES, 78):      # R78-R100
     c.R(f"R{r}", "33", n, n + "_J", note="Series termination at the header" if r == 78 else "")
+for r, n in enumerate(SHIELD_IOS[16:], 197):                   # R197-R212
+    c.R(f"R{r}", "33", n, n + "_J")
 c.R("R101", "2k", "+3V3_OUT", "SHIELD_SCL", note="I2C4 pull-ups, as I2C5. On +3V3_OUT, as R103: "
     "nothing back-powers a shield whose rail is off")
 c.R("R102", "2k", "+3V3_OUT", "SHIELD_SDA")
 c.R("R103", "10k", "+3V3_OUT", "SHIELD_RESET_N", note="Shield out of reset unless PG10 (open drain) pulls it low")
 c.R("R104", "10k", "+3V3", "SHIELD_PRESENT_N", note="High with no shield; the shield ties it to ground")
-ESD_LINES = [n + "_J" for n in SHIELD_IOS + SVC_SERIES] + ["SHIELD_SCL", "SHIELD_SDA", "SHIELD_RESET_N",
-                                                          "SHIELD_PRESENT_N"]
-for k in range(7):
-    lines = ESD_LINES[4 * k:4 * k + 4]
+ESD_LINES = [n + "_J" for n in SHIELD_IOS[:16] + SVC_SERIES] + ["SHIELD_SCL", "SHIELD_SDA", "SHIELD_RESET_N",
+                                                               "SHIELD_PRESENT_N", None] + [n + "_J" for n in SHIELD_IOS[16:]]
+SHIELD_ESD = [f"U{31 + k}" for k in range(7)] + ["U56", "U57", "U58", "U59"]   # IO 16-31 on U56-U59
+for k, u in enumerate(SHIELD_ESD):
+    lines = [n for n in ESD_LINES[4 * k:4 * k + 4] if n]                       # U37: channel 4 free
     pins = {p: n for p, n in zip((1, 2, 4, 5), lines)}
     pins.update({3: "GND", 8: "GND"})
-    c.part(f"U{31 + k}", *ESD, pins, "ESD at the shield headers, flow-through" if k == 0 else "")
+    c.part(u, *ESD, pins, "ESD at the shield headers, flow-through" if k == 0 else
+           ("Channel 4 free" if len(lines) < 4 else ""))
+
+# --------------------------------------------------------------------------------------------
+c.block("Pmod ports J_PMOD_A / J_PMOD_B, switched +3V3_PMOD, isolated handler port J_HANDLER")
+# Digilent Pmod Interface Specification 1.2.0 (October 2017): host I/O pins "generally have ESD protection diodes
+# and 200-ohm series resistors" (short circuits, driver conflicts); a module "should not be assumed to [draw] more
+# than approximately 100 mA". Series resistor: 220 Ω, the nearest palette value above 200 Ω.
+# Host connector: CJT A2541HWR-2x6P, 90° dual-row female header, 5.00 ± 0.25 mm above the board (CJT A2541
+# catalogue p. A-387), under the 7.2 mm ceiling below the target lid. KiCad PinSocket 2x06 horizontal footprint:
+# pad 1 inboard (x = 0, upper contact row), body toward -x, pads 1, 3, ... 11 along +y. Pmod spec figure 5 (top
+# view, board edge on the right): pins 1-6 inboard from top to bottom, 7-12 on the edge row. With the edge on the
+# left (footprint at 0°) the columns run the other way: Pmod pin k (1-6) = pad 13 - 2k, pin 6 + k = pad 14 - 2k.
+PMOD_HDR = ("Connector_Generic:Conn_02x06_Odd_Even", "Connector_PinSocket_2.54mm:PinSocket_2x06_P2.54mm_Horizontal",
+            "C5333437")
+PMOD_PAD = {k: 13 - 2 * k for k in range(1, 7)} | {6 + k: 14 - 2 * k for k in range(1, 7)}   # Pmod pin -> pad
+PMOD_ESD = {"A": ("U60", "U61"), "B": ("U62", "U63")}
+for port, j, r0 in (("A", "J13", 213), ("B", "J14", 221)):
+    io = [f"PMOD_{port}{i}" for i in range(8)]
+    sig = dict(zip((1, 2, 3, 4, 7, 8, 9, 10), io))                     # Pmod pin -> FPGA net
+    pins = {PMOD_PAD[p]: n + "_J" for p, n in sig.items()}
+    pins.update({PMOD_PAD[5]: "GND", PMOD_PAD[11]: "GND", PMOD_PAD[6]: "+3V3_PMOD", PMOD_PAD[12]: "+3V3_PMOD"})
+    c.part(j, *PMOD_HDR[:1], f"PMOD {port}", PMOD_HDR[1], PMOD_HDR[2], pins,
+           "CJT A2541HWR-2x6P, 2.54 mm right-angle female 2 x 6, 5.0 mm high. Symbol pins = footprint pads; "
+           "Pmod pin k (1-6) on pad 13 - 2k, pin 6 + k on pad 14 - 2k")
+    for k, n in enumerate(io):
+        c.R(f"R{r0 + k}", "220", n, n + "_J", note="Pmod host series resistor (spec 1.2.0: 200 Ω)" if k == 0 else "")
+    for u, lines in zip(PMOD_ESD[port], (io[:4], io[4:])):
+        esd = {p: n + "_J" for p, n in zip((1, 2, 4, 5), lines)}
+        c.part(u, *ESD, esd | {3: "GND", 8: "GND"}, "ESD at the Pmod headers, flow-through" if u == "U60" else "")
+# +3V3_PMOD: TPS2553 as +3V3_BUS (U44). 2 ports x ~100 mA = 200 mA. RILIM 47 kΩ (datasheet eq. 1):
+# IOSmin = 25230 / 47^1.016 = 504 mA, IOSmax = 22980 / 47^0.94 = 614 mA: 2.5 x the requirement.
+c.part("U70", "Archet:TPS2553", "TPS2553DBVR", "Package_TO_SOT_SMD:SOT-23-6", "C55266",
+       {1: "+3V3", 3: "SPARE_0_0", 5: "U70_ILIM", 6: "+3V3_PMOD", 2: "GND"},
+       "+3V3_PMOD: both Pmod ports, 504-614 mA limit. EN = PMOD_EN, provisionally on SPARE_0_0 (FPGA P134). "
+       "FAULT not connected (no IO left)")
+c.R("R237", "47k", "U70_ILIM", "GND", note="IOS 504-614 mA (TPS2553 eq. 1)")
+c.R("R238", "10k", "SPARE_0_0", "GND", note="PMOD_EN low: Pmod power off until the FPGA is configured")
+c.C("C160", "100nF", "+3V3", "GND", note="U70 input")
+c.C("C161", "10µF 25V", "+3V3_PMOD", "GND", fp=C0805, note="U70 output (datasheet: 120 µF max)")
+# Handler: Lite-On LTV-817S-TA1-C (C109227, JLCPCB basic): rank C, CTR 200-400 % at IF = 5 mA, VCE = 5 V (no
+# guaranteed minimum at 1 mA; typical curve fig. 5: CTR(1 mA) / CTR(5 mA) = 75 / 118). VCEO 35 V, IC 50 mA,
+# 5 kVrms. Symbol: PC817 pinout (1 A, 2 K, 3 E, 4 C), same SMD-4 7.62 mm package as U7.
+OPTO = ("Isolator:PC817", "LTV-817S-TA1-C", "Package_DIP:SMDIP-4_W7.62mm", "C109227")
+for i, (u, rin, d, rpu) in enumerate((("U64", "R229", "D22", "R231"), ("U65", "R230", "D23", "R232"))):
+    n = f"HANDLER_IN{i}"
+    c.part(u, *OPTO, {1: n + "_LED", 2: "HANDLER_IN_COM", 4: n, 3: "GND"},
+           f"Input {i}: 5-24 V between IN{i} and IN_COM on the machine side, low on the FPGA pin when active")
+    c.R(rin, "3.3k", n + "_EXT", n + "_LED", fp=R1206,
+        note="IF 1.2 mA at 5 V, 6.9 mA at 24 V (157 mW: above half the 250 mW rating, see the report)")
+    c.part(d, *SCHOTTKY[:3], SCHOTTKY[3], {1: n + "_LED", 2: "HANDLER_IN_COM"},
+           "Antiparallel on the LED: a reversed input meets the diode, not the 6 V LED reverse rating")
+    c.R(rpu, "47k", "+3V3", n, note="70 µA to sink: the opto gives >= 1.5 mA at 5 V input (CTR >= 128 % from "
+        "the rank C minimum and the typical curve)")
+for i, (u, r) in enumerate(zip(("U66", "U67", "U68", "U69"), ("R233", "R234", "R235", "R236"))):
+    n = f"HANDLER_OUT{i}"
+    c.part(u, *OPTO, {1: n + "_LED", 2: "GND", 4: n + "_EXT", 3: "HANDLER_OUT_COM"},
+           f"Output {i}: open collector to OUT_COM, open while the FPGA is unconfigured (pin high-Z)")
+    c.R(r, "220", n, n + "_LED", note="IF ~9.5 mA from a 3.3 V FPGA output (VF 1.2 V)" if i == 0 else "")
+c.part("J15", "Connector_Generic:Conn_02x05_Odd_Even", "HANDLER", "Connector_IDC:IDC-Header_2x05_P2.54mm_Vertical",
+       "C55118372",
+       {1: "HANDLER_IN0_EXT", 2: "HANDLER_IN1_EXT", 3: "HANDLER_IN_COM", 4: "HANDLER_OUT0_EXT",
+        5: "HANDLER_OUT1_EXT", 6: "HANDLER_OUT2_EXT", 7: "HANDLER_OUT3_EXT", 8: "HANDLER_OUT_COM"},
+       "LAIL-SI-2.54-2X5P-ZC, shrouded 2 x 5 (provisional: a pluggable terminal block if the edge has room). "
+       "Isolated: no link to the probe ground. Pins 9, 10 not connected")
 
 # --------------------------------------------------------------------------------------------
 c.block("Shield supply: TPS259531 eFuses (5V_OUT 2 A, 3V3_OUT 1 A), INA226 monitors")
@@ -957,5 +1034,5 @@ c.decouple({
     # Shield supply: eFuse inputs, outputs at the connector, INA226s
     "C106": "U38:3", "C107": "J11:27", "C108": "U39:6", "C110": "U40:3", "C111": "J11:23", "C112": "U41:6",
     # Local bus switches
-    "C127": "U44:1", "C128": "U44:6", "C129": "U45:9", "C130": "U45:5", "C131": "U46:9", "C132": "U46:5",
+    "C127": "U44:1", "C128": "U44:6", "C160": "U70:1", "C161": "U70:6", "C129": "U45:9", "C130": "U45:5", "C131": "U46:9", "C132": "U46:5",
 })

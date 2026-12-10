@@ -11,6 +11,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "..", "lib")]
 from circuit import c, fpga_io, FPGA_DECOUPLING, VCCAUX_PINS, VCCINT_PINS, VCCO_PINS  # noqa: E402
+from circuit import SHIELD_IOS, SVC_SERIES, SHIELD_ESD, PMOD_ESD  # noqa: E402
 import symbols  # noqa: E402
 import footprints  # noqa: E402
 from kicadgen.schematic import Project  # noqa: E402
@@ -932,6 +933,10 @@ def fpga_pad(s, tp, x, y, right):
     if right:
         s.label(net, x, y, 0)
         s.place(tp, xt, y, rot=270, show_value=False, ref_at=(xt + 5.08, y))
+    elif any(net in p["pins"].values() for r, p in s.prj.parts.items() if r not in ("U13", tp)):
+        # spare IO also used on another sheet (SPARE_0_0: provisional PMOD_EN): global label over the wire
+        s.glabel(net, x, y, 180, "bidirectional")
+        s.place(tp, xt, y, rot=90, show_value=False, ref_at=(xt - 5.08, y))
     else:
         s.quiet.add(net)
         s.place(tp, xt, y, rot=90, ref_at=(xt - 5.08, y), val_at=(xt - 10.16, y))
@@ -1937,10 +1942,11 @@ SHIELD_SHAPE = {"SYNC_IN": "input", "SYNC_OUT": "output", "SHIELD_OE_N": "output
 
 
 def shield(prj):
-    s = prj.sheet("Shield", "shield.kicad_sch", "Shield headers: J_SHIELD_IO, J_SHIELD_SVC, series resistors, ESD")
+    s = prj.sheet("Shield", "shield.kicad_sch", "Shield headers: J_SHIELD_IO, J_SHIELD_SVC, series resistors, ESD",
+                  paper="A2")
     s.text("Shield headers", 20.32, 17.78, 2.54, True)
-    s.text("iCE40 and MCU signals on the left, 33 Ω at the header on every line the probe can drive (_J: header\n"
-           "side). I²C4, reset (open drain) and presence go straight, with their pull-ups. ESD on all 27 lines.\n"
+    s.text("FPGA and MCU signals on the left, 33 Ω at the header on every line the probe can drive (_J: header\n"
+           "side). I²C4, reset (open drain) and presence go straight, with their pull-ups. ESD on all 43 lines.\n"
            "Pinout: hardware/connectors.csv. +3V3_OUT and +5V_OUT: shield power sheet.", 20.32, 25.4)
     parts = prj.parts
     direct = ("SHIELD_SCL", "SHIELD_SDA", "SHIELD_RESET_N", "SHIELD_PRESENT_N")
@@ -1954,20 +1960,20 @@ def shield(prj):
 
     # --- series resistors: glabel, 33 Ω, header-side label ---
     xg, xr, xl = 45.72, 66.04, 86.36
-    series = [r for r in parts if parts[r]["value"] == "33" and parts[r]["pins"]["1"].startswith(("SHIELD", "SYNC"))]
-    for k, r in enumerate(sorted(series, key=lambda x: int(x[1:]))):
-        net = parts[r]["pins"]["1"]
-        y = 50.8 + 5.08 * k + (10.16 if k >= 16 else 0)
+    by_net = {parts[r]["pins"]["1"]: r for r in parts if parts[r]["value"] == "33"}
+    for k, net in enumerate(SHIELD_IOS + SVC_SERIES):
+        r = by_net[net]
+        y = 50.8 + 5.08 * k + (10.16 if k >= 32 else 0)
         s.place(r, xr, y, rot=90, ref_at=(xr - 2.54, y - 2.54), val_at=(xr + 2.54, y - 2.54))
         s.w(net, (xg, y), s.P(r, 1))
         s.glabel(net, xg, y, 180, SHIELD_SHAPE.get(net, "bidirectional"))
         s.w(net + "_J", s.P(r, 2), (xl, y))
         s.label(net + "_J", xl, y, 0)
-    s.text("Series 33 Ω at the header (R78-R100).", xg - 20.32, 43.18)
+    s.text("Series 33 Ω at the header: IO 0-15 R78-R93, IO 16-31 R197-R212,\nservices R94-R100.", xg - 20.32, 40.64)
 
     # --- direct lines with their pull-ups ---
     for k, (net, r) in enumerate(zip(direct, ("R101", "R102", "R103", "R104"))):
-        y = 195.58 + 17.78 * k
+        y = 289.56 + 17.78 * k
         s.w(net, (xg, y), (xl, y))
         s.glabel(net, xg, y, 180, SHIELD_SHAPE.get(net, "bidirectional"))
         s.glabel(net, xl, y, 0, SHIELD_SHAPE.get(net, "bidirectional"), "out")
@@ -1980,13 +1986,11 @@ def shield(prj):
             s.glabel("+3V3_OUT", px + 7.62, py - 2.54, 0, "passive", f"pu-{r}")
     s.text("I2C4 pull-ups 2 kΩ (as I2C5); reset and presence 10 kΩ.\nThe shield ties PRESENT_N to ground.\n"
            "SCL, SDA and RESET_N pulled to +3V3_OUT: no back-power into an unpowered shield.",
-           xg - 20.32, 259.08)
+           xg - 20.32, 353.06)
 
-    # --- ESD, flow-through at the headers ---
-    esds = sorted((u for u in parts if parts[u]["value"] == "TPD4E05U06DQAR" and 31 <= int(u[1:]) < 47),
-                  key=lambda u: int(u[1:]))
-    for k, u in enumerate(esds):
-        ex, ey = (152.4, 63.5 + 38.1 * k) if k < 4 else (241.3, 63.5 + 38.1 * (k - 4))
+    # --- ESD, flow-through at the headers: three columns of four arrays ---
+    for k, u in enumerate(SHIELD_ESD):
+        ex, ey = 152.4 + 88.9 * (k // 4), 63.5 + 38.1 * (k % 4)
         s.place(u, ex, ey, ref_at=(ex + 6.35, ey + 12.7), val_at=(ex + 6.35, ey + 15.24))
         for pin in ("1", "2", "4", "5"):
             net = parts[u]["pins"].get(pin)
@@ -2000,23 +2004,27 @@ def shield(prj):
     s.text("ESD at the headers (TPD4E05U06, flow-through).", 129.54, 43.18)
 
     # --- headers ---
-    def header(j, x, y):
-        s.place(j, x, y, ref_at=(x, y - 25.4), val_at=(x, y - 22.86))
+    def header(j, x, y, npins):
+        top = npins // 2 * 1.27 + 3.81
+        s.place(j, x, y, ref_at=(x, y - top), val_at=(x, y - top + 2.54))
         nets = parts[j]["pins"]
         px1 = s.P(j, "1")[0]
         gx = px1 - 5.08
         run = []                                             # odd pins grounded from pin 1: one bus
-        for p in range(1, 35, 2):
+        for p in range(1, npins + 1, 2):
             if nets[str(p)] != "GND":
                 break
             run.append(p)
-        for p in run:
-            s.w("GND", s.P(j, str(p)), (gx, s.P(j, str(p))[1]))
-        s.w("GND", (gx, s.P(j, str(run[0]))[1]), (gx, s.P(j, str(run[-1]))[1]))
-        ym = s.P(j, "11")[1]
-        s.w("GND", (gx, ym), (gx - 2.54, ym))
-        s.power("GND", gx - 2.54, ym, 270, show=False)
-        for p in range(1, 35):
+        if len(run) < 2:
+            run = []
+        else:
+            for p in run:
+                s.w("GND", s.P(j, str(p)), (gx, s.P(j, str(p))[1]))
+            s.w("GND", (gx, s.P(j, str(run[0]))[1]), (gx, s.P(j, str(run[-1]))[1]))
+            ym = s.P(j, str(run[len(run) // 2]))[1]
+            s.w("GND", (gx, ym), (gx - 2.54, ym))
+            s.power("GND", gx - 2.54, ym, 270, show=False)
+        for p in range(1, npins + 1):
             net = nets[str(p)]
             px, py = s.P(j, str(p))
             left = px < x
@@ -2029,16 +2037,166 @@ def shield(prj):
                 qx = px - 12.7 if left else px + 12.7
                 s.w(net, (px, py), (qx, py))
                 s.glabel(net, qx, py, 180 if left else 0, "passive", f"{j}-{p}")
+            elif left:
+                s.w(net, (px, py), (px - 5.08, py))
+                end(net, px - 5.08, py, 180, j)
             else:                                            # second of two adjacent global labels: further out
                 qx = px + (27.94 if net in ("SHIELD_SDA", "SHIELD_PRESENT_N") else 5.08)
                 s.w(net, (px, py), (qx, py))
                 end(net, qx, py, 0, j)
 
-    header("J10", 330.2, 88.9)
-    header("J11", 330.2, 177.8)
-    s.text("J10 J_SHIELD_IO: IO n on pin 2n + 2,\nbetween two grounds. 33-34 ground.", 307.34, 116.84)
+    header("J10", 457.2, 114.3, 50)
+    header("J11", 457.2, 243.84, 34)
+    s.text("J10 J_SHIELD_IO, IDC 2 x 25 (LAIL-SI-2.54-2X25P-ZC):\nground, IO, IO, ground... on the ribbon "
+           "(pins 1, 4, ..., 49, 50\ngrounded): every IO has a ground beside it.\n"
+           "2 x 25 against the 2 x 17 of the Bornier bus: a ribbon cannot\ngo to the wrong header.", 419.1, 157.48)
     s.text("J11 J_SHIELD_SVC: services, then +3V3_OUT,\n+5V_OUT (0.5 A per pin), VIN_EXT into the probe.",
-           307.34, 205.74)
+           434.34, 271.78)
+
+
+def pmod_handler(prj):
+    s = prj.sheet("Pmod and handler", "pmod_handler.kicad_sch", "Pmod ports, +3V3_PMOD switch, isolated handler port")
+    parts = prj.parts
+    s.quiet.update({f"HANDLER_IN{i}_LED" for i in range(2)} | {f"HANDLER_OUT{i}_LED" for i in range(4)})
+    s.text("Pmod ports and handler", 20.32, 17.78, 2.54, True)
+    s.text("Pmod: Digilent Pmod Interface Specification 1.2.0. Host I/O with ESD diodes and 200 Ω series resistors\n"
+           "(here 220 Ω, the next palette value); ~100 mA per module, +3V3_PMOD switched for both ports.",
+           20.32, 25.4)
+
+    # --- Pmod IO: FPGA label, 220 Ω, header-side label ---
+    xg, xr, xl = 45.72, 66.04, 86.36
+    for k, port in enumerate("AB"):
+        for i in range(8):
+            net = f"PMOD_{port}{i}"
+            r = next(r for r in parts if parts[r]["pins"].get("1") == net and parts[r]["value"] == "220")
+            y = 50.8 + 5.08 * (i + 9 * k)
+            s.place(r, xr, y, rot=90, ref_at=(xr - 2.54, y - 2.54), val_at=(xr + 2.54, y - 2.54))
+            s.w(net, (xg, y), s.P(r, 1))
+            s.glabel(net, xg, y, 180, "bidirectional")
+            s.w(net + "_J", s.P(r, 2), (xl, y))
+            s.label(net + "_J", xl, y, 0)
+    # --- ESD ---
+    for k, u in enumerate(PMOD_ESD["A"] + PMOD_ESD["B"]):
+        ex, ey = 152.4, 55.88 + 33.02 * k
+        s.place(u, ex, ey, ref_at=(ex + 6.35, ey + 12.7), val_at=(ex + 6.35, ey + 15.24))
+        for pin in ("1", "2", "4", "5"):
+            net = parts[u]["pins"][pin]
+            px, py = s.P(u, pin)
+            qx = px - 5.08 if px < ex else px + 5.08
+            s.w(net, (px, py), (qx, py))
+            s.label(net, qx, py, 180 if qx < px else 0, u)
+        s.rail("GND", *s.P(u, "3"))
+    # --- headers ---
+    for j, y in (("J13", 71.12), ("J14", 121.92)):
+        x = 233.68
+        s.place(j, x, y, ref_at=(x, y - 10.16), val_at=(x, y - 7.62))
+        for p, net in parts[j]["pins"].items():
+            px, py = s.P(j, p)
+            left = px < x
+            ex = px - 5.08 if left else px + 5.08
+            if net == "GND":
+                s.w("GND", (px, py), (px - 2.54 if left else px + 2.54, py))
+                s.power("GND", px - 2.54 if left else px + 2.54, py, 270 if left else 90, show=False)
+            else:
+                s.w(net, (px, py), (ex, py))
+                s.label(net, ex, py, 180 if left else 0, f"{j}-{p}")
+    s.text("Symbol pins = footprint pads (PinSocket 2x06 horizontal). Pmod numbering:\n"
+           "pin k (1-6) on pad 13 - 2k, pin 6 + k on pad 14 - 2k: IO0-3 = pads 11, 9, 7, 5;\n"
+           "GND = 3; VCC = 1; IO4-7 = pads 12, 10, 8, 6; GND = 4; VCC = 2 (Pmod spec fig. 5).\n"
+           "CJT A2541HWR-2x6P, right angle, 5.0 mm above the board.", 205.74, 142.24)
+
+    # --- +3V3_PMOD: TPS2553, as +3V3_BUS ---
+    ux, uy, x0 = 86.36, 213.36, 40.64
+    s.place("U70", ux, uy, ref_at=(ux - 10.16, uy - 8.89), val_at=(ux - 10.16, uy + 10.16))
+    ix, iy = s.P("U70", 1)
+    yr = iy - 10.16
+    s.w("+3V3", (ix, iy), (ix - 5.08, iy), (ix - 5.08, yr), (x0 + 12.7, yr))
+    s.rail("+3V3", x0 + 12.7, yr)
+    s.w("+3V3", (ix - 15.24, yr), (ix - 15.24, yr + 2.54))
+    vpart(s, "C160", ix - 15.24, yr + 2.54)
+    s.rail("GND", *s.P("C160", 2))
+    ex, ey = s.P("U70", 3)
+    s.glabel("SPARE_0_0", x0, ey, 180, "input")
+    s.w("SPARE_0_0", (x0, ey), (ex, ey))
+    s.w("SPARE_0_0", (x0 + 10.16, ey), (x0 + 10.16, ey + 2.54))
+    vpart(s, "R238", x0 + 10.16, ey + 2.54)
+    s.rail("GND", *s.P("R238", 2))
+    s.rail("GND", *s.P("U70", 2))
+    lx, ly = s.P("U70", 5)
+    s.w("U70_ILIM", (lx, ly), (lx + 5.08, ly), (lx + 5.08, ly + 2.54))
+    vpart(s, "R237", lx + 5.08, ly + 2.54)
+    s.rail("GND", *s.P("R237", 2))
+    ox, oy = s.P("U70", 6)
+    s.w("+3V3_PMOD", (ox, oy), (ox + 30.48, oy))
+    s.label("+3V3_PMOD", ox + 30.48, oy, 0)
+    s.w("+3V3_PMOD", (ox + 17.78, oy), (ox + 17.78, oy + 2.54))
+    vpart(s, "C161", ox + 17.78, oy + 2.54)
+    s.rail("GND", *s.P("C161", 2))
+    s.text("+3V3_PMOD: TPS2553, RILIM 47 kΩ: 504-614 mA (datasheet eq. 1) for 2 x ~100 mA.\n"
+           "PMOD_EN: provisionally SPARE_0_0 (FPGA P134, bank 0), 10 kΩ pull-down:\n"
+           "Pmod power off until the FPGA is configured. FAULT not connected.", x0 - 20.32, 236.22)
+
+    # --- handler: two inputs, four outputs, all through LTV-817S ---
+    xg2, xc = 266.7, 320.04
+    s.text("Handler port (isolated)", xg2 - 7.62, 33.02, 1.8, True)
+    for i, (u, rin, d, rpu) in enumerate((("U64", "R229", "D22", "R231"), ("U65", "R230", "D23", "R232"))):
+        n, yo = f"HANDLER_IN{i}", 63.5 + 33.02 * i
+        # mirrored: fields are right-justified, they end at their anchor
+        s.place(u, xc, yo, mirror="y", ref_at=(xc + 2.54, yo - 7.62), val_at=(xc + 15.24, yo + 7.62))
+        cx, cy = s.P(u, 4)
+        s.w(n, (cx, cy), (xg2, cy))
+        s.glabel(n, xg2, cy, 180, "output")
+        vpart(s, rpu, xg2 + 17.78, cy - 7.62)
+        s.rail("+3V3", *s.P(rpu, 1))
+        exx, eyy = s.P(u, 3)
+        s.w("GND", (exx, eyy), (exx - 5.08, eyy))
+        s.rail("GND", exx - 5.08, eyy)
+        ax, ay = s.P(u, 1)
+        s.place(rin, ax + 15.24, ay, rot=270, ref_at=(ax + 15.24, ay - 2.54), val_at=(ax + 15.24, ay + 2.54))
+        s.w(n + "_LED", (ax, ay), s.P(rin, 2))
+        s.w(n + "_EXT", s.P(rin, 1), (ax + 27.94, ay))
+        s.label(n + "_EXT", ax + 27.94, ay, 0)
+        kx, ky = s.P(u, 2)
+        s.w("HANDLER_IN_COM", (kx, ky), (kx + 27.94, ky))
+        s.label("HANDLER_IN_COM", kx + 27.94, ky, 0, u if i else "")
+        s.place(d, ax + 5.08, yo, rot=270, ref_at=(ax + 10.16, yo + 6.35), val_at=(ax + 10.16, yo + 8.89))
+        dk, da = s.P(d, 1), s.P(d, 2)
+        s.w(n + "_LED", dk, (dk[0], ay))
+        s.w("HANDLER_IN_COM", da, (da[0], ky))
+    s.text("Inputs: 5-24 V between INx and IN_COM. LED through 3.3 kΩ 1206: 1.2 mA at 5 V, 6.9 mA at 24 V\n"
+           "(157 mW). LTV-817S-TA1-C rank C: CTR >= 200 % at 5 mA; at 1.2 mA >= 128 % from the typical\n"
+           "curve: >= 1.5 mA against the 70 µA of the 47 kΩ pull-up. D22 / D23 take a reversed input.",
+           xg2 - 7.62, 112.52)
+    for i, (u, r) in enumerate(zip(("U66", "U67", "U68", "U69"), ("R233", "R234", "R235", "R236"))):
+        n, yo = f"HANDLER_OUT{i}", 142.24 + 22.86 * i
+        s.place(u, xc, yo, ref_at=(xc - 2.54, yo - 7.62), val_at=(xc - 2.54, yo + 7.62))
+        ax, ay = s.P(u, 1)
+        s.place(r, ax - 15.24, ay, rot=90, ref_at=(ax - 15.24, ay - 2.54), val_at=(ax - 15.24, ay + 2.54))
+        s.w(n, (xg2, ay), s.P(r, 1))
+        s.glabel(n, xg2, ay, 180, "input")
+        s.w(n + "_LED", s.P(r, 2), (ax, ay))
+        kx, ky = s.P(u, 2)
+        s.w("GND", (kx, ky), (kx - 5.08, ky))
+        s.rail("GND", kx - 5.08, ky)
+        cx, cy = s.P(u, 4)
+        s.w(n + "_EXT", (cx, cy), (cx + 20.32, cy))
+        s.label(n + "_EXT", cx + 20.32, cy, 0)
+        exx, eyy = s.P(u, 3)
+        s.w("HANDLER_OUT_COM", (exx, eyy), (exx + 20.32, eyy))
+        s.label("HANDLER_OUT_COM", exx + 20.32, eyy, 0, u if i else "")
+    s.text("Outputs: open collector to OUT_COM, 35 V max (VCEO), 50 mA abs. max.\nIF ~9.5 mA (220 Ω): >= 10 mA "
+           "guaranteed (CTR >= 200 % at IF = 5 mA).\nFPGA unconfigured: pin high-Z, LED off, output open.",
+           xg2 - 7.62, 233.68)
+    jx, jy = 375.92, 109.22
+    s.place("J15", jx, jy, ref_at=(jx, jy - 10.16), val_at=(jx, jy - 7.62))
+    for p, net in parts["J15"]["pins"].items():
+        px, py = s.P("J15", p)
+        left = px < jx
+        ex = px - 5.08 if left else px + 5.08
+        s.w(net, (px, py), (ex, py))
+        s.label(net, ex, py, 180 if left else 0, "J15")
+    s.text("J15: provisional shrouded 2 x 5\n(LAIL-SI-2.54-2X5P-ZC); pins 9, 10\nunused. No link between the\n"
+           "commons and the probe ground:\nisolation gap at layout.", jx - 7.62, jy + 10.16)
 
 
 def shield_supply(prj):
@@ -2353,6 +2511,7 @@ def main():
     tgt_supply(prj)
     ui_field(prj)
     shield(prj)
+    pmod_handler(prj)
     shield_supply(prj)
     local_bus(prj)
     footprints.write()

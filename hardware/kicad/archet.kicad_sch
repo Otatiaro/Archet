@@ -13,7 +13,7 @@
 	)
 	(lib_symbols)
 	(sheet
-		(at 152.4 292.1)
+		(at 279.4 292.1)
 		(size 63.5 25.4)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -29,7 +29,7 @@
 		)
 		(uuid "abf657c3-085f-5a19-8843-645cd7576022")
 		(property "Sheetname" "Local bus"
-			(at 152.4 291.4 0)
+			(at 279.4 291.4 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -38,6 +38,48 @@
 			)
 		)
 		(property "Sheetfile" "local_bus.kicad_sch"
+			(at 279.4 318.1 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377"
+					(page "19")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 152.4 292.1)
+		(size 63.5 25.4)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "55452332-a74d-5847-a241-755f59a33b9f")
+		(property "Sheetname" "Shield supply"
+			(at 152.4 291.4 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "shield_supply.kicad_sch"
 			(at 152.4 318.1 0)
 			(effects
 				(font
@@ -69,8 +111,8 @@
 		(fill
 			(color 0 0 0 0)
 		)
-		(uuid "55452332-a74d-5847-a241-755f59a33b9f")
-		(property "Sheetname" "Shield supply"
+		(uuid "4840e7f4-e728-5bdf-9e7d-cbdeaa2b81ad")
+		(property "Sheetname" "Pmod and handler"
 			(at 25.4 291.4 0)
 			(effects
 				(font
@@ -79,7 +121,7 @@
 				(justify left bottom)
 			)
 		)
-		(property "Sheetfile" "shield_supply.kicad_sch"
+		(property "Sheetfile" "pmod_handler.kicad_sch"
 			(at 25.4 318.1 0)
 			(effects
 				(font

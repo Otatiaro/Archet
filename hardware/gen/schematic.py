@@ -1416,6 +1416,13 @@ def target(prj):
     for a, b, net in (("2", "7", "TGT_SWO"), ("3", "6", "TGT_UART_RX")):
         line(net + "_3V3", a, "U20")
         line(None, b, "U20", net)
+    # A side idle high with no target supply (U20 high-Z on both sides): R195 above SWO, R196 below UART RX
+    vpart(s, "R195", 71.12, s.P("U20", "2")[1] - 7.62)
+    s.rail("+3V3", *s.P("R195", 1))
+    vpart(s, "R196", 71.12, s.P("U20", "3")[1])
+    s.rail("+3V3", *s.P("R196", 2), drop=7.62, up=False)     # symbol name clear of R196
+    s.text("R193-R196: target unpowered, translators\nhigh-Z on both sides. External pulls: the UCF\n"
+           "ones only exist once the FPGA is configured.", 20.32, 187.96)
     pullup("R50", 137.16, s.P("U20", "7")[1])
     pullup("R51", 147.32, s.P("U20", "6")[1], below=True)
     s.w("GND", s.P("U20", "5"), (86.36, s.P("U20", "5")[1]))
@@ -1453,10 +1460,13 @@ def target(prj):
     ux, uy = 294.64, 231.14
     s.place("U54", ux, uy, ref_at=(ux + 3.81, uy + 16.51), val_at=(ux + 3.81, uy + 19.05))
     xlate_power(s, "U54", "C158", "C159", uy - 12.7)
-    for pin, net in (("2", "TGT_RTCK_3V3"), ("3", "TGT_NRST_IN")):
+    # A side: pull-downs R193 (RTCK, left of the nRST label) and R194 (nRST: unpowered target = held in reset)
+    for pin, net, r, xr, xl in (("2", "TGT_RTCK_3V3", "R193", 45.72, 55.88), ("3", "TGT_NRST_IN", "R194", 12.7, 15.24)):
         px, py = s.P("U54", pin)
-        s.w(net, (px, py), (px - 15.24, py))
-        s.glabel(net, px - 15.24, py, 180, "input")
+        s.w(net, (px, py), (px - xl, py))
+        s.glabel(net, px - xl, py, 180, "input")
+        vpart(s, r, px - xr, py)
+        s.rail("GND", *s.P(r, 2))
     px, py = s.P("U54", "5")
     s.w("GND", (px, py), (px - 5.08, py))
     s.rail("GND", px - 5.08, py)
@@ -1509,9 +1519,11 @@ def target(prj):
     s.text("T_VCC sense, ADC PF11 (5.5 V -> 2.75 V).\nAlso discharges TGT_VCC with no target.", 190.5, 139.7)
 
     # --- ESD at the connectors ---
-    for u, y in (("U23", 165.1), ("U24", 205.74)):
+    for u, y in (("U23", 165.1), ("U24", 205.74), ("U55", 246.38)):
         s.place(u, 215.9, y, ref_at=(222.25, y + 12.7), val_at=(222.25, y + 15.24))
         for pin in ("1", "2", "4", "5"):
+            if pin not in prj.parts[u]["pins"]:             # U55: channels 3 and 4 free
+                continue
             px, py = s.P(u, pin)
             ex = px - 5.08 if px < 215.9 else px + 5.08
             net = prj.parts[u]["pins"][pin]
@@ -2195,8 +2207,7 @@ def local_bus(prj):
            "(R165-R167), 25 Ω for the multipoint edges.", 20.32, y0 + pitch * len(rows) + 2.54)
 
     # --- ESD, flow-through at the header ---
-    esds = sorted((u for u in parts if parts[u]["value"] == "TPD4E05U06DQAR" and int(u[1:]) >= 47),
-                  key=lambda u: int(u[1:]))
+    esds = ["U47", "U48", "U49", "U50", "U51"]   # the ribbon ESD arrays (circuit.py, local bus block)
     s.text("ESD of every ribbon line\nat the header (TPD4E05U06).", 134.62, 48.26)
     for k, u in enumerate(esds):
         ex, ey = 147.32, 66.04 + 30.48 * k

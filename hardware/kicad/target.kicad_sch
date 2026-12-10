@@ -26432,6 +26432,276 @@
 	)
 	(symbol
 		(lib_id "Device:R")
+		(at 71.12 158.75 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "0cf1fcf9-d815-58c8-bec4-bb1ac11a6f39")
+		(property "Reference" "R195"
+			(at 73.66 157.48 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100k"
+			(at 73.66 160.02 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 71.12 158.75 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 71.12 158.75 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Description" "Serial line idle high"
+			(at 71.12 158.75 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C25741"
+			(at 71.12 158.75 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "9d24aba9-a80a-55f5-bd58-0d6dcb4c0f17")
+		)
+		(pin "2"
+			(uuid "04c820c2-0197-52dd-a4f8-f637bb5cda12")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
+					(reference "R195")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+3V3")
+		(at 71.12 152.4 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "4b1cdfcc-181a-5449-a0ac-d2ef33c8014c")
+		(property "Reference" "#PWRTAR15"
+			(at 71.12 152.4 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "+3V3"
+			(at 71.12 148.59 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 71.12 152.4 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "2944f548-9ad3-5be8-be5b-9b5d42c6d903")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
+					(reference "#PWRTAR15")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 71.12 171.45 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "09d14bb6-d735-5219-9f7d-d18e6a012932")
+		(property "Reference" "R196"
+			(at 73.66 170.18 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100k"
+			(at 73.66 172.72 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 71.12 171.45 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 71.12 171.45 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Description" "Serial line idle high"
+			(at 71.12 171.45 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C25741"
+			(at 71.12 171.45 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "0b85de1d-c14a-53e2-8646-8078c4e1aa9c")
+		)
+		(pin "2"
+			(uuid "00a1b89e-7961-5bfb-8138-b385ca146871")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
+					(reference "R196")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+3V3")
+		(at 71.12 182.88 180)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "4961e35c-4698-5c1c-8539-b713bef2de80")
+		(property "Reference" "#PWRTAR16"
+			(at 71.12 182.88 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "+3V3"
+			(at 71.12 179.07 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 71.12 182.88 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "11ddfc63-3b73-535b-a4a2-1e1456e62751")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
+					(reference "#PWRTAR16")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(text "R193-R196: target unpowered, translators\nhigh-Z on both sides. External pulls: the UCF\nones only exist once the FPGA is configured."
+		(exclude_from_sim no)
+		(at 20.32 187.96 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+				(bold no)
+			)
+			(justify left top)
+		)
+		(uuid "30b3ae4e-beaf-5cd6-823a-e8aba4361c51")
+	)
+	(symbol
+		(lib_id "Device:R")
 		(at 137.16 158.75 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -26644,8 +26914,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "4b1cdfcc-181a-5449-a0ac-d2ef33c8014c")
-		(property "Reference" "#PWRTAR15"
+		(uuid "fc46f94d-1527-5f18-b65a-474c2eb6b900")
+		(property "Reference" "#PWRTAR17"
 			(at 86.36 175.26 0)
 			(effects
 				(font
@@ -26672,12 +26942,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "2944f548-9ad3-5be8-be5b-9b5d42c6d903")
+			(uuid "a3bea746-2e5c-5edf-868d-35b6dc5339c8")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR15")
+					(reference "#PWRTAR17")
 					(unit 1)
 				)
 			)
@@ -26691,8 +26961,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "4961e35c-4698-5c1c-8539-b713bef2de80")
-		(property "Reference" "#PWRTAR16"
+		(uuid "1731040c-6d10-5b92-ab38-082ae806d809")
+		(property "Reference" "#PWRTAR18"
 			(at 101.6 180.34 0)
 			(effects
 				(font
@@ -26719,12 +26989,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "11ddfc63-3b73-535b-a4a2-1e1456e62751")
+			(uuid "43c8a443-e29e-5bb0-8df3-efc495801390")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR16")
+					(reference "#PWRTAR18")
 					(unit 1)
 				)
 			)
@@ -26832,8 +27102,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "fc46f94d-1527-5f18-b65a-474c2eb6b900")
-		(property "Reference" "#PWRTAR17"
+		(uuid "e1c837a6-bc38-5e14-9640-0c027004872b")
+		(property "Reference" "#PWRTAR19"
 			(at 83.82 195.58 0)
 			(effects
 				(font
@@ -26860,12 +27130,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "a3bea746-2e5c-5edf-868d-35b6dc5339c8")
+			(uuid "dbc4c4ac-c958-5a44-83bc-b99e217412b4")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR17")
+					(reference "#PWRTAR19")
 					(unit 1)
 				)
 			)
@@ -26992,8 +27262,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "1731040c-6d10-5b92-ab38-082ae806d809")
-		(property "Reference" "#PWRTAR18"
+		(uuid "485c3589-c2d2-507f-9caf-1649fb661ef8")
+		(property "Reference" "#PWRTAR20"
 			(at 88.9 205.74 0)
 			(effects
 				(font
@@ -27020,12 +27290,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "43c8a443-e29e-5bb0-8df3-efc495801390")
+			(uuid "5505e960-bf68-5ed1-a4be-127f5fa11e7c")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR18")
+					(reference "#PWRTAR20")
 					(unit 1)
 				)
 			)
@@ -27131,8 +27401,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "e1c837a6-bc38-5e14-9640-0c027004872b")
-		(property "Reference" "#PWRTAR19"
+		(uuid "4ef8d32b-4fa5-5b69-88f0-6bf35e59c65f")
+		(property "Reference" "#PWRTAR21"
 			(at 114.3 205.74 0)
 			(effects
 				(font
@@ -27159,12 +27429,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "dbc4c4ac-c958-5a44-83bc-b99e217412b4")
+			(uuid "e07ab20d-73d4-5dfb-9a72-8284acdbc94f")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR19")
+					(reference "#PWRTAR21")
 					(unit 1)
 				)
 			)
@@ -27394,8 +27664,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "485c3589-c2d2-507f-9caf-1649fb661ef8")
-		(property "Reference" "#PWRTAR20"
+		(uuid "63b28566-6ac4-55cc-9803-8c22ad3c2a68")
+		(property "Reference" "#PWRTAR22"
 			(at 78.74 228.6 0)
 			(effects
 				(font
@@ -27422,12 +27692,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "5505e960-bf68-5ed1-a4be-127f5fa11e7c")
+			(uuid "719e1279-e23d-5b02-91e0-dc0fc98071ee")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR20")
+					(reference "#PWRTAR22")
 					(unit 1)
 				)
 			)
@@ -27441,8 +27711,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "4ef8d32b-4fa5-5b69-88f0-6bf35e59c65f")
-		(property "Reference" "#PWRTAR21"
+		(uuid "c87ec3d9-348e-5762-8168-d753c003635b")
+		(property "Reference" "#PWRTAR23"
 			(at 101.6 226.06 0)
 			(effects
 				(font
@@ -27469,12 +27739,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "e07ab20d-73d4-5dfb-9a72-8284acdbc94f")
+			(uuid "6b468d59-d117-57d9-ae1a-52ac42bbb75d")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR21")
+					(reference "#PWRTAR23")
 					(unit 1)
 				)
 			)
@@ -27676,8 +27946,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "63b28566-6ac4-55cc-9803-8c22ad3c2a68")
-		(property "Reference" "#PWRTAR22"
+		(uuid "ee5b78e3-1228-5624-ba08-32b5fa57e9d9")
+		(property "Reference" "#PWRTAR24"
 			(at 78.74 256.54 0)
 			(effects
 				(font
@@ -27704,12 +27974,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "719e1279-e23d-5b02-91e0-dc0fc98071ee")
+			(uuid "4d51d2d5-4bb9-5db4-b186-83137198c947")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR22")
+					(reference "#PWRTAR24")
 					(unit 1)
 				)
 			)
@@ -27733,8 +28003,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "c87ec3d9-348e-5762-8168-d753c003635b")
-		(property "Reference" "#PWRTAR23"
+		(uuid "6251ef74-9812-5066-8f03-c8b32987e1b3")
+		(property "Reference" "#PWRTAR25"
 			(at 104.14 254 0)
 			(effects
 				(font
@@ -27761,12 +28031,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "6b468d59-d117-57d9-ae1a-52ac42bbb75d")
+			(uuid "416cbb5f-0ba9-5ce8-804c-82c44f066f06")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR23")
+					(reference "#PWRTAR25")
 					(unit 1)
 				)
 			)
@@ -27968,8 +28238,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "ee5b78e3-1228-5624-ba08-32b5fa57e9d9")
-		(property "Reference" "#PWRTAR24"
+		(uuid "2cfcff65-c0b3-5990-addb-edc3ee1e1484")
+		(property "Reference" "#PWRTAR26"
 			(at 78.74 281.94 0)
 			(effects
 				(font
@@ -27996,12 +28266,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "4d51d2d5-4bb9-5db4-b186-83137198c947")
+			(uuid "277fc4be-cfb4-5292-8fd8-27b393631c7e")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR24")
+					(reference "#PWRTAR26")
 					(unit 1)
 				)
 			)
@@ -28025,8 +28295,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "6251ef74-9812-5066-8f03-c8b32987e1b3")
-		(property "Reference" "#PWRTAR25"
+		(uuid "6e5e00e3-98a8-5d8f-bc62-3bc5461a387b")
+		(property "Reference" "#PWRTAR27"
 			(at 104.14 279.4 0)
 			(effects
 				(font
@@ -28053,12 +28323,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "416cbb5f-0ba9-5ce8-804c-82c44f066f06")
+			(uuid "0e845aca-69a0-52d7-b754-a1d47f3846de")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR25")
+					(reference "#PWRTAR27")
 					(unit 1)
 				)
 			)
@@ -28184,8 +28454,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "2cfcff65-c0b3-5990-addb-edc3ee1e1484")
-		(property "Reference" "#PWRTAR26"
+		(uuid "27b3603f-8cc4-5551-b758-984b39d9f865")
+		(property "Reference" "#PWRTAR28"
 			(at 276.86 210.82 0)
 			(effects
 				(font
@@ -28212,12 +28482,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "277fc4be-cfb4-5292-8fd8-27b393631c7e")
+			(uuid "550a8573-72ee-5001-a83a-e8820c9cd743")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR26")
+					(reference "#PWRTAR28")
 					(unit 1)
 				)
 			)
@@ -28344,8 +28614,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "6e5e00e3-98a8-5d8f-bc62-3bc5461a387b")
-		(property "Reference" "#PWRTAR27"
+		(uuid "ae79a2d3-81c7-5a2c-b39f-325c3a23a41c")
+		(property "Reference" "#PWRTAR29"
 			(at 281.94 220.98 0)
 			(effects
 				(font
@@ -28372,12 +28642,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "0e845aca-69a0-52d7-b754-a1d47f3846de")
+			(uuid "b6dd6d8a-304b-5035-a6d7-857750294348")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR27")
+					(reference "#PWRTAR29")
 					(unit 1)
 				)
 			)
@@ -28483,8 +28753,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "27b3603f-8cc4-5551-b758-984b39d9f865")
-		(property "Reference" "#PWRTAR28"
+		(uuid "ba88fd97-ab9f-5be8-bc99-cc38820d6058")
+		(property "Reference" "#PWRTAR30"
 			(at 307.34 220.98 0)
 			(effects
 				(font
@@ -28511,12 +28781,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "550a8573-72ee-5001-a83a-e8820c9cd743")
+			(uuid "a91af2f3-6e1a-5470-b1ca-7dfa39c84c90")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR28")
+					(reference "#PWRTAR30")
 					(unit 1)
 				)
 			)
@@ -28524,7 +28794,7 @@
 	)
 	(global_label "TGT_RTCK_3V3"
 		(shape input)
-		(at 269.24 228.6 180)
+		(at 228.6 228.6 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -28534,12 +28804,141 @@
 		)
 		(uuid "43ee8a7b-efa7-58f8-b25f-f526381a25dd")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 269.24 228.6 0)
+			(at 228.6 228.6 0)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
 				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 238.76 232.41 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "afbcc891-3c52-5775-9b04-09cc83b6ae97")
+		(property "Reference" "R193"
+			(at 241.3 231.14 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100k"
+			(at 241.3 233.68 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 238.76 232.41 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 238.76 232.41 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Description" "RTCK low with no target supply"
+			(at 238.76 232.41 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C25741"
+			(at 238.76 232.41 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "0af9f434-0d7f-513b-91f8-c47d3f35a8ac")
+		)
+		(pin "2"
+			(uuid "d538f29f-3ffa-5e98-949a-73fee11c5201")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
+					(reference "R193")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 238.76 238.76 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "6f9d5298-26e7-5466-8e38-eaa73bba0db2")
+		(property "Reference" "#PWRTAR31"
+			(at 238.76 238.76 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 238.76 242.57 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 238.76 238.76 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "37f723e5-bf37-522a-a0fa-9d36a6ccad1f")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
+					(reference "#PWRTAR31")
+					(unit 1)
+				)
 			)
 		)
 	)
@@ -28565,6 +28964,135 @@
 		)
 	)
 	(symbol
+		(lib_id "Device:R")
+		(at 271.78 237.49 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "60bb8294-a63b-5d13-8e97-3f99a2ae63f1")
+		(property "Reference" "R194"
+			(at 274.32 236.22 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100k"
+			(at 274.32 238.76 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 271.78 237.49 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 271.78 237.49 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Description" "An unpowered target reads as held in reset"
+			(at 271.78 237.49 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C25741"
+			(at 271.78 237.49 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "e0d98eb1-090c-5685-aeb7-0f660d6b4192")
+		)
+		(pin "2"
+			(uuid "38e8ddae-0e32-5097-85ec-5099cd87c494")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
+					(reference "R194")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 271.78 243.84 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "d98b5e72-0c25-540a-a94d-692bb246867d")
+		(property "Reference" "#PWRTAR32"
+			(at 271.78 243.84 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 271.78 247.65 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 271.78 243.84 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "b9da6d18-7325-56e2-a1b7-9e711880aff1")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
+					(reference "#PWRTAR32")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "power:GND")
 		(at 279.4 241.3 0)
 		(unit 1)
@@ -28572,8 +29100,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "ae79a2d3-81c7-5a2c-b39f-325c3a23a41c")
-		(property "Reference" "#PWRTAR29"
+		(uuid "6edbf742-93dc-5149-a0fa-d5fd8d80d36a")
+		(property "Reference" "#PWRTAR33"
 			(at 279.4 241.3 0)
 			(effects
 				(font
@@ -28600,12 +29128,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "b6dd6d8a-304b-5035-a6d7-857750294348")
+			(uuid "d829c290-97ef-5046-894d-c9fa71c762e3")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR29")
+					(reference "#PWRTAR33")
 					(unit 1)
 				)
 			)
@@ -28619,8 +29147,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "ba88fd97-ab9f-5be8-bc99-cc38820d6058")
-		(property "Reference" "#PWRTAR30"
+		(uuid "ba816c40-5b87-56ce-bebc-eb5f987b73e3")
+		(property "Reference" "#PWRTAR34"
 			(at 294.64 246.38 0)
 			(effects
 				(font
@@ -28647,12 +29175,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "a91af2f3-6e1a-5470-b1ca-7dfa39c84c90")
+			(uuid "3ed7220f-9fe7-56b5-abbb-15fae4aababe")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR30")
+					(reference "#PWRTAR34")
 					(unit 1)
 				)
 			)
@@ -28758,8 +29286,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "6f9d5298-26e7-5466-8e38-eaa73bba0db2")
-		(property "Reference" "#PWRTAR31"
+		(uuid "283dfcd7-43fb-5360-ab70-a627c02f4db6")
+		(property "Reference" "#PWRTAR35"
 			(at 325.12 238.76 0)
 			(effects
 				(font
@@ -28786,12 +29314,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "37f723e5-bf37-522a-a0fa-9d36a6ccad1f")
+			(uuid "f2905c14-f457-5b1a-a973-25d35ae1ddc2")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR31")
+					(reference "#PWRTAR35")
 					(unit 1)
 				)
 			)
@@ -28939,8 +29467,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "d98b5e72-0c25-540a-a94d-692bb246867d")
-		(property "Reference" "#PWRTAR32"
+		(uuid "e939dd6f-1acf-5ea9-a0e6-bb744a3ab1c5")
+		(property "Reference" "#PWRTAR36"
 			(at 223.52 53.34 0)
 			(effects
 				(font
@@ -28967,12 +29495,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "b9da6d18-7325-56e2-a1b7-9e711880aff1")
+			(uuid "73f530a9-8c28-5ca1-83ea-79aac894dd10")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR32")
+					(reference "#PWRTAR36")
 					(unit 1)
 				)
 			)
@@ -28986,8 +29514,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "6edbf742-93dc-5149-a0fa-d5fd8d80d36a")
-		(property "Reference" "#PWRTAR33"
+		(uuid "3429e917-fc37-5417-bf6f-f3791b946736")
+		(property "Reference" "#PWRTAR37"
 			(at 198.12 48.26 0)
 			(effects
 				(font
@@ -29014,12 +29542,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "d829c290-97ef-5046-894d-c9fa71c762e3")
+			(uuid "884744bd-ee04-5ca1-a11a-017ccd56e4c5")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR33")
+					(reference "#PWRTAR37")
 					(unit 1)
 				)
 			)
@@ -29125,8 +29653,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "ba816c40-5b87-56ce-bebc-eb5f987b73e3")
-		(property "Reference" "#PWRTAR34"
+		(uuid "40137baf-d8f3-5f65-a8a2-7793621e26c3")
+		(property "Reference" "#PWRTAR38"
 			(at 203.2 58.42 0)
 			(effects
 				(font
@@ -29153,12 +29681,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "3ed7220f-9fe7-56b5-abbb-15fae4aababe")
+			(uuid "ac871a67-53ba-5032-b01e-e3e60809f895")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR34")
+					(reference "#PWRTAR38")
 					(unit 1)
 				)
 			)
@@ -29172,8 +29700,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "283dfcd7-43fb-5360-ab70-a627c02f4db6")
-		(property "Reference" "#PWRTAR35"
+		(uuid "0a6bb78f-0c48-5aa0-bba6-7ae235257f6c")
+		(property "Reference" "#PWRTAR39"
 			(at 210.82 78.74 0)
 			(effects
 				(font
@@ -29200,12 +29728,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "f2905c14-f457-5b1a-a973-25d35ae1ddc2")
+			(uuid "7c4053f1-03b8-51bf-b66d-4c276692a2ee")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR35")
+					(reference "#PWRTAR39")
 					(unit 1)
 				)
 			)
@@ -29508,8 +30036,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "e939dd6f-1acf-5ea9-a0e6-bb744a3ab1c5")
-		(property "Reference" "#PWRTAR36"
+		(uuid "8e4d1cf8-2ffd-570d-9418-cd5bdc1054cb")
+		(property "Reference" "#PWRTAR40"
 			(at 203.2 129.54 0)
 			(effects
 				(font
@@ -29536,12 +30064,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "73f530a9-8c28-5ca1-83ea-79aac894dd10")
+			(uuid "3765aad8-8f19-5f14-b433-e727f13e6797")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR36")
+					(reference "#PWRTAR40")
 					(unit 1)
 				)
 			)
@@ -29658,8 +30186,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "3429e917-fc37-5417-bf6f-f3791b946736")
-		(property "Reference" "#PWRTAR37"
+		(uuid "48469664-f4f0-5068-9466-efd4ba19f494")
+		(property "Reference" "#PWRTAR41"
 			(at 213.36 129.54 0)
 			(effects
 				(font
@@ -29686,12 +30214,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "884744bd-ee04-5ca1-a11a-017ccd56e4c5")
+			(uuid "d321f205-9111-56ba-93a0-3f7c62c3282d")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR37")
+					(reference "#PWRTAR41")
 					(unit 1)
 				)
 			)
@@ -29863,8 +30391,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "40137baf-d8f3-5f65-a8a2-7793621e26c3")
-		(property "Reference" "#PWRTAR38"
+		(uuid "ee3c3dd9-9f50-52a5-bbd8-73eed01e7cf6")
+		(property "Reference" "#PWRTAR42"
 			(at 215.9 180.34 0)
 			(effects
 				(font
@@ -29891,12 +30419,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "ac871a67-53ba-5032-b01e-e3e60809f895")
+			(uuid "28910d53-b1c5-5662-ad09-dcc136f8ab3b")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR38")
+					(reference "#PWRTAR42")
 					(unit 1)
 				)
 			)
@@ -30056,8 +30584,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "0a6bb78f-0c48-5aa0-bba6-7ae235257f6c")
-		(property "Reference" "#PWRTAR39"
+		(uuid "bce86171-f47d-5e30-90e6-83c0619fb96a")
+		(property "Reference" "#PWRTAR43"
 			(at 215.9 220.98 0)
 			(effects
 				(font
@@ -30084,12 +30612,185 @@
 			)
 		)
 		(pin "1"
-			(uuid "7c4053f1-03b8-51bf-b66d-4c276692a2ee")
+			(uuid "54004bff-cf5e-5ea2-b1d1-415ee313c213")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR39")
+					(reference "#PWRTAR43")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Power_Protection:TPD4E05U06DQA")
+		(at 215.9 246.38 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "33bf2458-b742-53e2-b613-404579a5fe23")
+		(property "Reference" "U55"
+			(at 222.25 259.08 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "TPD4E05U06DQAR"
+			(at 222.25 261.62 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Package_SON:USON-10_2.5x1.0mm_P0.5mm"
+			(at 215.9 246.38 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 215.9 246.38 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Description" "Channels 3 and 4 free"
+			(at 215.9 246.38 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C138714"
+			(at 215.9 246.38 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "29019230-ebc1-5bc6-8a4f-ee56e5828e14")
+		)
+		(pin "2"
+			(uuid "fe680265-2bae-56be-bddd-28cc2598919a")
+		)
+		(pin "3"
+			(uuid "57f76212-e234-5d6c-8886-4827bbb98f62")
+		)
+		(pin "4"
+			(uuid "a16d29e1-ec0d-56ec-81ba-54ff28048393")
+		)
+		(pin "5"
+			(uuid "46d3bea2-a68b-5eff-8af3-976f452de288")
+		)
+		(pin "6"
+			(uuid "5c62bf74-67bf-5de5-a6f1-23be139aa109")
+		)
+		(pin "7"
+			(uuid "2348b428-0e2b-5893-ba96-ee063c6e0766")
+		)
+		(pin "8"
+			(uuid "7c67c0f3-a26e-515d-9a8b-85158bf1d7eb")
+		)
+		(pin "9"
+			(uuid "85a753eb-1072-5179-aa6f-9aeb9cf4580e")
+		)
+		(pin "10"
+			(uuid "7005a01c-d5b1-5da8-9938-775a20fc75f0")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
+					(reference "U55")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(label "TGT_RTCK"
+		(at 198.12 243.84 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "0b52e5ad-a741-5783-89a7-dfc0b86d5ae6")
+	)
+	(label "TGT_DETECT"
+		(at 198.12 248.92 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "4efa1fcd-6b5e-5abc-9b4b-d9f6c62548eb")
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 215.9 261.62 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "3b35b0d6-ff81-5db5-ac83-abb2aee4621d")
+		(property "Reference" "#PWRTAR44"
+			(at 215.9 261.62 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 215.9 265.43 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 215.9 261.62 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "7064aa2d-6866-5516-85dd-5aa722fb6e26")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
+					(reference "#PWRTAR44")
 					(unit 1)
 				)
 			)
@@ -30343,8 +31044,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "8e4d1cf8-2ffd-570d-9418-cd5bdc1054cb")
-		(property "Reference" "#PWRTAR40"
+		(uuid "d0f6ea9a-737c-5ab0-b0a0-8a26a3825485")
+		(property "Reference" "#PWRTAR45"
 			(at 302.26 127 0)
 			(effects
 				(font
@@ -30372,12 +31073,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "3765aad8-8f19-5f14-b433-e727f13e6797")
+			(uuid "ac67c09d-8c9d-5e2c-b8e6-d9093ad658a6")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR40")
+					(reference "#PWRTAR45")
 					(unit 1)
 				)
 			)
@@ -30483,7 +31184,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "4efa1fcd-6b5e-5abc-9b4b-d9f6c62548eb")
+		(uuid "f4118232-10bd-5942-b03c-9421034a665d")
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -30575,8 +31276,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "48469664-f4f0-5068-9466-efd4ba19f494")
-		(property "Reference" "#PWRTAR41"
+		(uuid "4de41ee3-537d-585d-bb6b-97010266f08a")
+		(property "Reference" "#PWRTAR46"
 			(at 276.86 121.92 0)
 			(effects
 				(font
@@ -30603,12 +31304,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "d321f205-9111-56ba-93a0-3f7c62c3282d")
+			(uuid "cac388da-1d65-5446-b03f-18d0c736422f")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR41")
+					(reference "#PWRTAR46")
 					(unit 1)
 				)
 			)
@@ -30810,8 +31511,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "ee3c3dd9-9f50-52a5-bbd8-73eed01e7cf6")
-		(property "Reference" "#PWRTAR42"
+		(uuid "5db15c18-947a-5f5b-ae67-b9be6c33fde2")
+		(property "Reference" "#PWRTAR47"
 			(at 345.44 182.88 0)
 			(effects
 				(font
@@ -30838,12 +31539,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "28910d53-b1c5-5662-ad09-dcc136f8ab3b")
+			(uuid "bfc3606f-0b59-550a-a479-9e386b1d11eb")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR42")
+					(reference "#PWRTAR47")
 					(unit 1)
 				)
 			)
@@ -30904,6 +31605,30 @@
 	(no_connect
 		(at 203.2 198.12)
 		(uuid "af936176-fb0a-5b5b-b3b9-778bceb70aa2")
+	)
+	(no_connect
+		(at 228.6 243.84)
+		(uuid "fcd60744-6d30-5a33-8e9a-3bee6be1b2a4")
+	)
+	(no_connect
+		(at 228.6 248.92)
+		(uuid "d1c90ebe-d09f-5591-9b03-6a262360b13a")
+	)
+	(no_connect
+		(at 228.6 254)
+		(uuid "bf0399c5-66f9-5c87-b8f7-84a339cd7c8e")
+	)
+	(no_connect
+		(at 228.6 238.76)
+		(uuid "026c96cd-b541-5944-b729-c9cb19145754")
+	)
+	(no_connect
+		(at 203.2 254)
+		(uuid "92496758-236b-584f-9b9e-da87a380210d")
+	)
+	(no_connect
+		(at 203.2 238.76)
+		(uuid "b3367ac9-4fa4-593d-b249-b9ecad60cd22")
 	)
 	(wire
 		(pts
@@ -31392,13 +32117,24 @@
 	(wire
 		(pts
 			(xy 63.5 162.56)
+			(xy 71.12 162.56)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "93219e6b-0316-5590-a75c-27fcecd38eb3")
+	)
+	(wire
+		(pts
+			(xy 71.12 162.56)
 			(xy 91.44 162.56)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "82f86924-d257-5fd9-bd58-bbc536c7368c")
+		(uuid "17e79d5e-e174-518a-97a1-dcc7db2db854")
 	)
 	(wire
 		(pts
@@ -31425,13 +32161,24 @@
 	(wire
 		(pts
 			(xy 63.5 167.64)
+			(xy 71.12 167.64)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0607db4f-7cba-56d5-96fa-8a74f95d8c19")
+	)
+	(wire
+		(pts
+			(xy 71.12 167.64)
 			(xy 91.44 167.64)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "3185be17-8ddf-55b7-918b-0edf09997773")
+		(uuid "6ca4b909-2cc0-526e-a3da-5261468e5671")
 	)
 	(wire
 		(pts
@@ -31454,6 +32201,28 @@
 			(type default)
 		)
 		(uuid "352d39a6-0a35-53ca-ad4c-7e913796ccbf")
+	)
+	(wire
+		(pts
+			(xy 71.12 154.94)
+			(xy 71.12 152.4)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2a1748ba-d348-5b05-8a8b-cc2d22572cc6")
+	)
+	(wire
+		(pts
+			(xy 71.12 175.26)
+			(xy 71.12 182.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c77c4d4a-bd32-5e92-b841-67d6ac7437ea")
 	)
 	(wire
 		(pts
@@ -31898,24 +32667,68 @@
 	(wire
 		(pts
 			(xy 284.48 228.6)
-			(xy 269.24 228.6)
+			(xy 238.76 228.6)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "724c18f6-af9f-5ed2-8ec7-5d1fa07b617d")
+		(uuid "826eddba-0530-5540-a447-78a82c8b48d0")
+	)
+	(wire
+		(pts
+			(xy 238.76 228.6)
+			(xy 228.6 228.6)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e97ba065-2fa9-5848-b8f1-b9090ec34628")
+	)
+	(wire
+		(pts
+			(xy 238.76 236.22)
+			(xy 238.76 238.76)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e51b6100-2ef3-51ed-861b-8f7189bcf99f")
 	)
 	(wire
 		(pts
 			(xy 284.48 233.68)
+			(xy 271.78 233.68)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "110465bb-7195-5f4d-ad53-6fea3a60a7f9")
+	)
+	(wire
+		(pts
+			(xy 271.78 233.68)
 			(xy 269.24 233.68)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "e1935f12-3db0-52b8-8072-27df31f23e5a")
+		(uuid "6fc1556f-3dde-5383-8971-08cf12adbe7f")
+	)
+	(wire
+		(pts
+			(xy 271.78 241.3)
+			(xy 271.78 243.84)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "71425b29-b0eb-5513-a32a-b3fab1268728")
 	)
 	(wire
 		(pts
@@ -32282,6 +33095,39 @@
 	)
 	(wire
 		(pts
+			(xy 203.2 243.84)
+			(xy 198.12 243.84)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0931172d-9585-50ff-90c3-39244131c26c")
+	)
+	(wire
+		(pts
+			(xy 203.2 248.92)
+			(xy 198.12 248.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "5fe5aa51-f5c1-509e-9c7c-ccb5a1a701b9")
+	)
+	(wire
+		(pts
+			(xy 215.9 259.08)
+			(xy 215.9 261.62)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f4898110-e05f-5286-a388-a4cca8cbd3d0")
+	)
+	(wire
+		(pts
 			(xy 325.12 119.38)
 			(xy 330.2 119.38)
 		)
@@ -32567,6 +33413,18 @@
 		(uuid "d8bbfd54-0d26-550c-8d62-4a582eba6664")
 	)
 	(junction
+		(at 71.12 162.56)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "401cc8d9-66ba-510f-8f12-394062dc2c5f")
+	)
+	(junction
+		(at 71.12 167.64)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "cfe11e62-f383-5ebf-8afd-a3d8f4cd687d")
+	)
+	(junction
 		(at 78.74 71.12)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -32673,6 +33531,18 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "9696fb92-fabe-527c-887e-78a39c5aa8cc")
+	)
+	(junction
+		(at 238.76 228.6)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "8ca79358-0edf-58cc-95bd-2b9a91a1ae66")
+	)
+	(junction
+		(at 271.78 233.68)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "57d00d98-7f0b-5000-9251-82db12167779")
 	)
 	(junction
 		(at 276.86 132.08)

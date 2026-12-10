@@ -651,6 +651,13 @@ ESD = ("Power_Protection:TPD4E05U06DQA", "TPD4E05U06DQAR", "Package_SON:USON-10_
 c.part("U23", *ESD, {1: "TGT_SWDIO", 2: "TGT_SWCLK", 4: "TGT_SWO", 5: "TGT_TDI", 3: "GND", 8: "GND"},
        "ESD at the connectors, flow-through")
 c.part("U24", *ESD, {1: "TGT_NRST", 2: "TGT_IO0", 4: "TGT_UART_TX", 5: "TGT_UART_RX", 3: "GND", 8: "GND"})
+c.part("U55", *ESD, {1: "TGT_RTCK", 2: "TGT_DETECT", 3: "GND", 8: "GND"}, "Channels 3 and 4 free")
+# Translators high-Z on both sides with the target unpowered: defined levels on the FPGA inputs. External,
+# since the UCF pulls only exist once the FPGA is configured.
+c.R("R193", "100k", "TGT_RTCK_3V3", "GND", note="RTCK low with no target supply")
+c.R("R194", "100k", "TGT_NRST_IN", "GND", note="An unpowered target reads as held in reset")
+c.R("R195", "100k", "+3V3", "TGT_SWO_3V3", note="Serial line idle high")
+c.R("R196", "100k", "TGT_UART_RX_3V3", "+3V3", note="Serial line idle high")
 
 # --------------------------------------------------------------------------------------------
 c.block("Target supply: TPS63020 buck-boost 1.4-5.2 V set by DAC, INA226 monitor")

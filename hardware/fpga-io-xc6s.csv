@@ -1,0 +1,103 @@
+signal,group,bank,pin,dir,to,note
+FPGA_QSPI_CLK,mcu_clk,2,gclk,in,PF4,OCTOSPI2 clock
+FPGA_REFCLK,mcu_clk,2,gclk,in,PC9,"50 MHz from MCO2, PLL input"
+FPGA_QSPI_NCS,mcu_link,2,,in,PG12,
+FPGA_QSPI_IO0,mcu_qspi,2,,io,PF0,DDR cells
+FPGA_QSPI_IO1,mcu_qspi,2,,io,PF1,DDR cells
+FPGA_QSPI_IO2,mcu_qspi,2,,io,PF2,DDR cells
+FPGA_QSPI_IO3,mcu_qspi,2,,io,PF3,DDR cells
+FPGA_IRQ,mcu_link,2,,out,PG3,
+PPS,mcu_link,2,,in,PG8,PTP second
+FIELD_RX,listen,2,,in,PD0,"listen only, timestamped"
+FIELD_TX,listen,2,,in,PD1,"listen only, timestamped"
+RS485_DE,listen,2,,in,PG15,"listen only, timestamped"
+SHIELD_UART_TX,listen,2,,in,PC12,"listen only, timestamped"
+SHIELD_UART_RX,listen,2,,in,PD2,"listen only, timestamped"
+HANDLER_IN0,handler_in,2,,in,J_HANDLER,"optocoupler output, 5-24 V input"
+HANDLER_IN1,handler_in,2,,in,J_HANDLER,"optocoupler output, 5-24 V input"
+HANDLER_OUT0,handler_out,2,,out,J_HANDLER,"optocoupler LED, open-collector output"
+HANDLER_OUT1,handler_out,2,,out,J_HANDLER,"optocoupler LED, open-collector output"
+HANDLER_OUT2,handler_out,2,,out,J_HANDLER,"optocoupler LED, open-collector output"
+HANDLER_OUT3,handler_out,2,,out,J_HANDLER,"optocoupler LED, open-collector output"
+TGT_SWCLK_3V3,target,1,,out,J_TARGET,"SWCLK / TCK, DDR cell"
+TGT_SWDIO_3V3,target,1,,io,J_TARGET,"SWDIO / TMS, DDR cells"
+TGT_SWDIO_DIR,target,1,,out,J_TARGET,SWDIO translator direction
+TGT_TDI_3V3,target,1,,out,J_TARGET,
+TGT_SWO_3V3,target,1,,in,J_TARGET,"SWO, DDR cell at 137.5 MHz"
+TGT_TDO_3V3,target,1,,in,J_TARGET,"same net as SWO, engine clock"
+TGT_UART_RX_3V3,target,1,,in,J_TARGET,
+TGT_UART_TX_3V3,target,1,,out,J_TARGET,
+TGT_IO0_3V3,target,1,,out,J_TARGET,2N7002
+TGT_NRST_3V3,target,1,,out,J_TARGET,2N7002
+TGT_NRST_IN,target,1,,in,J_TARGET,"nRST read back, protected"
+TGT_RTCK_3V3,target,1,,in,J_TARGET,"STDC14 pin 9, no gateware yet"
+TGT_OUT_DIR,target,1,,out,J_TARGET,direction of the SWCLK / TDI translator: releases the target port
+TGT_UART_DIR,target,1,,out,J_TARGET,direction of the UART TX translator
+TGT_DETECT_N,target,1,,in,J_TARGET,"STDC14 pin 11 GNDDetect, pulled up: low when a target is seated"
+PMOD_B0,pmod_b,1,,io,J_PMOD_B,also the test access
+PMOD_B1,pmod_b,1,,io,J_PMOD_B,also the test access
+PMOD_B2,pmod_b,1,,io,J_PMOD_B,also the test access
+PMOD_B3,pmod_b,1,,io,J_PMOD_B,also the test access
+PMOD_B4,pmod_b,1,,io,J_PMOD_B,also the test access
+PMOD_B5,pmod_b,1,,io,J_PMOD_B,also the test access
+PMOD_B6,pmod_b,1,,io,J_PMOD_B,also the test access
+PMOD_B7,pmod_b,1,,io,J_PMOD_B,also the test access
+SHIELD_IO0,shield_io_lo,3,gclk,io,J_SHIELD_IO,33 ohm series
+SHIELD_IO1,shield_io_lo,3,gclk,io,J_SHIELD_IO,33 ohm series
+SHIELD_IO2,shield_io_lo,3,,io,J_SHIELD_IO,33 ohm series
+SHIELD_IO3,shield_io_lo,3,,io,J_SHIELD_IO,33 ohm series
+SHIELD_IO4,shield_io_lo,3,,io,J_SHIELD_IO,33 ohm series
+SHIELD_IO5,shield_io_lo,3,,io,J_SHIELD_IO,33 ohm series
+SHIELD_IO6,shield_io_lo,3,,io,J_SHIELD_IO,33 ohm series
+SHIELD_IO7,shield_io_lo,3,,io,J_SHIELD_IO,33 ohm series
+SHIELD_IO8,shield_io_lo,3,,io,J_SHIELD_IO,33 ohm series
+SHIELD_IO9,shield_io_lo,3,,io,J_SHIELD_IO,33 ohm series
+SHIELD_IO10,shield_io_lo,3,,io,J_SHIELD_IO,33 ohm series
+SHIELD_IO11,shield_io_lo,3,,io,J_SHIELD_IO,33 ohm series
+SHIELD_IO12,shield_io_lo,3,,io,J_SHIELD_IO,33 ohm series
+SHIELD_IO13,shield_io_lo,3,,io,J_SHIELD_IO,33 ohm series
+SHIELD_IO14,shield_io_lo,3,,io,J_SHIELD_IO,33 ohm series
+SHIELD_IO15,shield_io_lo,3,,io,J_SHIELD_IO,33 ohm series
+SYNC_IN,shield_clk,3,gclk,in,J_SHIELD_SVC,
+SYNC_OUT,shield_svc,3,,out,J_SHIELD_SVC,
+SHIELD_OE_N,shield_svc,3,,out,J_SHIELD_SVC,"open drain, pulled up on the probe"
+LED_LINK,led,3,,out,front panel,series resistor (no current sink on this FPGA)
+LED_SPARE,led,3,,out,front panel,
+SHIELD_IO16,shield_io_hi,0,gclk,io,J_SHIELD_IO,33 ohm series
+SHIELD_IO17,shield_io_hi,0,gclk,io,J_SHIELD_IO,33 ohm series
+SHIELD_IO18,shield_io_hi,0,,io,J_SHIELD_IO,33 ohm series
+SHIELD_IO19,shield_io_hi,0,,io,J_SHIELD_IO,33 ohm series
+SHIELD_IO20,shield_io_hi,0,,io,J_SHIELD_IO,33 ohm series
+SHIELD_IO21,shield_io_hi,0,,io,J_SHIELD_IO,33 ohm series
+SHIELD_IO22,shield_io_hi,0,,io,J_SHIELD_IO,33 ohm series
+SHIELD_IO23,shield_io_hi,0,,io,J_SHIELD_IO,33 ohm series
+SHIELD_IO24,shield_io_hi,0,,io,J_SHIELD_IO,33 ohm series
+SHIELD_IO25,shield_io_hi,0,,io,J_SHIELD_IO,33 ohm series
+SHIELD_IO26,shield_io_hi,0,,io,J_SHIELD_IO,33 ohm series
+SHIELD_IO27,shield_io_hi,0,,io,J_SHIELD_IO,33 ohm series
+SHIELD_IO28,shield_io_hi,0,,io,J_SHIELD_IO,33 ohm series
+SHIELD_IO29,shield_io_hi,0,,io,J_SHIELD_IO,33 ohm series
+SHIELD_IO30,shield_io_hi,0,,io,J_SHIELD_IO,33 ohm series
+SHIELD_IO31,shield_io_hi,0,,io,J_SHIELD_IO,33 ohm series
+PMOD_A0,pmod_a,0,,io,J_PMOD_A,
+PMOD_A1,pmod_a,0,,io,J_PMOD_A,
+PMOD_A2,pmod_a,0,,io,J_PMOD_A,
+PMOD_A3,pmod_a,0,,io,J_PMOD_A,
+PMOD_A4,pmod_a,0,,io,J_PMOD_A,
+PMOD_A5,pmod_a,0,,io,J_PMOD_A,
+PMOD_A6,pmod_a,0,,io,J_PMOD_A,
+PMOD_A7,pmod_a,0,,io,J_PMOD_A,
+CFG_HSWAPEN,config,0,P144,,,"pull-ups during configuration, strapped: never reused"
+SPARE_0_0,spare,0,,io,"test point, bottom side",
+CFG_DOUT,config,1,P74,,,"driven during serial configuration, unused: never reused"
+CFG_CCLK,config,2,P70,,,"configuration clock, from the MCU: never reused"
+CFG_M0,config,2,P69,,,"mode, strapped: slave serial: never reused"
+CFG_DIN,config,2,P65,,,"configuration data, from the MCU: never reused"
+CFG_M1,config,2,P60,,,"mode, strapped: slave serial: never reused"
+CFG_INIT_B,config,2,P39,,,configuration status: never reused
+SPARE_2_0,spare,2,,io,"test point, bottom side",
+SPARE_3_0,spare,3,,io,"test point, bottom side",
+SPARE_3_1,spare,3,,io,"test point, bottom side",
+SPARE_3_2,spare,3,,io,"test point, bottom side",
+SPARE_3_3,spare,3,,io,"test point, bottom side",
+SPARE_3_4,spare,3,,io,"test point, bottom side",

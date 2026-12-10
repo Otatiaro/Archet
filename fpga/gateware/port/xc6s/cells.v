@@ -30,32 +30,52 @@ module SB_IO #(
     localparam DDR_OUT = OT == 4'b0100 || OT == 4'b1000 || OT == 4'b1100;
     localparam REG_OUT = OT == 4'b0101 || OT == 4'b1101 || OT == 4'b1001;
     localparam REG_OE  = OT == 4'b1100 || OT == 4'b1101;
+    // A tile with a DDR input register (IDDR2) cannot also hold an SDR output register
+    // (PhysDesignRules:2004), and an ODDR2 on the data needs one on the enable (LIT:675).
+    // With a registered enable (SWDIO), data and enable are ODDR2 aligned on C0 with
+    // D0 = D1, which behave as one register clocked on the rising edge. With an
+    // unregistered enable (shield and Pmod IOs: released by `armed` without a clock),
+    // the data register stays in the fabric.
+    localparam DDR_IN  = PIN_TYPE[1:0] == 2'b00 && HAS_OE;
 
     // output data
     wire dout;
     generate if (DDR_OUT) begin : g_oddr
-        ODDR2 #(.DDR_ALIGNMENT("NONE"), .SRTYPE("ASYNC")) oddr (
+        ODDR2 #(.DDR_ALIGNMENT("NONE"), .SRTYPE("ASYNC"), .INIT(HAS_OE && !REG_OE)) oddr (
             .Q(dout), .C0(OUTPUT_CLK), .C1(~OUTPUT_CLK), .CE(1'b1),
             .D0(D_OUT_0), .D1(D_OUT_1), .R(1'b0),
             .S(HAS_OE && !REG_OE ? ~OUTPUT_ENABLE : 1'b0));   // shares the set of the T register
+    end else if (REG_OUT && DDR_IN && REG_OE) begin : g_oreg2
+        ODDR2 #(.DDR_ALIGNMENT("C0"), .SRTYPE("ASYNC"), .INIT(1'b0)) oddr (
+            .Q(dout), .C0(OUTPUT_CLK), .C1(~OUTPUT_CLK), .CE(1'b1),
+            .D0(D_OUT_0), .D1(D_OUT_0), .R(1'b0), .S(1'b0));
+    end else if (REG_OUT && DDR_IN) begin : g_oregf
+        reg q = 1'b0;
+        always @(posedge OUTPUT_CLK) q <= D_OUT_0;
+        assign dout = q;
     end else if (REG_OUT) begin : g_oreg
-        (* IOB = "TRUE" *) reg q = 1'b0;
+        (* IOB = "TRUE", keep *) reg q = 1'b0;
         always @(posedge OUTPUT_CLK) q <= D_OUT_0;
         assign dout = q;
     end else begin : g_odir
         assign dout = D_OUT_0;
     end endgenerate
 
-    // output enable (active high here, T of the buffer active low)
-    wire oe;
+    // output enable: T of the buffer, active low. A registered enable is registered
+    // already inverted, so that the register can sit in the IOB (no LUT after it).
+    wire t_n;
     generate if (!HAS_OE) begin : g_oe1
-        assign oe = HAS_OUT;
+        assign t_n = !HAS_OUT;
+    end else if (REG_OE && DDR_IN) begin : g_oereg2
+        ODDR2 #(.DDR_ALIGNMENT("C0"), .SRTYPE("ASYNC"), .INIT(1'b1)) toddr (
+            .Q(t_n), .C0(OUTPUT_CLK), .C1(~OUTPUT_CLK), .CE(1'b1),
+            .D0(~OUTPUT_ENABLE), .D1(~OUTPUT_ENABLE), .R(1'b0), .S(1'b0));
     end else if (REG_OE) begin : g_oereg
-        (* IOB = "TRUE" *) reg q = 1'b0;
-        always @(posedge OUTPUT_CLK) q <= OUTPUT_ENABLE;
-        assign oe = q;
+        (* IOB = "TRUE", keep *) reg q = 1'b1;
+        always @(posedge OUTPUT_CLK) q <= ~OUTPUT_ENABLE;
+        assign t_n = q;
     end else begin : g_oedir
-        assign oe = OUTPUT_ENABLE;
+        assign t_n = ~OUTPUT_ENABLE;
     end endgenerate
 
     // buffer
@@ -75,7 +95,7 @@ module SB_IO #(
             .D0(~OUTPUT_ENABLE), .D1(~OUTPUT_ENABLE), .R(1'b0), .S(~OUTPUT_ENABLE));
         IOBUF iob (.I(dout), .T(t), .O(din), .IO(PACKAGE_PIN));
     end else begin : g_iobuf
-        IOBUF iob (.I(dout), .T(~oe), .O(din), .IO(PACKAGE_PIN));
+        IOBUF iob (.I(dout), .T(t_n), .O(din), .IO(PACKAGE_PIN));
     end endgenerate
 
     // input data

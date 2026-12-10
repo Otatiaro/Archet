@@ -47,7 +47,10 @@ def main():
         f"read_verilog -lib +/xilinx/cells_xtra.v; read_verilog {defs} {srcs}; "
         f"synth_xilinx -family xc6s -top archet_top -flatten -iopad -ise; "
         f"delete t:$scopeinfo; setundef -zero; rename -hide w:*.PACKAGE_PIN w:*.GLOBAL_BUFFER_OUTPUT w:rgb.* w:gb_*.*; "
-        f"write_edif -pvector bra {edf}"])
+        f"attrmvcp -attr IOB -attr ASYNC_REG; "
+        f"attrmap -remove src -remove hdlname -remove force_downto -remove single_bit_vector -remove module_not_derived; "
+        f"attrmap -modattr -remove src -remove hdlname -remove module_not_derived; "
+        f"write_edif -attrprop -pvector bra {edf}"])
     if a.synth_only:
         log = open(os.path.join(out, "yosys.log")).read()
         stat = log[log.rfind("=== archet_top ==="):].splitlines()

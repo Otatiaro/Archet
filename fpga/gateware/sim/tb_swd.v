@@ -133,6 +133,36 @@ module tb_swd;
         errors = errors + 1;
     end
 
+    // SWCLK must not stop (more than 1.5 bit) during an SWD transfer between the start bit
+    // of the request and the sampling of the third ACK bit: target model in REQ, in the
+    // turnaround before the ACK, or in ACK (it leaves ACK on the edge where the host
+    // samples the third bit). Stops elsewhere (between transfers, after the
+    // ACK while the engine decides) are legal SWD and expected. Sequences are not checked:
+    // the target model takes the ones of a line reset for a request.
+    integer n_bad_stop = 0;
+`ifndef TGT_JTAG
+`ifndef TGT_CJTAG
+    real    swclk_t = 0;
+    integer swclk_st = 0, swclk_cnt = 0;
+    reg     swclk_dir = 1'b0;       // the probe drove SWDIO at the last edge
+    always @(posedge t_swclk) begin
+        if (swclk_t > 0 && $realtime - swclk_t > 1.5 * 20.0 * DIV && eng.op == 8'h01 &&
+            ((swclk_st == 1 && swclk_dir) || swclk_st == 2 || swclk_st == 3)) begin
+            if (n_bad_stop < 5)
+                $display("%0t: SWCLK stopped %0.0f ns inside a transfer (target state %0d, count %0d)",
+                         $time, $realtime - swclk_t, swclk_st, swclk_cnt);
+            n_bad_stop = n_bad_stop + 1;
+            errors = errors + 1;
+        end
+        swclk_t = $realtime;
+        swclk_dir = dir_t;
+        #1;
+        swclk_st = g_swd.tgt.st;
+        swclk_cnt = g_swd.tgt.cnt;
+    end
+`endif
+`endif
+
     // --- Command and result helpers ----------------------------------------------------------
     task push_byte(input [7:0] b);
         begin @(posedge sclk) begin t_we <= 1'b1; t_wd <= b; end end

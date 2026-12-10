@@ -34,6 +34,21 @@ RUNS = [
     ("tb_swd", ["-PDIV=1", "-PSDLY=2"]),
     ("tb_swd", ["-PDIV=2", "-PSDLY=2"]),
     ("tb_swd", ["-PDIV=7", "-PSDLY=3"]),
+    ("tb_swd", ["-PDIV=4", "-PSDLY=3"]),
+    # SWD turnaround (TRN: cycles - 1), idle cycles after each transfer, data phase after
+    # WAIT / FAULT (target with ORUNDETECT)
+    ("tb_swd", ["-PDIV=1", "-PSDLY=2", "-PTRN=1"]),
+    ("tb_swd", ["-PDIV=1", "-PSDLY=2", "-PTRN=2"]),
+    ("tb_swd", ["-PDIV=1", "-PSDLY=2", "-PIDLE=1"]),
+    ("tb_swd", ["-PDIV=1", "-PSDLY=2", "-PIDLE=5"]),
+    ("tb_swd", ["-PDIV=1", "-PSDLY=2", "-PDATAPH=1"]),
+    ("tb_swd", ["-PDIV=2", "-PSDLY=2", "-PTRN=2", "-PIDLE=5", "-PDATAPH=1"]),
+    ("tb_swd", ["-PDIV=4", "-PSDLY=3", "-PTRN=3", "-PIDLE=1", "-PDATAPH=1"]),
+    # block read with the result FIFO full: stopped then drained, or read slowly
+    ("tb_swd", ["-PDIV=1", "-PSDLY=2", "-PSTALL=1"]),
+    ("tb_swd", ["-PDIV=1", "-PSDLY=2", "-PSTALL=2"]),
+    ("tb_swd", ["-PDIV=1", "-PSDLY=2", "-PSTALL=2", "-PTRN=1", "-PIDLE=1"]),
+    ("tb_swd", ["-PDIV=4", "-PSDLY=3", "-PSTALL=1"]),
     # JTAG, TDO on its own pin (DDR register on the engine clock): 50 MHz at both points
     # of the window for 5 ns each way, and at its edges for 2 and 10 ns (sweep_swd.py)
     ("tb_swd", ["-DTGT_JTAG", "-PDIV=1", "-PSDLY=2"]),

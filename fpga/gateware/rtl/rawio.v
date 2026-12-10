@@ -194,7 +194,7 @@ module rawio #(
     generate for (gr = 0; gr < NR; gr = gr + 1) begin : g_rule
         reg  [18:0]   cfg = 0;
         reg  [DW-1:0] dly = 0;
-        reg  [DW:0]   cnt = 0;              // top bit: borrow, the delay has elapsed
+        wire [DW:0]   cnt;                  // top bit: borrow, the delay has elapsed
         wire          step = !cfg[18] || tick_us;
         reg  [7:0]    fired = 0;
         reg  [3:0]    missed = 0;
@@ -215,6 +215,9 @@ module rawio #(
         wire          trig = src == SRC_SW ? sw_fire[gr] :
                              src == SRC_PREV ? r_act_q[(gr + NR - 1) % NR] :
                              !wq && ((cfg[6] & (e[0] | e[2])) | (cfg[7] & (e[1] | e[3])));
+        // delay counter: loaded at the trigger, counts down while running (DSP48A1 on XC6S)
+        dsp_cnt #(.W(DW + 1), .DOWN(1)) c_dly (.clk(clk), .load(!run && arm && trig), .d({1'b0, dly}),
+            .en(run && !cnt[DW] && step), .q(cnt));
         always @(posedge clk) begin
             act <= 1'b0;
             xp  <= x1;
@@ -225,12 +228,9 @@ module rawio #(
                     act   <= 1'b1;
                     fired <= fired + 1'b1;
                     if (!cfg[9]) arm <= 1'b0;
-                end else if (step) cnt <= cnt - 1'b1;
+                end
                 if (arm && trig && missed != 4'hF) missed <= missed + 1'b1;
-            end else if (arm && trig) begin
-                run <= 1'b1;
-                cnt <= {1'b0, dly};
-            end
+            end else if (arm && trig) run <= 1'b1;
             if (wcfg) begin
                 cfg     <= wr_data[18:0];
                 arm     <= wr_data[8] && armed;

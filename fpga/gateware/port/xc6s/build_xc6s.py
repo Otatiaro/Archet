@@ -12,7 +12,7 @@ import argparse, glob, os, re, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 GW = os.path.normpath(os.path.join(HERE, "..", ".."))
 RTL = ["lib.v", "qspi_slave.v", "spram_fifo.v", "uplink.v", "swd_engine.v", "swo_path.v",
-       "uart.v", "rawio.v", "regs.v", "archet_top.v"]
+       "uart.v", "dsp_cnt.v", "rawio.v", "regs.v", "archet_top.v"]
 PART = "xc6slx9-2-tqg144"
 
 

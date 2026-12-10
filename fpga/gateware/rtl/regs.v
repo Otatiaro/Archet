@@ -16,7 +16,7 @@ module regs #(
     output reg         rr_valid = 1'b0,
     output reg  [31:0] rr_data,
     // time base
-    output reg  [47:0] now = 0,
+    output wire [47:0] now,          // cycles since configuration
     output reg         tick_us = 1'b0,
     input  wire [1:0]  pps_s,        // DDR samples {middle, start} of the previous cycle
     input  wire [1:0]  sync_s,
@@ -54,9 +54,9 @@ module regs #(
     localparam [31:0] ARM_KEY = 32'h2131_4D41;     // "AM1!"
 
     // --- Time base -------------------------------------------------------------------
+    dsp_cnt #(.W(48)) c_now (.clk(clk), .load(1'b0), .d(48'd0), .en(1'b1), .q(now));   // DSP48A1 on XC6S
     reg [5:0] pre = 0;
     always @(posedge clk) begin
-        now     <= now + 1'b1;
         pre     <= pre == CLK_MHZ - 1 ? 6'd0 : pre + 1'b1;
         tick_us <= pre == CLK_MHZ - 1;
     end

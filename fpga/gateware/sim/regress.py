@@ -12,6 +12,7 @@ RUNS = [
     ("tb_link", ["-PT=25.0"]),
     ("tb_link", ["-PT=40.0"]),
     ("tb_rawio", []),
+    ("tb_dsp", []),                          # DSP48A1 counters of the Spartan-6 build
     ("tb_swo", ["+mode=1", "+rate=50", "+eps=0.03"]),
     ("tb_swo", ["+mode=1", "+rate=50", "+eps=-0.03"]),
     ("tb_swo", ["+mode=1", "+rate=10", "+eps=0.02"]),

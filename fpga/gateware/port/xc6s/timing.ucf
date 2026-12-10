@@ -41,5 +41,8 @@ TIMEGRP "tn_qspi_in" OFFSET = IN 3 ns VALID 7.5 ns BEFORE "qspi_clk" FALLING;
 # bypassed, setup tsr/tsf(IN) = 3 ns: valid at most T/2 - 3 = 7 ns after its edge. (The
 # delay block, used at 50 MHz, moves the sampling point; at 25 MHz the budget is 17 ns.)
 NET "qspi_io<*>" TNM = "tn_qspi_out";
+# Fast output buffers on the four data lines only (8 mA), for this budget.
+NET "qspi_io<*>" SLEW = FAST;
+NET "qspi_io<*>" DRIVE = 8;
 TIMEGRP "tn_qspi_out" OFFSET = OUT 7 ns AFTER "qspi_clk" RISING;
 TIMEGRP "tn_qspi_out" OFFSET = OUT 7 ns AFTER "qspi_clk" FALLING;

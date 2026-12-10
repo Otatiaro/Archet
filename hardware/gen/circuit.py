@@ -428,7 +428,9 @@ def fpga_io():
     """{pin: (net, dir)} of the user IOs, from hardware/fpga-io-xc6s.csv (written by scripts/xc6s_io.py)."""
     with open(os.path.join(HW, "fpga-io-xc6s.csv"), encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
-    io = {row["pin"]: (row["signal"], row["dir"]) for row in rows if row["dir"]}
+    # TDO shares the SWO wire of the connector (decision of 09/12): its FPGA pin joins the SWO net, no part
+    alias = {"TGT_TDO_3V3": "TGT_SWO_3V3"}
+    io = {row["pin"]: (alias.get(row["signal"], row["signal"]), row["dir"]) for row in rows if row["dir"]}
     config = {int(row["pin"]) for row in rows if row["group"] == "config"}
     assert config == FPGA_RESERVED, sorted(config ^ FPGA_RESERVED)
     assert not {int(p) for p in io} & (set(FPGA_CONFIG) | FPGA_RESERVED)
@@ -577,33 +579,49 @@ c.R("R43", "1k", "+3V3", "RMII_MDIO", note="MDIO pull-up (IEEE 802.3 clause 22: 
 
 # --------------------------------------------------------------------------------------------
 c.block("Target: STDC14 and ESP-Prog connectors, SN74LVC translators, open-drain nRST and IO0, ESD")
-# Pinout: hardware/connectors.csv. A side on +3V3 (iCE40 right bank), B side on TGT_VCC, the logic rail the
+# Pinout: hardware/connectors.csv. A side on +3V3 (FPGA bank 1), B side on TGT_VCC, the logic rail the
 # target returns. TI SCES515/SCES516: with either VCC at 0 V both ports are high-Z (Ioff), so an unpowered
-# target sees nothing. DIR is referenced to VCCA, high = A to B.
+# target sees nothing. DIR is referenced to VCCA, high = A to B. Inputs on either side take 5.5 V whatever the
+# supplies: target lines reach the FPGA (3.3 V inputs, not 5 V tolerant) only through a translator.
+# FPGA unconfigured: HSWAPEN is high, every FPGA IO is high-Z with no pull-up; the 1 kΩ pull-downs below set
+# the safe state (translators B to A, MOSFETs off).
 LVC1T45 = ("Logic_LevelTranslator:SN74LVC1T45DBV", "SN74LVC1T45DBVR", "Package_TO_SOT_SMD:SOT-23-6", "C7843")
 LVC2T45 = ("Logic_LevelTranslator:SN74LVC2T45DCUR", "SN74LVC2T45DCUR", "Package_SO:VSSOP-8_2.3x2mm_P0.5mm", "C15741")
 c.part("J7", "Connector_Generic:Conn_02x07_Odd_Even", "STDC14", "Archet:FTSH-107-01-L-DV-K", "C5307809",
        {1: "TGT_VSUP", 2: "TGT_DIR_OUT", 3: "TGT_VCC", 4: "TGT_SWDIO", 5: "GND", 6: "TGT_SWCLK", 7: "GND",
-        8: "TGT_SWO", 10: "TGT_TDI", 11: "GND", 12: "TGT_NRST", 13: "TGT_UART_TX", 14: "TGT_UART_RX"},
-       "Samtec FTSH-107-01-L-DV-K, 2 x 7 1.27 mm keyed shroud, as on the STLINK-V3. Pin 9 (RTCK) not connected")
+        8: "TGT_SWO", 9: "TGT_RTCK", 10: "TGT_TDI", 11: "TGT_DETECT", 12: "TGT_NRST", 13: "TGT_UART_TX",
+        14: "TGT_UART_RX"},
+       "Samtec FTSH-107-01-L-DV-K, 2 x 7 1.27 mm keyed shroud, as on the STLINK-V3. Pin 9 RTCK read by the FPGA "
+       "(U54), pin 11 GNDDetect: grounded by a seated target")
 c.part("J8", "Connector_Generic:Conn_02x03_Odd_Even", "ESP-Prog PROG", "Connector_PinHeader_2.54mm:"
        "PinHeader_2x03_P2.54mm_Vertical", "C492420",
        {1: "TGT_NRST", 2: "TGT_VCC", 3: "TGT_UART_RX", 4: "GND", 5: "TGT_UART_TX", 6: "TGT_IO0"},
        "PZ254V-12-6P. ESP-Prog PROG pinout: EN, VDD, ESP_TXD, GND, ESP_RXD, IO0")
 c.part("U18", *LVC1T45, {1: "+3V3", 2: "GND", 3: "TGT_SWDIO_3V3", 4: "TGT_SWDIO_B", 5: "TGT_SWDIO_DIR",
-                          6: "TGT_VCC"}, "SWDIO / TMS; direction from the iCE40")
-c.part("U19", *LVC2T45, {1: "+3V3", 2: "TGT_SWCLK_3V3", 3: "TGT_TDI_3V3", 4: "GND", 5: "+3V3",
-                          6: "TGT_TDI_B", 7: "TGT_SWCLK_B", 8: "TGT_VCC"}, "SWCLK / TCK and TDI: A to B")
+                          6: "TGT_VCC"}, "SWDIO / TMS; direction from the FPGA")
+c.part("U19", *LVC2T45, {1: "+3V3", 2: "TGT_SWCLK_3V3", 3: "TGT_TDI_3V3", 4: "GND", 5: "TGT_OUT_DIR",
+                          6: "TGT_TDI_B", 7: "TGT_SWCLK_B", 8: "TGT_VCC"},
+       "SWCLK / TCK and TDI: A to B while TGT_OUT_DIR is high; low releases the target port")
 c.part("U20", *LVC2T45, {1: "+3V3", 2: "TGT_SWO_3V3", 3: "TGT_UART_RX_3V3", 4: "GND", 5: "GND",
-                          6: "TGT_UART_RX", 7: "TGT_SWO", 8: "TGT_VCC"}, "SWO / TDO and UART RX: B to A")
-c.part("U21", *LVC1T45, {1: "+3V3", 2: "GND", 3: "TGT_UART_TX_3V3", 4: "TGT_UART_TX_B", 5: "+3V3",
-                          6: "TGT_VCC"}, "UART TX: A to B")
+                          6: "TGT_UART_RX", 7: "TGT_SWO", 8: "TGT_VCC"},
+       "SWO / TDO and UART RX: B to A. TGT_SWO_3V3 goes to two FPGA pins (SWO and TDO)")
+c.part("U21", *LVC1T45, {1: "+3V3", 2: "GND", 3: "TGT_UART_TX_3V3", 4: "TGT_UART_TX_B", 5: "TGT_UART_DIR",
+                          6: "TGT_VCC"}, "UART TX: A to B while TGT_UART_DIR is high; low releases the line")
+c.part("U54", *LVC2T45, {1: "+3V3", 2: "TGT_RTCK_3V3", 3: "TGT_NRST_IN", 4: "GND", 5: "GND",
+                          6: "TGT_NRST", 7: "TGT_RTCK", 8: "TGT_VCC"},
+       "RTCK and nRST read back by the FPGA: B to A. 5.5 V inputs whatever VCCB; a divider would miss VIH with "
+       "a 1.65 V target")
 for ca, cb, u in (("C79", "C80", "U18"), ("C81", "C82", "U19"), ("C83", "C84", "U20"),
-                    ("C85", "C86", "U21")):
+                    ("C85", "C86", "U21"), ("C158", "C159", "U54")):
     c.C(ca, "100nF", "+3V3", "GND", note=f"{u} VCCA")
     c.C(cb, "100nF", "TGT_VCC", "GND", note=f"{u} VCCB")
-c.R("R44", "1k", "TGT_SWDIO_DIR", "GND", note="SWDIO in input (B to A) while the iCE40 is unconfigured: "
-    "its weak pull-ups (128 µA max at 3.3 V) give 0.13 V, under the 0.8 V VIL of DIR")
+c.R("R44", "1k", "TGT_SWDIO_DIR", "GND", note="SWDIO in input (B to A) while the FPGA is unconfigured "
+    "(IOs high-Z, HSWAPEN high)")
+c.R("R188", "1k", "TGT_OUT_DIR", "GND", note="SWCLK / TDI not driven while the FPGA is unconfigured (B to A). "
+    "DIR low makes U19 drive its A side: the gateware puts the FPGA pins in high-Z before dropping DIR")
+c.R("R189", "1k", "TGT_UART_DIR", "GND", note="UART TX not driven while the FPGA is unconfigured; same rule "
+    "as R188 for the A side")
+c.R("R190", "100k", "TGT_RTCK", "GND", note="Defined level: RTCK is often not wired on the target")
 c.R("R45", "33", "TGT_SWDIO_B", "TGT_SWDIO", note="Series termination of the ribbon, as R46-R48")
 c.R("R46", "33", "TGT_SWCLK_B", "TGT_SWCLK")
 c.R("R47", "33", "TGT_TDI_B", "TGT_TDI")
@@ -620,10 +638,11 @@ c.R("R52", "1k", "TGT_DIR_BUF", "TGT_DIR_OUT", note="Limits back-feed into an un
 for q, r, net in (("Q5", "R53", "TGT_NRST"), ("Q6", "R54", "TGT_IO0")):
     c.part(q, "Transistor_FET:2N7002", "2N7002", "Package_TO_SOT_SMD:SOT-23", "C8545",
            {1: net + "_3V3", 2: "GND", 3: net}, "Gate high = line pulled low")
-    c.R(r, "1k", net + "_3V3", "GND", note="Line released while the iCE40 is unconfigured: 0.13 V against "
-        "its weak pull-up, under the 2N7002 threshold")
-c.R("R174", "10k", "TGT_NRST", "TGT_NRST_SENSE", note="nRST readback on PB4 (FT): limits injection from a "
-    "5 V target to 0.2 mA")
+    c.R(r, "1k", net + "_3V3", "GND", note="Line released while the FPGA is unconfigured (IOs high-Z): gate "
+        "held low")
+# Target seated: STDC14 pin 11 (GNDDetect) is grounded by the target cable
+c.R("R191", "10k", "+3V3", "TGT_DETECT", note="High with no target")
+c.R("R192", "1k", "TGT_DETECT", "TGT_DETECT_N", note="Series resistor to the FPGA input; low = target seated")
 # Target VCC sense: PF11 (ADC1_INP2); 200 kΩ also discharges TGT_VCC when no target is connected
 c.R("R55", "100k", "TGT_VCC", "VTREF_SENSE", note="5.5 V -> 2.75 V")
 c.R("R56", "100k", "VTREF_SENSE", "GND")
@@ -923,7 +942,7 @@ c.decouple({
     "C78": "J3:5",
     # Target translators, target supply
     "C79": "U18:1", "C80": "U18:6", "C81": "U19:1", "C82": "U19:8", "C83": "U20:1", "C84": "U20:8",
-    "C85": "U21:1", "C86": "U21:6", "C87": "U22:5",
+    "C85": "U21:1", "C86": "U21:6", "C87": "U22:5", "C158": "U54:1", "C159": "U54:8",
     "C89": "U25:10", "C90": "U25:11", "C91": "U25:1", "C92": "U25:4", "C93": "U25:5", "C94": "U25:4",
     "C96": "U26:6", "C97": "J7:1",
     # UI, flash, field bus

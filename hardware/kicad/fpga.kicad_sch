@@ -27653,7 +27653,7 @@
 			)
 		)
 	)
-	(global_label "TGT_TDO_3V3"
+	(global_label "TGT_SWO_3V3"
 		(shape input)
 		(at 177.8 236.22 0)
 		(fields_autoplaced yes)
@@ -27663,7 +27663,7 @@
 			)
 			(justify left)
 		)
-		(uuid "a3b9c276-f2e8-57aa-a3bd-a6777a86e1dc")
+		(uuid "cccd953d-e58c-588e-9581-101e9866ee8e")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 177.8 236.22 0)
 			(effects

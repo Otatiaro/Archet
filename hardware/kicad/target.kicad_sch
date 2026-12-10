@@ -24140,7 +24140,7 @@
 		)
 		(uuid "8b0ea5e3-24ea-54f1-8143-adf87edd3e36")
 	)
-	(text "iCE40 signals (3.3 V) on the left, translated to TGT_VCC, the logic rail the target returns on T_VCC.\nWith TGT_VCC at 0 V the translators are high-Z on both sides. SWDIO direction from the iCE40, pulled to input (R44)\nwhile the FPGA is unconfigured. nRST and IO0 open drain, as on the ESP-Prog."
+	(text "FPGA signals (3.3 V) on the left, translated to TGT_VCC, the logic rail the target returns on T_VCC.\nWith TGT_VCC at 0 V the translators are high-Z on both sides. FPGA unconfigured: HSWAPEN high, its IOs high-Z, so the\n1 kΩ pull-downs set every DIR to B to A (port not driven) and keep Q5 / Q6 off. nRST and IO0 open drain, as on the ESP-Prog.\nPort release (TGT_OUT_DIR, TGT_UART_DIR low): U19 / U21 then drive their A side, so the gateware sets the FPGA pins\nhigh-Z before dropping DIR. TDO: same wire as SWO, TGT_SWO_3V3 reaches two FPGA pins."
 		(exclude_from_sim no)
 		(at 20.32 25.4 0)
 		(effects
@@ -24150,7 +24150,7 @@
 			)
 			(justify left top)
 		)
-		(uuid "1541dbc2-c149-591f-aaa7-f5a2849cc280")
+		(uuid "b1592de4-c7e7-564b-9133-5b9938ab85a0")
 	)
 	(symbol
 		(lib_id "Logic_LevelTranslator:SN74LVC1T45DBV")
@@ -24199,7 +24199,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "SWDIO / TMS; direction from the iCE40"
+		(property "Description" "SWDIO / TMS; direction from the FPGA"
 			(at 101.6 66.04 0)
 			(effects
 				(font
@@ -24924,7 +24924,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "SWDIO in input (B to A) while the iCE40 is unconfigured: its weak pull-ups (128 µA max at 3.3 V) give 0.13 V, under the 0.8 V VIL of DIR"
+		(property "Description" "SWDIO in input (B to A) while the FPGA is unconfigured (IOs high-Z, HSWAPEN high)"
 			(at 78.74 74.93 0)
 			(effects
 				(font
@@ -25100,7 +25100,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "SWCLK / TCK and TDI: A to B"
+		(property "Description" "SWCLK / TCK and TDI: A to B while TGT_OUT_DIR is high; low releases the target port"
 			(at 101.6 114.3 0)
 			(effects
 				(font
@@ -25725,17 +25725,19 @@
 		)
 		(uuid "c1fd3769-86fd-5351-9dd2-0d1ca29b5c83")
 	)
-	(symbol
-		(lib_id "power:+3V3")
-		(at 86.36 121.92 90)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "bad549d8-7416-5ec5-8c65-fa83ce0a6762")
-		(property "Reference" "#PWRTAR10"
-			(at 86.36 121.92 0)
+	(global_label "TGT_OUT_DIR"
+		(shape input)
+		(at 63.5 121.92 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "1945f11f-81a5-5641-a415-045dfde99115")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 63.5 121.92 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -25743,8 +25745,109 @@
 				(hide yes)
 			)
 		)
-		(property "Value" "+3V3"
-			(at 86.36 118.11 0)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 78.74 125.73 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "5373749c-eaf7-5e7e-98ab-9374fae089ad")
+		(property "Reference" "R188"
+			(at 81.28 124.46 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "1k"
+			(at 81.28 127 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 78.74 125.73 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 78.74 125.73 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Description" "SWCLK / TDI not driven while the FPGA is unconfigured (B to A). DIR low makes U19 drive its A side: the gateware puts the FPGA pins in high-Z before dropping DIR"
+			(at 78.74 125.73 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C11702"
+			(at 78.74 125.73 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "5438ef01-6415-5758-9fc0-0e83494099e2")
+		)
+		(pin "2"
+			(uuid "dc024dc4-1f21-5d19-8d0c-da580057bf19")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
+					(reference "R188")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 78.74 132.08 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "bad549d8-7416-5ec5-8c65-fa83ce0a6762")
+		(property "Reference" "#PWRTAR10"
+			(at 78.74 132.08 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 78.74 135.89 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -25752,7 +25855,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 86.36 121.92 0)
+			(at 78.74 132.08 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -25866,7 +25969,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "SWO / TDO and UART RX: B to A"
+		(property "Description" "SWO / TDO and UART RX: B to A. TGT_SWO_3V3 goes to two FPGA pins (SWO and TDO)"
 			(at 101.6 165.1 0)
 			(effects
 				(font
@@ -26674,7 +26777,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "UART TX: A to B"
+		(property "Description" "UART TX: A to B while TGT_UART_DIR is high; low releases the line"
 			(at 101.6 213.36 0)
 			(effects
 				(font
@@ -27180,17 +27283,19 @@
 		)
 		(uuid "fce4fc32-770c-5e00-8f1c-099d1e4380a2")
 	)
-	(symbol
-		(lib_id "power:+3V3")
-		(at 86.36 218.44 90)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "485c3589-c2d2-507f-9caf-1649fb661ef8")
-		(property "Reference" "#PWRTAR20"
-			(at 86.36 218.44 0)
+	(global_label "TGT_UART_DIR"
+		(shape input)
+		(at 63.5 218.44 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "7278126f-26cc-566f-83f5-debaf951c301")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 63.5 218.44 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -27198,8 +27303,109 @@
 				(hide yes)
 			)
 		)
-		(property "Value" "+3V3"
-			(at 86.36 214.63 0)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 78.74 222.25 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "142e389f-d29c-5227-9f4f-b7c1d3bc7c91")
+		(property "Reference" "R189"
+			(at 81.28 220.98 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "1k"
+			(at 81.28 223.52 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 78.74 222.25 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 78.74 222.25 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Description" "UART TX not driven while the FPGA is unconfigured; same rule as R188 for the A side"
+			(at 78.74 222.25 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C11702"
+			(at 78.74 222.25 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "ff43ee6e-9a33-5d2a-80dc-59aa8e856950")
+		)
+		(pin "2"
+			(uuid "e7e5d982-7955-5027-8011-055be55cd172")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
+					(reference "R189")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 78.74 228.6 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "485c3589-c2d2-507f-9caf-1649fb661ef8")
+		(property "Reference" "#PWRTAR20"
+			(at 78.74 228.6 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 78.74 232.41 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -27207,7 +27413,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 86.36 218.44 0)
+			(at 78.74 228.6 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -27427,7 +27633,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "Line released while the iCE40 is unconfigured: 0.13 V against its weak pull-up, under the 2N7002 threshold"
+		(property "Description" "Line released while the FPGA is unconfigured (IOs high-Z): gate held low"
 			(at 78.74 250.19 0)
 			(effects
 				(font
@@ -27719,7 +27925,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "Line released while the iCE40 is unconfigured: 0.13 V against its weak pull-up, under the 2N7002 threshold"
+		(property "Description" "Line released while the FPGA is unconfigured (IOs high-Z): gate held low"
 			(at 78.74 275.59 0)
 			(effects
 				(font
@@ -27858,7 +28064,7 @@
 			)
 		)
 	)
-	(text "Gate high: line pulled low.\nR53/R54 keep the lines released\nwhile the iCE40 is unconfigured."
+	(text "Gate high: line pulled low.\nR53/R54 keep the lines released\nwhile the FPGA is unconfigured."
 		(exclude_from_sim no)
 		(at 119.38 254 0)
 		(effects
@@ -27870,27 +28076,17 @@
 		)
 		(uuid "eb38c40c-2ee9-53d8-9bae-3ec2b16dba47")
 	)
-	(label "TGT_NRST"
-		(at 180.34 238.76 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "acaa66b4-7828-5907-93e4-d8c29299cded")
-	)
 	(symbol
-		(lib_id "Device:R")
-		(at 193.04 238.76 90)
+		(lib_id "Logic_LevelTranslator:SN74LVC2T45DCUR")
+		(at 294.64 231.14 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "709faae8-e03d-57de-8692-8a85920eebc7")
-		(property "Reference" "R174"
-			(at 193.04 233.68 90)
+		(uuid "624e89e5-2328-50d6-b6d4-ba374f760321")
+		(property "Reference" "U54"
+			(at 298.45 247.65 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -27898,8 +28094,8 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10k"
-			(at 193.04 236.22 90)
+		(property "Value" "SN74LVC2T45DCUR"
+			(at 298.45 250.19 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -27907,8 +28103,8 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 193.04 238.76 90)
+		(property "Footprint" "Package_SO:VSSOP-8_2.3x2mm_P0.5mm"
+			(at 294.64 231.14 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -27918,7 +28114,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 193.04 238.76 90)
+			(at 294.64 231.14 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -27927,8 +28123,8 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "nRST readback on PB4 (FT): limits injection from a 5 V target to 0.2 mA"
-			(at 193.04 238.76 90)
+		(property "Description" "RTCK and nRST read back by the FPGA: B to A. 5.5 V inputs whatever VCCB; a divider would miss VIH with a 1.65 V target"
+			(at 294.64 231.14 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -27937,8 +28133,8 @@
 				(hide yes)
 			)
 		)
-		(property "LCSC" "C25744"
-			(at 193.04 238.76 90)
+		(property "LCSC" "C15741"
+			(at 294.64 231.14 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -27948,23 +28144,88 @@
 			)
 		)
 		(pin "1"
-			(uuid "3c9f0c3f-2199-567e-947e-95fb453972ef")
+			(uuid "32727c22-d893-54a5-b796-644423b20e7d")
 		)
 		(pin "2"
-			(uuid "a02de22b-5820-522f-b45d-34b0ada0e064")
+			(uuid "aff2ce6f-6192-525b-8ced-f43348c40e41")
+		)
+		(pin "3"
+			(uuid "13d2b955-9583-507e-8cea-0c7d7acfb07d")
+		)
+		(pin "4"
+			(uuid "bcc0cae2-631c-5808-8cef-7c2f528becad")
+		)
+		(pin "5"
+			(uuid "605659d8-5cce-51f8-aa86-8f304003b714")
+		)
+		(pin "6"
+			(uuid "43a50af5-d6c9-5e0d-a1b7-704ad75db362")
+		)
+		(pin "7"
+			(uuid "bce92880-5415-5b02-9f33-1d06c229810d")
+		)
+		(pin "8"
+			(uuid "6d72b91d-595d-57f0-beea-f54ef2d8167f")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "R174")
+					(reference "U54")
 					(unit 1)
 				)
 			)
 		)
 	)
-	(global_label "TGT_NRST_SENSE"
-		(shape output)
-		(at 205.74 238.76 0)
+	(symbol
+		(lib_id "power:+3V3")
+		(at 276.86 210.82 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "2cfcff65-c0b3-5990-addb-edc3ee1e1484")
+		(property "Reference" "#PWRTAR26"
+			(at 276.86 210.82 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "+3V3"
+			(at 276.86 207.01 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 276.86 210.82 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "277fc4be-cfb4-5292-8fd8-27b393631c7e")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
+					(reference "#PWRTAR26")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(global_label "TGT_VCC"
+		(shape passive)
+		(at 312.42 210.82 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -27972,9 +28233,9 @@
 			)
 			(justify left)
 		)
-		(uuid "d2460507-732b-566f-8a91-b55a3f62801c")
+		(uuid "3a32c796-1e9a-5b71-b539-890aa28cf89b")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 205.74 238.76 0)
+			(at 312.42 210.82 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -27983,9 +28244,572 @@
 			)
 		)
 	)
-	(text "nRST readback on PB4 (5 V tolerant)."
+	(symbol
+		(lib_id "Device:C")
+		(at 281.94 214.63 0)
+		(unit 1)
 		(exclude_from_sim no)
-		(at 180.34 243.84 0)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "b7478e95-5774-5845-bace-3277c3cb9c49")
+		(property "Reference" "C158"
+			(at 284.48 213.36 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100nF"
+			(at 284.48 215.9 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+			(at 281.94 214.63 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 281.94 214.63 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Description" "U54 VCCA"
+			(at 281.94 214.63 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C307331"
+			(at 281.94 214.63 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Decouple" "U54:1"
+			(at 281.94 214.63 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "e5b9f304-347b-5bc2-9da6-739a96ac4b63")
+		)
+		(pin "2"
+			(uuid "c8bb66c2-a0da-57e8-b094-92a6f65c0a87")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
+					(reference "C158")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 281.94 220.98 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "6e5e00e3-98a8-5d8f-bc62-3bc5461a387b")
+		(property "Reference" "#PWRTAR27"
+			(at 281.94 220.98 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 281.94 224.79 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 281.94 220.98 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "0e845aca-69a0-52d7-b754-a1d47f3846de")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
+					(reference "#PWRTAR27")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:C")
+		(at 307.34 214.63 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "2ea93346-b7a4-54fa-a381-7000499b3f7f")
+		(property "Reference" "C159"
+			(at 309.88 213.36 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100nF"
+			(at 309.88 215.9 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+			(at 307.34 214.63 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 307.34 214.63 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Description" "U54 VCCB"
+			(at 307.34 214.63 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C307331"
+			(at 307.34 214.63 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Decouple" "U54:8"
+			(at 307.34 214.63 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "903598d3-760f-53f7-a013-510b77e5bff5")
+		)
+		(pin "2"
+			(uuid "8f1f6225-0ed2-5b3c-a2e1-6ea7b666203c")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
+					(reference "C159")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 307.34 220.98 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "27b3603f-8cc4-5551-b758-984b39d9f865")
+		(property "Reference" "#PWRTAR28"
+			(at 307.34 220.98 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 307.34 224.79 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 307.34 220.98 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "550a8573-72ee-5001-a83a-e8820c9cd743")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
+					(reference "#PWRTAR28")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(global_label "TGT_RTCK_3V3"
+		(shape input)
+		(at 269.24 228.6 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "43ee8a7b-efa7-58f8-b25f-f526381a25dd")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 269.24 228.6 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(global_label "TGT_NRST_IN"
+		(shape input)
+		(at 269.24 233.68 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "8bfaa6de-a3ec-5ee9-84d9-cab030950e3f")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 269.24 233.68 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 279.4 241.3 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "ae79a2d3-81c7-5a2c-b39f-325c3a23a41c")
+		(property "Reference" "#PWRTAR29"
+			(at 279.4 241.3 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 279.4 245.11 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 279.4 241.3 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "b6dd6d8a-304b-5035-a6d7-857750294348")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
+					(reference "#PWRTAR29")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 294.64 246.38 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "ba88fd97-ab9f-5be8-bc99-cc38820d6058")
+		(property "Reference" "#PWRTAR30"
+			(at 294.64 246.38 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 294.64 250.19 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 294.64 246.38 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "a91af2f3-6e1a-5470-b1ca-7dfa39c84c90")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
+					(reference "#PWRTAR30")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(label "TGT_RTCK"
+		(at 330.2 228.6 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "2c649306-ab1a-5463-8dd0-545b4f91a5c9")
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 325.12 232.41 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "5a2871dc-3ecb-5234-bc84-644a8866dd8f")
+		(property "Reference" "R190"
+			(at 327.66 231.14 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100k"
+			(at 327.66 233.68 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 325.12 232.41 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 325.12 232.41 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Description" "Defined level: RTCK is often not wired on the target"
+			(at 325.12 232.41 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C25741"
+			(at 325.12 232.41 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "8af4035d-17ad-5303-9a24-3454912f53ba")
+		)
+		(pin "2"
+			(uuid "c4874d0d-529e-586e-a105-bc6d05c52ed2")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
+					(reference "R190")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 325.12 238.76 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "6f9d5298-26e7-5466-8e38-eaa73bba0db2")
+		(property "Reference" "#PWRTAR31"
+			(at 325.12 238.76 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 325.12 242.57 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 325.12 238.76 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "37f723e5-bf37-522a-a0fa-9d36a6ccad1f")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
+					(reference "#PWRTAR31")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(label "TGT_NRST"
+		(at 309.88 233.68 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "39180bd8-267e-5478-8415-e63141ea2fa5")
+	)
+	(text "RTCK and nRST to the FPGA: LVC inputs take 5.5 V\nwhatever TGT_VCC; R190 defines an unwired RTCK."
+		(exclude_from_sim no)
+		(at 233.68 254 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -27993,7 +28817,7 @@
 			)
 			(justify left top)
 		)
-		(uuid "f19cd10e-8481-5bfc-af84-967296a8f58a")
+		(uuid "e0192fd4-bcac-5d1a-b2f2-784d891a0a1a")
 	)
 	(symbol
 		(lib_id "74xGxx:SN74LVC1G125DBV")
@@ -28115,8 +28939,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "2cfcff65-c0b3-5990-addb-edc3ee1e1484")
-		(property "Reference" "#PWRTAR26"
+		(uuid "d98b5e72-0c25-540a-a94d-692bb246867d")
+		(property "Reference" "#PWRTAR32"
 			(at 223.52 53.34 0)
 			(effects
 				(font
@@ -28143,12 +28967,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "277fc4be-cfb4-5292-8fd8-27b393631c7e")
+			(uuid "b9da6d18-7325-56e2-a1b7-9e711880aff1")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR26")
+					(reference "#PWRTAR32")
 					(unit 1)
 				)
 			)
@@ -28162,8 +28986,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "6e5e00e3-98a8-5d8f-bc62-3bc5461a387b")
-		(property "Reference" "#PWRTAR27"
+		(uuid "6edbf742-93dc-5149-a0fa-d5fd8d80d36a")
+		(property "Reference" "#PWRTAR33"
 			(at 198.12 48.26 0)
 			(effects
 				(font
@@ -28190,12 +29014,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "0e845aca-69a0-52d7-b754-a1d47f3846de")
+			(uuid "d829c290-97ef-5046-894d-c9fa71c762e3")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR27")
+					(reference "#PWRTAR33")
 					(unit 1)
 				)
 			)
@@ -28301,8 +29125,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "27b3603f-8cc4-5551-b758-984b39d9f865")
-		(property "Reference" "#PWRTAR28"
+		(uuid "ba816c40-5b87-56ce-bebc-eb5f987b73e3")
+		(property "Reference" "#PWRTAR34"
 			(at 203.2 58.42 0)
 			(effects
 				(font
@@ -28329,12 +29153,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "550a8573-72ee-5001-a83a-e8820c9cd743")
+			(uuid "3ed7220f-9fe7-56b5-abbb-15fae4aababe")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR28")
+					(reference "#PWRTAR34")
 					(unit 1)
 				)
 			)
@@ -28348,8 +29172,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "ae79a2d3-81c7-5a2c-b39f-325c3a23a41c")
-		(property "Reference" "#PWRTAR29"
+		(uuid "283dfcd7-43fb-5360-ab70-a627c02f4db6")
+		(property "Reference" "#PWRTAR35"
 			(at 210.82 78.74 0)
 			(effects
 				(font
@@ -28376,12 +29200,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "b6dd6d8a-304b-5035-a6d7-857750294348")
+			(uuid "f2905c14-f457-5b1a-a973-25d35ae1ddc2")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR29")
+					(reference "#PWRTAR35")
 					(unit 1)
 				)
 			)
@@ -28479,7 +29303,7 @@
 		)
 		(uuid "0b60605d-f5e4-5206-b260-5a490b2e4456")
 	)
-	(text "STDC14 pin 2, as on the STLINK-V3SET:\nhigh when the probe drives SWDIO."
+	(text "STDC14 pin 2, as on the STLINK-V3SET:\nhigh when the probe drives SWDIO.\nLimit: always driven through R52,\neven with the port released."
 		(exclude_from_sim no)
 		(at 190.5 86.36 0)
 		(effects
@@ -28684,8 +29508,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "ba88fd97-ab9f-5be8-bc99-cc38820d6058")
-		(property "Reference" "#PWRTAR30"
+		(uuid "e939dd6f-1acf-5ea9-a0e6-bb744a3ab1c5")
+		(property "Reference" "#PWRTAR36"
 			(at 203.2 129.54 0)
 			(effects
 				(font
@@ -28712,12 +29536,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "a91af2f3-6e1a-5470-b1ca-7dfa39c84c90")
+			(uuid "73f530a9-8c28-5ca1-83ea-79aac894dd10")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR30")
+					(reference "#PWRTAR36")
 					(unit 1)
 				)
 			)
@@ -28834,8 +29658,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "6f9d5298-26e7-5466-8e38-eaa73bba0db2")
-		(property "Reference" "#PWRTAR31"
+		(uuid "3429e917-fc37-5417-bf6f-f3791b946736")
+		(property "Reference" "#PWRTAR37"
 			(at 213.36 129.54 0)
 			(effects
 				(font
@@ -28862,12 +29686,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "37f723e5-bf37-522a-a0fa-9d36a6ccad1f")
+			(uuid "884744bd-ee04-5ca1-a11a-017ccd56e4c5")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR31")
+					(reference "#PWRTAR37")
 					(unit 1)
 				)
 			)
@@ -29039,8 +29863,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "d98b5e72-0c25-540a-a94d-692bb246867d")
-		(property "Reference" "#PWRTAR32"
+		(uuid "40137baf-d8f3-5f65-a8a2-7793621e26c3")
+		(property "Reference" "#PWRTAR38"
 			(at 215.9 180.34 0)
 			(effects
 				(font
@@ -29067,12 +29891,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "b9da6d18-7325-56e2-a1b7-9e711880aff1")
+			(uuid "ac871a67-53ba-5032-b01e-e3e60809f895")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR32")
+					(reference "#PWRTAR38")
 					(unit 1)
 				)
 			)
@@ -29232,8 +30056,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "6edbf742-93dc-5149-a0fa-d5fd8d80d36a")
-		(property "Reference" "#PWRTAR33"
+		(uuid "0a6bb78f-0c48-5aa0-bba6-7ae235257f6c")
+		(property "Reference" "#PWRTAR39"
 			(at 215.9 220.98 0)
 			(effects
 				(font
@@ -29260,12 +30084,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "d829c290-97ef-5046-894d-c9fa71c762e3")
+			(uuid "7c4053f1-03b8-51bf-b66d-4c276692a2ee")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR33")
+					(reference "#PWRTAR39")
 					(unit 1)
 				)
 			)
@@ -29318,7 +30142,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "Samtec FTSH-107-01-L-DV-K, 2 x 7 1.27 mm keyed shroud, as on the STLINK-V3. Pin 9 (RTCK) not connected"
+		(property "Description" "Samtec FTSH-107-01-L-DV-K, 2 x 7 1.27 mm keyed shroud, as on the STLINK-V3. Pin 9 RTCK read by the FPGA (U54), pin 11 GNDDetect: grounded by a seated target"
 			(at 317.5 127 0)
 			(effects
 				(font
@@ -29513,15 +30337,15 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 299.72 129.54 0)
+		(at 302.26 127 270)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "ba816c40-5b87-56ce-bebc-eb5f987b73e3")
-		(property "Reference" "#PWRTAR34"
-			(at 299.72 129.54 0)
+		(uuid "8e4d1cf8-2ffd-570d-9418-cd5bdc1054cb")
+		(property "Reference" "#PWRTAR40"
+			(at 302.26 127 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -29530,15 +30354,16 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 299.72 133.35 0)
+			(at 302.26 130.81 0)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
+				(hide yes)
 			)
 		)
 		(property "Footprint" ""
-			(at 299.72 129.54 0)
+			(at 302.26 127 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -29547,20 +30372,272 @@
 			)
 		)
 		(pin "1"
-			(uuid "3ed7220f-9fe7-56b5-abbb-15fae4aababe")
+			(uuid "3765aad8-8f19-5f14-b433-e727f13e6797")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR34")
+					(reference "#PWRTAR40")
 					(unit 1)
 				)
 			)
 		)
 	)
-	(text "J7 STDC14 (STLINK-V3). A 10-pin Cortex\ntarget plugs on pins 3-12. Pin 9 (RTCK) unused."
+	(label "TGT_RTCK"
+		(at 294.64 129.54 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "6d6ef980-0279-5b69-9aec-ebedb9e1cd32")
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 266.7 132.08 270)
+		(unit 1)
 		(exclude_from_sim no)
-		(at 294.64 99.06 0)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "efb99728-3134-501b-9fc6-e651aadde38d")
+		(property "Reference" "R192"
+			(at 266.7 129.54 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "1k"
+			(at 266.7 134.62 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 266.7 132.08 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 266.7 132.08 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Description" "Series resistor to the FPGA input; low = target seated"
+			(at 266.7 132.08 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C11702"
+			(at 266.7 132.08 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "922eb3e4-afd4-5dc7-8dd3-97097922c509")
+		)
+		(pin "2"
+			(uuid "f87fa192-971c-5187-a556-5d6ea5f5d5a4")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
+					(reference "R192")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(label "TGT_DETECT"
+		(at 284.48 132.08 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "4efa1fcd-6b5e-5abc-9b4b-d9f6c62548eb")
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 276.86 128.27 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "7b3272e8-2677-5e7b-a675-293adcf3f511")
+		(property "Reference" "R191"
+			(at 279.4 127 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "10k"
+			(at 279.4 129.54 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 276.86 128.27 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 276.86 128.27 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Description" "High with no target"
+			(at 276.86 128.27 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C25744"
+			(at 276.86 128.27 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "dcaa1684-776e-52c3-a170-e696a7632b84")
+		)
+		(pin "2"
+			(uuid "1c77a60b-0a60-5659-a766-e9e38a65d329")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
+					(reference "R191")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+3V3")
+		(at 276.86 121.92 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "48469664-f4f0-5068-9466-efd4ba19f494")
+		(property "Reference" "#PWRTAR41"
+			(at 276.86 121.92 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "+3V3"
+			(at 276.86 118.11 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 276.86 121.92 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "d321f205-9111-56ba-93a0-3f7c62c3282d")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
+					(reference "#PWRTAR41")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(global_label "TGT_DETECT_N"
+		(shape output)
+		(at 256.54 132.08 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "9a8a4372-3930-5513-8a52-28c0c5cbe2e8")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 256.54 132.08 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(text "J7 STDC14 (STLINK-V3). A 10-pin Cortex\ntarget plugs on pins 3-12. Pin 9 RTCK to U54,\npin 11 GNDDetect: low = target seated."
+		(exclude_from_sim no)
+		(at 294.64 96.52 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -29733,8 +30810,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "283dfcd7-43fb-5360-ab70-a627c02f4db6")
-		(property "Reference" "#PWRTAR35"
+		(uuid "ee3c3dd9-9f50-52a5-bbd8-73eed01e7cf6")
+		(property "Reference" "#PWRTAR42"
 			(at 345.44 182.88 0)
 			(effects
 				(font
@@ -29761,12 +30838,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "f2905c14-f457-5b1a-a973-25d35ae1ddc2")
+			(uuid "28910d53-b1c5-5662-ad09-dcc136f8ab3b")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/73480f51-3b59-522d-a0bf-81f2ec177fba"
-					(reference "#PWRTAR35")
+					(reference "#PWRTAR42")
 					(unit 1)
 				)
 			)
@@ -29827,10 +30904,6 @@
 	(no_connect
 		(at 203.2 198.12)
 		(uuid "af936176-fb0a-5b5b-b3b9-778bceb70aa2")
-	)
-	(no_connect
-		(at 312.42 129.54)
-		(uuid "0895da9c-fbcd-5d3f-9393-10fbf431f242")
 	)
 	(wire
 		(pts
@@ -30186,14 +31259,36 @@
 	)
 	(wire
 		(pts
-			(xy 91.44 121.92)
-			(xy 86.36 121.92)
+			(xy 63.5 121.92)
+			(xy 78.74 121.92)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "33c8f102-5c21-515d-8b54-9accc0744142")
+		(uuid "a3753a91-cdd3-5928-a971-3a4dd7d97e9a")
+	)
+	(wire
+		(pts
+			(xy 78.74 121.92)
+			(xy 91.44 121.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "480bfb94-057c-5cce-a31e-e85a955e1d8f")
+	)
+	(wire
+		(pts
+			(xy 78.74 129.54)
+			(xy 78.74 132.08)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ce9027a7-df0a-55f2-a0ad-7c14ff02266f")
 	)
 	(wire
 		(pts
@@ -30538,14 +31633,36 @@
 	)
 	(wire
 		(pts
-			(xy 91.44 218.44)
-			(xy 86.36 218.44)
+			(xy 63.5 218.44)
+			(xy 78.74 218.44)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "a0eb6aed-6563-5405-ae8e-c4272978fe71")
+		(uuid "00221d98-5dce-5b88-a31d-b288cc7e671e")
+	)
+	(wire
+		(pts
+			(xy 78.74 218.44)
+			(xy 91.44 218.44)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b8666759-cf64-51c4-ad40-0af36bcf9e7e")
+	)
+	(wire
+		(pts
+			(xy 78.74 226.06)
+			(xy 78.74 228.6)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "27348ac6-fe1c-5731-afb0-b7cdf0bde0a0")
 	)
 	(wire
 		(pts
@@ -30692,25 +31809,190 @@
 	)
 	(wire
 		(pts
-			(xy 180.34 238.76)
-			(xy 189.23 238.76)
+			(xy 292.1 218.44)
+			(xy 292.1 210.82)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "5fcca1d8-cf38-5be5-8463-0a0b3c14ef23")
+		(uuid "a53ad504-fe0f-56dc-85fd-f516c665322a")
 	)
 	(wire
 		(pts
-			(xy 196.85 238.76)
-			(xy 205.74 238.76)
+			(xy 292.1 210.82)
+			(xy 281.94 210.82)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "44d18b32-5295-5a82-9bec-6dd19d834f93")
+		(uuid "5d9c6640-3d09-5631-bcb2-cd25c8bf1bbf")
+	)
+	(wire
+		(pts
+			(xy 281.94 210.82)
+			(xy 276.86 210.82)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0207375e-06ff-50cc-b1ef-21310bea0aba")
+	)
+	(wire
+		(pts
+			(xy 297.18 218.44)
+			(xy 297.18 210.82)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "be314504-c935-54d7-8d66-988770b9d927")
+	)
+	(wire
+		(pts
+			(xy 297.18 210.82)
+			(xy 307.34 210.82)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "fa34b40a-aead-545e-8d0f-646797a6c184")
+	)
+	(wire
+		(pts
+			(xy 307.34 210.82)
+			(xy 312.42 210.82)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "37c5102c-d52d-528e-9a43-32caa7de05a1")
+	)
+	(wire
+		(pts
+			(xy 281.94 218.44)
+			(xy 281.94 220.98)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0180f55d-ce5a-531c-b633-44cbf0dd1c73")
+	)
+	(wire
+		(pts
+			(xy 307.34 218.44)
+			(xy 307.34 220.98)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f8a8bfe2-9625-59d2-9760-885816716f09")
+	)
+	(wire
+		(pts
+			(xy 284.48 228.6)
+			(xy 269.24 228.6)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "724c18f6-af9f-5ed2-8ec7-5d1fa07b617d")
+	)
+	(wire
+		(pts
+			(xy 284.48 233.68)
+			(xy 269.24 233.68)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e1935f12-3db0-52b8-8072-27df31f23e5a")
+	)
+	(wire
+		(pts
+			(xy 284.48 238.76)
+			(xy 279.4 238.76)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0d1f2124-acaa-5180-90f8-8c1cb065966f")
+	)
+	(wire
+		(pts
+			(xy 279.4 238.76)
+			(xy 279.4 241.3)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e6566e44-fc63-578a-8b11-43c4708a1b43")
+	)
+	(wire
+		(pts
+			(xy 294.64 243.84)
+			(xy 294.64 246.38)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "db220ac4-0a76-56f2-a046-3d7904864744")
+	)
+	(wire
+		(pts
+			(xy 304.8 228.6)
+			(xy 325.12 228.6)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ff7d3207-5748-5f58-a295-c1ad9732b4bf")
+	)
+	(wire
+		(pts
+			(xy 325.12 228.6)
+			(xy 330.2 228.6)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8c2b10df-90f4-594a-a4e1-ef9cdd1a82e1")
+	)
+	(wire
+		(pts
+			(xy 325.12 236.22)
+			(xy 325.12 238.76)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "af67daed-80ba-513f-b8f1-e5bf523e0b45")
+	)
+	(wire
+		(pts
+			(xy 304.8 233.68)
+			(xy 309.88 233.68)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "809b535b-7a04-57a3-9806-af5bdd149755")
 	)
 	(wire
 		(pts
@@ -31132,17 +32414,6 @@
 	)
 	(wire
 		(pts
-			(xy 312.42 132.08)
-			(xy 307.34 132.08)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "d91e1b14-3bb8-5f13-8f94-72ad2ce7dd9b")
-	)
-	(wire
-		(pts
 			(xy 307.34 124.46)
 			(xy 307.34 127)
 		)
@@ -31155,35 +32426,68 @@
 	(wire
 		(pts
 			(xy 307.34 127)
-			(xy 307.34 132.08)
+			(xy 302.26 127)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "0afe472c-302e-5a5c-acba-5d8a11c64865")
+		(uuid "0f0f0303-23b5-50f7-9d2c-576bede39632")
 	)
 	(wire
 		(pts
-			(xy 307.34 127)
-			(xy 299.72 127)
+			(xy 312.42 129.54)
+			(xy 294.64 129.54)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "50a8ee45-0690-5957-940d-089b874a26e5")
+		(uuid "c723eb74-f6f2-553e-98dc-dc1570c8ba02")
 	)
 	(wire
 		(pts
-			(xy 299.72 127)
-			(xy 299.72 129.54)
+			(xy 312.42 132.08)
+			(xy 276.86 132.08)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "a7452413-1529-525f-a510-cd0963280c9d")
+		(uuid "7bef07da-6c35-5c2d-8c9b-1a9a5081eb7d")
+	)
+	(wire
+		(pts
+			(xy 276.86 132.08)
+			(xy 270.51 132.08)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f6adf2d8-467f-5263-866d-69f46ff1e7aa")
+	)
+	(wire
+		(pts
+			(xy 276.86 124.46)
+			(xy 276.86 121.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0fce8ac9-3bc6-5f61-bc12-330423926d04")
+	)
+	(wire
+		(pts
+			(xy 262.89 132.08)
+			(xy 256.54 132.08)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "36ed9803-3ec5-5fbe-aeff-9f3659cfd3dc")
 	)
 	(wire
 		(pts
@@ -31267,6 +32571,18 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "570c7b40-287e-5364-871f-13cb6acd9bbb")
+	)
+	(junction
+		(at 78.74 121.92)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "1da02e41-01b2-5063-9041-82aca18f85d7")
+	)
+	(junction
+		(at 78.74 218.44)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "ef99e578-bec3-5850-af6d-ce133773d901")
 	)
 	(junction
 		(at 78.74 246.38)
@@ -31359,9 +32675,33 @@
 		(uuid "9696fb92-fabe-527c-887e-78a39c5aa8cc")
 	)
 	(junction
+		(at 276.86 132.08)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "de9aba39-4d3d-5130-a49e-98a7bc71f959")
+	)
+	(junction
+		(at 281.94 210.82)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "9ae61746-45d4-5926-a780-eb26f6b039f0")
+	)
+	(junction
 		(at 307.34 127)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "3ca0b95f-f715-5d0b-a8c8-98bb0e6a7193")
+	)
+	(junction
+		(at 307.34 210.82)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "aadc816c-600a-527b-bd05-879d4939e5bb")
+	)
+	(junction
+		(at 325.12 228.6)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "8b765323-c2ec-5203-9327-a7dea60f58f3")
 	)
 )

@@ -1349,9 +1349,12 @@ def target(prj):
     s = prj.sheet("Target", "target.kicad_sch",
                   "Target: STDC14 and ESP-Prog connectors, translators, ESD")
     s.text("Target interface", 20.32, 17.78, 2.54, True)
-    s.text("iCE40 signals (3.3 V) on the left, translated to TGT_VCC, the logic rail the target returns on T_VCC.\n"
-           "With TGT_VCC at 0 V the translators are high-Z on both sides. SWDIO direction from the iCE40, pulled to "
-           "input (R44)\nwhile the FPGA is unconfigured. nRST and IO0 open drain, as on the ESP-Prog.", 20.32, 25.4)
+    s.text("FPGA signals (3.3 V) on the left, translated to TGT_VCC, the logic rail the target returns on T_VCC.\n"
+           "With TGT_VCC at 0 V the translators are high-Z on both sides. FPGA unconfigured: HSWAPEN high, its IOs "
+           "high-Z, so the\n1 kΩ pull-downs set every DIR to B to A (port not driven) and keep Q5 / Q6 off. nRST "
+           "and IO0 open drain, as on the ESP-Prog.\nPort release (TGT_OUT_DIR, TGT_UART_DIR low): U19 / U21 then "
+           "drive their A side, so the gateware sets the FPGA pins\nhigh-Z before dropping DIR. TDO: same wire as "
+           "SWO, TGT_SWO_3V3 reaches two FPGA pins.", 20.32, 25.4)
     xg, xu, xe = 63.5, 101.6, 154.94
     s.quiet.update({"TGT_SWDIO_B", "TGT_SWCLK_B", "TGT_TDI_B", "TGT_UART_TX_B", "TGT_DIR_BUF"})
 
@@ -1399,8 +1402,12 @@ def target(prj):
     for a, b, net, r in (("2", "7", "TGT_SWCLK", "R46"), ("3", "6", "TGT_TDI", "R47")):
         line(net + "_3V3", a, "U19")
         line(None, b, "U19", net, r)
-    s.w("+3V3", s.P("U19", "5"), (86.36, s.P("U19", "5")[1]))
-    s.power("+3V3", 86.36, s.P("U19", "5")[1], 90)
+    for u, r, net in (("U19", "R188", "TGT_OUT_DIR"),):
+        dy = s.P(u, "5")[1]
+        s.w(net, (xg, dy), s.P(u, "5"))
+        s.glabel(net, xg, dy, 180, "input")
+        vpart(s, r, 78.74, dy)
+        s.rail("GND", *s.P(r, 2))
     s.rail("GND", *s.P("U19", "4"))
 
     # --- SWO and UART RX: U20, B to A ---
@@ -1420,8 +1427,11 @@ def target(prj):
     xlate_power(s, "U21", "C85", "C86", 203.2)
     line("TGT_UART_TX_3V3", "3", "U21")
     line(None, "4", "U21", "TGT_UART_TX", "R48")
-    s.w("+3V3", s.P("U21", "5"), (86.36, s.P("U21", "5")[1]))
-    s.power("+3V3", 86.36, s.P("U21", "5")[1], 90)
+    dy = s.P("U21", "5")[1]
+    s.w("TGT_UART_DIR", (xg, dy), s.P("U21", "5"))
+    s.glabel("TGT_UART_DIR", xg, dy, 180, "input")
+    vpart(s, "R189", 78.74, dy)
+    s.rail("GND", *s.P("R189", 2))
     s.rail("GND", *s.P("U21", "2"))
 
     # --- nRST and IO0: open drain ---
@@ -1436,15 +1446,31 @@ def target(prj):
         s.w(net, (dx, dyy), (dx, dyy - 2.54), (xe, dyy - 2.54))
         s.label(net, xe, dyy - 2.54, 0)
         s.rail("GND", *s.P(q, 2))
-    s.text("Gate high: line pulled low.\nR53/R54 keep the lines released\nwhile the iCE40 is unconfigured.",
+    s.text("Gate high: line pulled low.\nR53/R54 keep the lines released\nwhile the FPGA is unconfigured.",
            119.38, 254.0)
-    ny = s.P("Q5", 3)[1] - 2.54
-    s.label("TGT_NRST", 180.34, ny, 0, tag="sense")
-    s.place("R174", 193.04, ny, rot=90, ref_at=(193.04, ny - 4.57), val_at=(193.04, ny - 2.54))
-    s.w("TGT_NRST", (180.34, ny), s.P("R174", 1))
-    s.w("TGT_NRST_SENSE", s.P("R174", 2), (205.74, ny))
-    s.glabel("TGT_NRST_SENSE", 205.74, ny, 0, "output")
-    s.text("nRST readback on PB4 (5 V tolerant).", 180.34, ny + 5.08)
+
+    # --- RTCK and nRST read back by the FPGA: U54, B to A ---
+    ux, uy = 294.64, 231.14
+    s.place("U54", ux, uy, ref_at=(ux + 3.81, uy + 16.51), val_at=(ux + 3.81, uy + 19.05))
+    xlate_power(s, "U54", "C158", "C159", uy - 12.7)
+    for pin, net in (("2", "TGT_RTCK_3V3"), ("3", "TGT_NRST_IN")):
+        px, py = s.P("U54", pin)
+        s.w(net, (px, py), (px - 15.24, py))
+        s.glabel(net, px - 15.24, py, 180, "input")
+    px, py = s.P("U54", "5")
+    s.w("GND", (px, py), (px - 5.08, py))
+    s.rail("GND", px - 5.08, py)
+    s.rail("GND", *s.P("U54", "4"))
+    bx, by = s.P("U54", "7")
+    s.w("TGT_RTCK", (bx, by), (bx + 25.4, by))
+    s.label("TGT_RTCK", bx + 25.4, by, 0)
+    vpart(s, "R190", bx + 20.32, by)
+    s.rail("GND", *s.P("R190", 2))
+    nx, ny = s.P("U54", "6")
+    s.w("TGT_NRST", (nx, ny), (nx + 5.08, ny))
+    s.label("TGT_NRST", nx + 5.08, ny, 0, tag="u54")
+    s.text("RTCK and nRST to the FPGA: LVC inputs take 5.5 V\nwhatever TGT_VCC; R190 defines an unwired RTCK.",
+           ux - 60.96, uy + 22.86)
 
     # --- STDC14 pin 2: copy of the SWDIO direction ---
     bx, by = 215.9, 66.04
@@ -1466,7 +1492,8 @@ def target(prj):
     s.w("TGT_DIR_BUF", (yx, yy), s.P("R52", 1))
     s.w("TGT_DIR_OUT", s.P("R52", 2), (yx + 20.32, yy))
     s.label("TGT_DIR_OUT", yx + 20.32, yy, 0)
-    s.text("STDC14 pin 2, as on the STLINK-V3SET:\nhigh when the probe drives SWDIO.", 190.5, 86.36)
+    s.text("STDC14 pin 2, as on the STLINK-V3SET:\nhigh when the probe drives SWDIO.\nLimit: always driven "
+           "through R52,\neven with the port released.", 190.5, 86.36)
 
     # --- target VCC sense ---
     rx, ry = 203.2, 111.76
@@ -1508,14 +1535,26 @@ def target(prj):
     s.w(nets["13"], (px, py), (px - 15.24, py))
     s.label(nets["13"], px - 15.24, py, 180)
     gx = s.P("J7", "5")[0] - 5.08
-    for pin in ("5", "7", "11"):
+    for pin in ("5", "7"):
         px, py = s.P("J7", pin)
         s.w("GND", (px, py), (gx, py))
-    s.w("GND", (gx, s.P("J7", "5")[1]), (gx, s.P("J7", "11")[1]))
-    s.w("GND", (gx, jy), (gx - 7.62, jy))
-    s.rail("GND", gx - 7.62, jy)
-    s.text("J7 STDC14 (STLINK-V3). A 10-pin Cortex\ntarget plugs on pins 3-12. Pin 9 (RTCK) unused.",
-           294.64, 99.06)
+    s.w("GND", (gx, s.P("J7", "5")[1]), (gx, jy), (gx - 5.08, jy))
+    s.power("GND", gx - 5.08, jy, 270, show=False)   # pins 9 and 11 below: ground symbol on its side
+    px, py = s.P("J7", "9")
+    s.w("TGT_RTCK", (px, py), (px - 17.78, py))
+    s.label("TGT_RTCK", px - 17.78, py, 180, tag="J7")
+    # pin 11 GNDDetect: pull-up beyond the labels, 1 kΩ in series to the FPGA
+    px, py = s.P("J7", "11")
+    xd = px - 35.56
+    s.place("R192", px - 45.72, py, rot=270, ref_at=(px - 45.72, py - 2.54), val_at=(px - 45.72, py + 2.54))
+    s.w("TGT_DETECT", (px, py), s.P("R192", 1))
+    s.label("TGT_DETECT", px - 27.94, py, 0)
+    vpart(s, "R191", xd, py - 7.62)
+    s.rail("+3V3", *s.P("R191", 1))
+    s.w("TGT_DETECT_N", s.P("R192", 2), (px - 55.88, py))
+    s.glabel("TGT_DETECT_N", px - 55.88, py, 180, "output")
+    s.text("J7 STDC14 (STLINK-V3). A 10-pin Cortex\ntarget plugs on pins 3-12. Pin 9 RTCK to U54,\n"
+           "pin 11 GNDDetect: low = target seated.", 294.64, 96.52)
 
     kx, ky = 317.5, 180.34
     s.place("J8", kx, ky, ref_at=(kx, ky - 7.62), val_at=(kx, ky - 5.08))

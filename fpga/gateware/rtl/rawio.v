@@ -199,14 +199,26 @@ module rawio #(
         reg  [7:0]    fired = 0;
         reg  [3:0]    missed = 0;
         reg           run = 1'b0, arm = 1'b0, act = 1'b0;
+        // Target and action decoded when the configuration is written: one-hot shield IO,
+        // action and special target flags.
+        reg  [31:0]   hot = 0;
+        reg           op_set = 1'b0, op_clr = 1'b0, op_tog = 1'b0, op_rel = 1'b0;
+        reg           tg_sync = 1'b0, tg_nrst = 1'b0, tg_io0 = 1'b0;
+        // Previous level of the source, held by the rule itself (not the capture's, which
+        // freezes while a sync record is written); edges are ignored in the cycle after a
+        // configuration write, when it still holds the former source.
+        reg           xp = 1'b0, wq = 1'b0;
+        wire          wcfg = wr_stb && wr_addr == 6'h20 + 4 * gr;
         wire [5:0]    src = cfg[5:0];
-        wire          xp = p[src], x0 = s0[src], x1 = s1[src];
+        wire          x0 = s0[src], x1 = s1[src];
         wire [3:0]    e = {x0 & ~x1, ~x0 & x1, xp & ~x0, ~xp & x0};
         wire          trig = src == SRC_SW ? sw_fire[gr] :
                              src == SRC_PREV ? r_act_q[(gr + NR - 1) % NR] :
-                             (cfg[6] & (e[0] | e[2])) | (cfg[7] & (e[1] | e[3]));
+                             !wq && ((cfg[6] & (e[0] | e[2])) | (cfg[7] & (e[1] | e[3])));
         always @(posedge clk) begin
             act <= 1'b0;
+            xp  <= x1;
+            wq  <= wcfg;
             if (run) begin
                 if (cnt[DW]) begin
                     run   <= 1'b0;
@@ -219,12 +231,20 @@ module rawio #(
                 run <= 1'b1;
                 cnt <= {1'b0, dly};
             end
-            if (wr_stb && wr_addr == 6'h20 + 4 * gr) begin
-                cfg    <= wr_data[18:0];
-                arm    <= wr_data[8] && armed;
-                run    <= 1'b0;
-                fired  <= 0;
-                missed <= 0;
+            if (wcfg) begin
+                cfg     <= wr_data[18:0];
+                arm     <= wr_data[8] && armed;
+                run     <= 1'b0;
+                fired   <= 0;
+                missed  <= 0;
+                hot     <= wr_data[15] ? 32'd0 : 32'd1 << wr_data[14:10];
+                op_set  <= wr_data[17:16] == 2'd1;
+                op_clr  <= wr_data[17:16] == 2'd0;
+                op_tog  <= wr_data[17:16] == 2'd2;
+                op_rel  <= wr_data[17:16] == 2'd3;
+                tg_sync <= wr_data[15:10] == TG_SYNC;
+                tg_nrst <= wr_data[15:10] == TG_NRST;
+                tg_io0  <= wr_data[15:10] == TG_IO0;
             end
             if (wr_stb && wr_addr == 6'h21 + 4 * gr) dly <= wr_data[DW-1:0];
             if (safe || rst) begin arm <= 1'b0; run <= 1'b0; end
@@ -234,20 +254,16 @@ module rawio #(
         assign r_arm[gr] = arm;
         assign r_fired_v[8*gr +: 8] = fired;
         assign r_missed_v[4*gr +: 4] = missed;
-        // action of this rule, decoded once per firing
-        wire [5:0]  tg = cfg[15:10];
-        wire [1:0]  op = cfg[17:16];
-        wire [31:0] hot = (act && !tg[5]) ? (32'd1 << tg[4:0]) : 32'd0;
-        assign a_set_v[32*gr +: 32] = op == 2'd1 ? hot : 32'd0;
-        assign a_clr_v[32*gr +: 32] = op == 2'd0 ? hot : 32'd0;
-        assign a_tog_v[32*gr +: 32] = op == 2'd2 ? hot : 32'd0;
-        assign a_rel_v[32*gr +: 32] = op == 2'd3 ? hot : 32'd0;
-        wire        so = act && tg == TG_SYNC;
-        assign s_set_v[gr] = so && op == 2'd1;
-        assign s_tog_v[gr] = so && op == 2'd2;
-        assign s_clr_v[gr] = so && (op == 2'd0 || op == 2'd3);
-        assign t_we_v[gr]  = act && (tg == TG_NRST || tg == TG_IO0);
-        assign t_wd_v[4*gr +: 4] = tg == TG_NRST ? {2'b01, 1'b0, op == 2'd1} : {2'b10, op == 2'd1, 1'b0};
+        // action of this rule, once per firing
+        assign a_set_v[32*gr +: 32] = (act && op_set) ? hot : 32'd0;
+        assign a_clr_v[32*gr +: 32] = (act && op_clr) ? hot : 32'd0;
+        assign a_tog_v[32*gr +: 32] = (act && op_tog) ? hot : 32'd0;
+        assign a_rel_v[32*gr +: 32] = (act && op_rel) ? hot : 32'd0;
+        assign s_set_v[gr] = act && tg_sync && op_set;
+        assign s_tog_v[gr] = act && tg_sync && op_tog;
+        assign s_clr_v[gr] = act && tg_sync && (op_clr || op_rel);
+        assign t_we_v[gr]  = act && (tg_nrst || tg_io0);
+        assign t_wd_v[4*gr +: 4] = tg_nrst ? {2'b01, 1'b0, op_set} : {2'b10, op_set, 1'b0};
     end endgenerate
 
     // --- Outputs: MCU writes, then rule actions ------------------------------------------

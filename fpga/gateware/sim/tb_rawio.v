@@ -335,6 +335,36 @@ module tb_rawio;
         rd(6'h22, v); if (!v[25]) begin $display("armed: rule not enabled"); errors = errors + 1; end
         wr(6'h20, 32'h0);
 
+        // ------------------------------------------------- rule edge during a sync record --
+        // The capture freezes its previous level while it writes a sync record; a rule must
+        // still see one edge once: the edge is swept across the cycles around the start of
+        // the capture (sync), each time the rule fires once and misses nothing.
+        n0 = 0;
+        for (k = 0; k < 16; k = k + 1) begin
+            wr(6'h02, 0);
+            drv[9] = 1'b0;
+            #100;
+            wr(6'h21, 32'd0);
+            wr(6'h20, rule(6'd9, 2'b01, 1, 1, 6'd12, 2'd2, 0));   // IO9 rising -> IO12 toggles
+            @(posedge clk);
+            fork
+                wr(6'h02, 32'h0001_0000);
+                begin #(5.0 * k + 3); drv[9] = 1'b1; end
+            join
+            #400;
+            rd(6'h22, v);
+            if (v[7:0] != 1 || v[19:16] != 0) begin
+                if (n0 < 5) $display("edge %0d ns after the capture start: rule fired %0d, missed %0d", 5 * k + 3,
+                                     v[7:0], v[19:16]);
+                n0 = n0 + 1;
+            end
+        end
+        $display("rule edge around a sync record: %0d of 16 positions wrong", n0);
+        if (n0) errors = errors + 1;
+        wr(6'h20, 32'h0);
+        wr(6'h02, 0);
+        wr(6'h01, 32'h0);
+
         // ---------------------------------------------------------------- overflow ------
         // the reader stops: the staging FIFO fills, entries are lost, then a sync record
         // gives the time and levels again and the following edges are timed right

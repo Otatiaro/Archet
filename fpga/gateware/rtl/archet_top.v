@@ -185,9 +185,8 @@ module archet_top (
     wire [9:0]  ut_free;
 `ifdef ECP5
     // FMC, 16 bits multiplexed, synchronous, NWAIT (fmc_slave.v). FMC_CLK on a PCLK pin,
-    // the fabric of the link on it; inputs in the input registers of the pins, AD driven
-    // by their output registers (enable straight to the buffer), NWAIT by an output
-    // register on the falling edge.
+    // the fabric of the link on it; inputs in the input registers of the pins, AD and
+    // NWAIT driven by their output registers (AD enable straight to the buffer).
     wire        fclk = fmc_clk;
     wire        f_ne, f_nl, f_nwe, f_noe;
     wire [15:0] f_ad_in, f_ad_out;
@@ -200,7 +199,8 @@ module archet_top (
         SB_IO #(.PIN_TYPE(6'b1001_00)) io (.PACKAGE_PIN(fmc_ad[g]), .INPUT_CLK(fclk),
             .OUTPUT_CLK(fclk), .OUTPUT_ENABLE(f_ad_oe), .D_OUT_0(f_ad_out[g]), .D_IN_0(f_ad_in[g]));
     end endgenerate
-    ecp5_out_neg io_nwait (.CLK(fclk), .D(f_nwait), .PAD(fmc_nwait));
+    SB_IO #(.PIN_TYPE(6'b1001_01)) io_nwait (.PACKAGE_PIN(fmc_nwait), .OUTPUT_CLK(fclk),
+        .OUTPUT_ENABLE(1'b1), .D_OUT_0(f_nwait));
 
     localparam RAW = 13;                    // uplink ring: 8 k half-words (16 KB)
     wire [RAW-1:0] ring_ra;

@@ -27,13 +27,6 @@ module OFS1P3DX (input D, input SP, input SCLK, input CD, output reg Q = 1'b0);
         else if (SP) Q <= D;
 endmodule
 
-// Output register on the falling edge (cells.v), starts high.
-module ecp5_out_neg (input CLK, input D, output PAD);
-    reg q = 1'b1;
-    always @(negedge CLK) q <= D;
-    assign PAD = q;
-endmodule
-
 // D0 and D1 taken on a rising edge, two more pipeline stages, then D0 in the high
 // phase and D1 in the low phase of the clock.
 module ODDRX1F (input D0, input D1, input SCLK, input RST, output Q);

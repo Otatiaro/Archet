@@ -110,6 +110,78 @@ def encode(toks):
     return bytes(out)
 
 
+def decode(z):
+    """heatshrink decoder (window 2^W, lookahead 2^LK), written apart from the encoder."""
+    out, bit, total = bytearray(), 0, len(z) * 8
+
+    def get(n):
+        nonlocal bit
+        v = 0
+        for _ in range(n):
+            v = (v << 1) | ((z[bit >> 3] >> (7 - (bit & 7))) & 1)
+            bit += 1
+        return v
+    while bit < total:
+        if get(1):
+            if bit + 8 > total:
+                break
+            out.append(get(8))
+        else:
+            if bit + W + LK > total:
+                break
+            d, n = get(W) + 1, get(LK) + 1
+            if d > len(out):
+                raise ValueError(f"reference {d} back with {len(out)} bytes out")
+            for _ in range(n):
+                out.append(out[-d])
+    return bytes(out)
+
+
+def check_ring(path):
+    """Ring stream of upstream.v (tb_upstream.v) against the block bytes it took: segments
+    (header [15] raw, [14] last of the chunk, [10:0] bytes; data padded to half-words), each
+    chunk decoded (or raw) equal to the bytes of its blocks."""
+    chunks, cur = [], bytearray()
+    for line in open(os.path.join(path, "up_in.hex")):
+        v = int(line, 16)
+        if v == 0x200:
+            chunks.append(bytes(cur)); cur = bytearray()
+        else:
+            cur.append(v & 0xFF)
+    words = [int(line, 16) for line in open(os.path.join(path, "up_ring.hex"))]
+    got, data, raw, i, nseg = [], bytearray(), None, 0, 0
+    while i < len(words):
+        h = words[i]; i += 1
+        n, last, r = h & 0x7FF, (h >> 14) & 1, (h >> 15) & 1
+        if raw is not None and r != raw:
+            raise SystemExit(f"segment {nseg}: raw flag changes inside a chunk")
+        raw = r
+        nw = (n + 1) // 2
+        if i + nw > len(words):
+            raise SystemExit(f"segment {nseg}: {n} bytes, {len(words) - i} half-words left")
+        for w in words[i:i + nw]:
+            data += bytes((w & 0xFF, w >> 8))
+        if nw * 2 != n:
+            del data[-1]                       # padding of an odd count
+        i += nw
+        nseg += 1
+        if last:
+            got.append((raw, bytes(data))); data, raw = bytearray(), None
+    errors = 0
+    if len(got) != len(chunks):
+        print(f"ring: {len(got)} chunks, {len(chunks)} taken"); errors += 1
+    nin = nout = 0
+    for k, ((raw, z), c) in enumerate(zip(got, chunks)):
+        d = z if raw else decode(z)
+        if d != c:
+            print(f"chunk {k} ({'raw' if raw else 'compressed'}): {len(d)} bytes, want {len(c)}")
+            errors += 1
+        nin += len(c); nout += len(z)
+    print(f"check_ring: {nseg} segments, {len(got)} chunks, {nin} bytes, {nout} in the ring"
+          + (f" (ratio {nin / nout:.2f})" if nout else "") + f", {errors} errors")
+    print("FAIL" if errors else "PASS")
+
+
 def synthetic(seed=3):
     """Test data: records with timestamps (as the event and SWO streams), text, runs, random bytes."""
     rnd = random.Random(seed)
@@ -157,3 +229,5 @@ def vectors(path):
 if __name__ == "__main__":
     if "--vectors" in sys.argv:
         vectors(sys.argv[sys.argv.index("--vectors") + 1])
+    if "--check-ring" in sys.argv:
+        check_ring(sys.argv[sys.argv.index("--check-ring") + 1])

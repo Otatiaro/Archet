@@ -70,6 +70,17 @@ RUNS = [
 # primitives): DDR inputs and outputs, sample delay of the SWD engine shifted by the
 # latency of the cells (tb_swd).
 RUNS += [(b, a + ["--ecp5"]) for b, a in RUNS if b in ("tb_swd", "tb_swo", "tb_rawio")]
+# FMC link through the ECP5 cells, clock-to-out of the LFE5U-6 (6.8 ns without PLL, 4.1 with):
+# 50 and 66.7 MHz, 100 MHz with the PLL, 100 MHz without it must violate the timing
+RUNS += [
+    ("tb_fmc", ["--ecp5", "-PT=20.0"]),
+    ("tb_fmc", ["--ecp5", "-PT=15.0"]),
+    ("tb_fmc", ["--ecp5", "-PT=10.0", "-PTCO=4.1"]),
+    ("tb_fmc", ["--ecp5", "-PT=10.0", "+expect_viol"]),
+    # uplink to the ring, compressed and raw, the ring filled up by a slow reader
+    ("tb_upstream", ["-DSPRAM_AW=12"]),
+    ("tb_upstream", ["-DSPRAM_AW=12", "+raw"]),
+]
 
 
 def run(bench_args):

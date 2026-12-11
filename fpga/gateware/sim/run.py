@@ -29,6 +29,10 @@ BENCHES = {
     "tb_top": (["tb_top.v", "octospi_model.v", "swd_target.v", "jtag_target.v"], RTL_ALL),
     # vectors written by lzss_model.py before the run (+vec=<dir>)
     "tb_lzss": (["tb_lzss.v"], ["lzss_enc.v"]),
+    # ECP5 only (--ecp5): FMC link
+    "tb_fmc": (["tb_fmc.v", "fmc_model.v"], ["lib.v", "fmc_slave.v"]),
+    # uplink to the FMC ring, checked afterwards by lzss_model.py --check-ring
+    "tb_upstream": (["tb_upstream.v"], ["lib.v", "spram_fifo.v", "uplink.v", "lzss_enc.v", "upstream.v"]),
 }
 
 
@@ -57,17 +61,24 @@ def main():
     if r.returncode:
         sys.exit(2)
     vec = None
-    if bench == "tb_lzss":
+    if bench in ("tb_lzss", "tb_upstream"):
         vec = os.path.join(HERE, "build", f"vectors_{os.getpid()}")
         os.makedirs(vec, exist_ok=True)
+        plus.append("+vec=" + vec.replace("\\", "/"))
+    if bench == "tb_lzss":
         r = subprocess.run([sys.executable, os.path.join(HERE, "lzss_model.py"), "--vectors", vec],
                            capture_output=True, text=True)
         sys.stdout.write(r.stdout + r.stderr)
         if r.returncode:
             sys.exit(2)
-        plus.append("+vec=" + vec.replace("\\", "/"))
     r = subprocess.run(["vvp", "-n", out] + plus, capture_output=True, text=True, cwd=HERE)
     os.remove(out)
+    if bench == "tb_upstream":
+        c = subprocess.run([sys.executable, os.path.join(HERE, "lzss_model.py"), "--check-ring", vec],
+                           capture_output=True, text=True)
+        r.stdout += c.stdout + c.stderr
+        if c.returncode or "PASS" not in c.stdout:
+            r.stdout += "FAIL (ring check)\n"
     if vec:
         shutil.rmtree(vec, ignore_errors=True)
     sys.stdout.write(r.stdout + r.stderr)

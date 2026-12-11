@@ -59,9 +59,10 @@ module spram_fifo #(
     wire [AW:0] cp_n = commit ? wp_n : cp;
     wire [AW:0] rp_n = rp + pop;
     // Differences on AW + 1 bits (modulo twice the size), then widened: computed
-    // straight into 16 bits they go wrong once the pointers have wrapped.
+    // straight into 16 bits they go wrong once the pointers have wrapped. Free words:
+    // SZ - (wp - rp) = (rp + SZ) - wp, SZ being 2^AW: one subtraction.
     wire [AW:0] level_n = cp_n - rp_n;
-    wire [AW:0] used_n  = wp_n - rp_n;
+    wire [AW:0] free_n  = {~rp_n[AW], rp_n[AW-1:0]} - wp_n;
     always @(posedge clk) begin
         rvalid <= pop;
         if (rst) begin
@@ -72,7 +73,7 @@ module spram_fifo #(
             cp <= cp_n;
             if (RES && wreserve) resv <= wp;
             level <= level_n;
-            wfree <= SZ - used_n;
+            wfree <= free_n;
         end
     end
     wire [13:0] a14 = addr[BW-1:0];

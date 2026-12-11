@@ -126,7 +126,8 @@ module afifo #(parameter DW = 8, parameter AW = 9, parameter COUNTS = 1) (
         wbin_rq <= wbin_r;
         if (COUNTS) begin
             rlevel <= wbin_rq - rbin;
-            rfree  <= (1 << AW) - (wbin_rq - rbin);
+            // 2^AW - (w - r) = (r + 2^AW) - w on AW + 1 bits: one subtraction
+            rfree  <= {~rbin[AW], rbin[AW-1:0]} - wbin_rq;
         end
         if (re && !rempty) begin
             rd    <= mem[rbin[AW-1:0]];
@@ -171,7 +172,8 @@ module sfifo #(parameter DW = 16, parameter AW = 8) (
         end else begin
             if (do_w) wp <= wp + 1'b1;
             if (do_r) rp <= rp + 1'b1;
-            level <= level + do_w - do_r;
+            // one adder: +1, -1 (all ones) or 0
+            level <= level + {{AW{do_r && !do_w}}, do_w != do_r};
         end
     end
 endmodule

@@ -61,11 +61,13 @@ module la_cap #(
     reg  [31:0]  rec = 0;
     reg          trig = 1'b0, fired = 1'b0;     // trigger condition of `cur`; trigger recorded
     wire         t_rec = trig && cs == C_PRE && cnt > pre && !fired;
+    reg  [15:0]  s0 = 0;                        // the samples, registered once more
     always @(posedge sclk) begin
         arm_q <= s_arm; force_q <= s_force;
-        cur  <= smp;
+        s0   <= smp;
+        cur  <= s0;
         prev <= cur;
-        trig <= (mask != 0 && (smp & mask) == (val & mask)) || ((smp ^ cur) & edges) != 0 ||
+        trig <= (mask != 0 && (s0 & mask) == (val & mask)) || ((s0 ^ cur) & edges) != 0 ||
                 s_force != force_q;
         rec_v <= 1'b0;
         if (cur != prev || dt == 14'h3FFF || t_rec) begin

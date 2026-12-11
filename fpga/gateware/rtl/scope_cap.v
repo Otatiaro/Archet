@@ -70,13 +70,18 @@ module scope_cap #(
     reg  [15:0]   smp = 0;
     reg           done_t = 1'b0;            // toggles when a capture is complete
     wire          rd_done;                  // read out complete (system clock -> aclk)
-    wire [7:0]    tc = tsel[1] ? adc_b : adc_a, tp_ = tsel[1] ? pb : pa;
-    wire          edge_ok = tsel[0] ? (tp_ > tlvl && tc <= tlvl) : (tp_ < tlvl && tc >= tlvl);
+    // the samples registered once more (the input registers of the pins are far), the
+    // trigger condition registered too: the trigger is one sample later, as is tp
+    reg  [7:0]    xa = 0, xb = 0;
+    reg           edge_ok = 1'b0;
+    wire [7:0]    tc = tsel[1] ? xb : xa, tp_ = tsel[1] ? pb : pa;
     (* no_rw_check *) reg [15:0] buf_m [0:(1 << DA) - 1];
     always @(posedge aclk) begin
         arm_q <= a_arm; force_q <= a_force;
-        pa <= adc_a; pb <= adc_b;
-        smp <= {adc_b, adc_a};
+        xa <= adc_a; xb <= adc_b;
+        pa <= xa; pb <= xb;
+        smp <= {xb, xa};
+        edge_ok <= tsel[0] ? (tp_ > tlvl && tc <= tlvl) : (tp_ < tlvl && tc >= tlvl);
         if (cs == C_PRE || cs == C_POST) begin
             buf_m[wp] <= smp;
             wp <= wp + 1'b1;
@@ -109,15 +114,15 @@ module scope_cap #(
     always @(posedge aclk) begin
         win_v <= 1'b0;
         if (a_stream) begin
-            mna <= wc == 0 ? adc_a : (adc_a < mna ? adc_a : mna);
-            mxa <= wc == 0 ? adc_a : (adc_a > mxa ? adc_a : mxa);
-            mnb <= wc == 0 ? adc_b : (adc_b < mnb ? adc_b : mnb);
-            mxb <= wc == 0 ? adc_b : (adc_b > mxb ? adc_b : mxb);
+            mna <= wc == 0 ? xa : (xa < mna ? xa : mna);
+            mxa <= wc == 0 ? xa : (xa > mxa ? xa : mxa);
+            mnb <= wc == 0 ? xb : (xb < mnb ? xb : mnb);
+            mxb <= wc == 0 ? xb : (xb > mxb ? xb : mxb);
             if (wc == dec - 1) begin
                 wc <= 0;
                 win_v <= 1'b1;
-                win_w <= {adc_b > mxb ? adc_b : mxb, adc_b < mnb ? adc_b : mnb,
-                          adc_a > mxa ? adc_a : mxa, adc_a < mna ? adc_a : mna};
+                win_w <= {xb > mxb ? xb : mxb, xb < mnb ? xb : mnb,
+                          xa > mxa ? xa : mxa, xa < mna ? xa : mna};
             end else wc <= wc + 1'b1;
         end else wc <= 0;
     end

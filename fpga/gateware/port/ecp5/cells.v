@@ -135,6 +135,22 @@ module pll_clocks (
         .ENCLKOP(1'b0), .ENCLKOS(1'b0), .ENCLKOS2(1'b0), .ENCLKOS3(1'b0),
         .CLKOP(CLK_S), .CLKOS(CLK_R), .CLKOS2(CLK_E), .CLKOS3(CLK_SYS), .LOCK(LOCK));
 endmodule
+
+// Second PLL: 100 MHz from FPGA_REFCLK (oscilloscope ADC clock), VCO 600 MHz.
+module pll_100 (input REFERENCECLK, output CLK, output LOCK);
+    (* FREQUENCY_PIN_CLKI = "50" *)
+    (* FREQUENCY_PIN_CLKOP = "100" *)
+    EHXPLLL #(
+        .CLKI_DIV(1), .CLKFB_DIV(2), .FEEDBK_PATH("CLKOP"),
+        .CLKOP_ENABLE("ENABLED"), .CLKOP_DIV(6), .CLKOP_CPHASE(5), .CLKOP_FPHASE(0),
+        .PLLRST_ENA("DISABLED"), .STDBY_ENABLE("DISABLED"), .DPHASE_SOURCE("DISABLED"),
+        .OUTDIVIDER_MUXA("DIVA")
+    ) pll (
+        .CLKI(REFERENCECLK), .CLKFB(CLK), .RST(1'b0), .STDBY(1'b0),
+        .PHASESEL0(1'b0), .PHASESEL1(1'b0), .PHASEDIR(1'b0), .PHASESTEP(1'b0),
+        .PHASELOADREG(1'b0), .PLLWAKESYNC(1'b0), .ENCLKOP(1'b0),
+        .CLKOP(CLK), .LOCK(LOCK));
+endmodule
 `endif
 
 // Never instantiated with a four-clock PLL; kept so that the hierarchy check finds

@@ -14,7 +14,8 @@
 // A stream is due when it holds a full payload (256 words), or when it held data
 // across two periods of `timeout_us` (it waited between 1 and 2 timeouts), or after a
 // flush. Priority among
-// due streams: 1 (SWO), 2 (events), 0 (SWD), 3 (UART); full payloads first.
+// due streams: 1 (SWO), 2 (events), 0 (SWD), 3 (UART), 4 (captures, NS = 5); full
+// payloads first.
 module uplink #(
     parameter NS = 4
 ) (
@@ -58,7 +59,7 @@ module uplink #(
     integer i;
 
     reg [1:0]  st = IDLE;
-    reg [1:0]  sel;
+    reg [2:0]  sel;
     reg [8:0]  len, npop, nrcv;
     reg [2:0]  h;
 
@@ -84,20 +85,23 @@ module uplink #(
         end
     end
 
-    // Selection: full first, then due, in priority order 1, 2, 0, 3.
+    // Selection: full first, then due, in priority order 1, 2, 0, 3, 4.
+    wire [4:0] full5 = full, due5 = due;    // NS = 4: stream 4 never there
     reg       pick_ok;
-    reg [1:0] pick;
+    reg [2:0] pick;
     always @* begin
         pick_ok = 1'b1;
-        if      (full[1]) pick = 2'd1;
-        else if (full[2]) pick = 2'd2;
-        else if (full[0]) pick = 2'd0;
-        else if (full[3]) pick = 2'd3;
-        else if (due[1])  pick = 2'd1;
-        else if (due[2])  pick = 2'd2;
-        else if (due[0])  pick = 2'd0;
-        else if (due[3])  pick = 2'd3;
-        else begin pick = 2'd0; pick_ok = 1'b0; end
+        if      (full5[1]) pick = 3'd1;
+        else if (full5[2]) pick = 3'd2;
+        else if (full5[0]) pick = 3'd0;
+        else if (full5[3]) pick = 3'd3;
+        else if (full5[4]) pick = 3'd4;
+        else if (due5[1])  pick = 3'd1;
+        else if (due5[2])  pick = 3'd2;
+        else if (due5[0])  pick = 3'd0;
+        else if (due5[3])  pick = 3'd3;
+        else if (due5[4])  pick = 3'd4;
+        else begin pick = 3'd0; pick_ok = 1'b0; end
     end
 
     reg [15:0] lsel;
@@ -106,7 +110,7 @@ module uplink #(
     wire [15:0] rsel = lv(rdata, sel);
     reg  [15:0] hw;
     always @* case (h)
-        3'd0: hw = {6'd0, sel, 8'hA5};
+        3'd0: hw = {5'd0, sel, 8'hA5};
         3'd1: hw = {6'd0, len, 1'b0};
         3'd2: hw = {flags, seq[8*sel +: 8]};
         3'd3: hw = info_a;

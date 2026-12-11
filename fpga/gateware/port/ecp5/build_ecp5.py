@@ -18,11 +18,14 @@ WRAP = os.path.join(HERE, "wrap")
 
 GATEWARE = ["lib.v", "fmc_slave.v", "spram_fifo.v", "uplink.v", "upstream.v", "lzss_enc.v",
             "swd_engine.v", "swo_path.v", "uart.v", "dsp_cnt.v", "rawio.v", "regs.v",
-            "i2c_master.v", "svc.v", "archet_top.v"]
+            "i2c_master.v", "svc.v", "scope_cap.v", "la_cap.v", "archet_top.v"]
+GW_SRC = [os.path.join(GW, "..", "swo", "swo_rx.v")] + GATEWARE
+GW_DEF = ["ECP5", "SPRAM_AW=12", "SWO_AW=13"]
 DESIGNS = {
     # name: (top, sources (rtl/ unless a path), defines, LPF)
-    "gateware": ("archet_top", [os.path.join(GW, "..", "swo", "swo_rx.v")] + GATEWARE,
-                 ["ECP5", "SPRAM_AW=12", "SWO_AW=13"], "archet.lpf"),
+    "gateware": ("archet_top", GW_SRC, GW_DEF, "archet.lpf"),
+    "gateware_scope": ("archet_top", GW_SRC, GW_DEF + ["CAP_SCOPE"], "archet.lpf"),
+    "gateware_la": ("archet_top", GW_SRC, GW_DEF + ["CAP_LA"], "archet.lpf"),
     "lzss": ("wrap_lzss", ["lzss_enc.v", os.path.join(WRAP, "wrap_lzss.v")], [], "wrap.lpf"),
     "fmc": ("wrap_fmc", ["lib.v", "fmc_slave.v", os.path.join(WRAP, "wrap_fmc.v")], ["ECP5"], "wrap_fmc.lpf"),
 }

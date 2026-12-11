@@ -77,6 +77,12 @@ RUNS += [
     ("tb_fmc", ["--ecp5", "-PT=15.0"]),
     ("tb_fmc", ["--ecp5", "-PT=10.0", "-PTCO=4.1"]),
     ("tb_fmc", ["--ecp5", "-PT=10.0", "+expect_viol"]),
+    # captures of the shield (ECP5 configurations)
+    ("tb_scope", []),
+    ("tb_la", []),
+    # the integrated bench on the ECP5 top: FMC at 66.7 MHz, ring, FIFO depths of the ECP5
+    ("tb_top_ecp5", ["--ecp5"]),
+    ("tb_top_ecp5", ["--ecp5", "-DSPRAM_AW=12", "-DSWO_AW=13"]),
     # uplink to the ring, compressed and raw, the ring filled up by a slow reader
     ("tb_upstream", ["-DSPRAM_AW=12"]),
     ("tb_upstream", ["-DSPRAM_AW=12", "+raw"]),

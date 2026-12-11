@@ -18,6 +18,9 @@ XILINX = {"tb_dsp"}            # benches of Spartan-6 primitives (-DXC6S, Xilinx
 
 RTL_ALL = ["lib.v", "qspi_slave.v", "spram_fifo.v", "uplink.v", "swd_engine.v", "swo_path.v",
            "uart.v", "dsp_cnt.v", "rawio.v", "regs.v", "archet_top.v"]
+RTL_ECP5 = ["lib.v", "fmc_slave.v", "spram_fifo.v", "uplink.v", "upstream.v", "lzss_enc.v",
+            "swd_engine.v", "swo_path.v", "uart.v", "dsp_cnt.v", "rawio.v", "regs.v", "i2c_master.v",
+            "svc.v", "scope_cap.v", "la_cap.v", "archet_top.v"]
 BENCHES = {
     "tb_link": (["tb_link.v", "octospi_model.v"], ["lib.v", "qspi_slave.v", "spram_fifo.v", "uplink.v"]),
     "tb_swd": (["tb_swd.v", "swd_target.v", "jtag_target.v"], ["lib.v", "spram_fifo.v", "swd_engine.v"]),
@@ -27,10 +30,15 @@ BENCHES = {
     # dsp_cnt as built for the Spartan-6, against the Xilinx cell models
     "tb_dsp": (["tb_dsp.v"], ["dsp_cnt.v"]),
     "tb_top": (["tb_top.v", "octospi_model.v", "swd_target.v", "jtag_target.v"], RTL_ALL),
+    # the same bench on the ECP5 top (--ecp5): FMC link, ring, services
+    "tb_top_ecp5": (["tb_top.v", "fmc_model.v", "swd_target.v", "jtag_target.v"], RTL_ECP5),
     # vectors written by lzss_model.py before the run (+vec=<dir>)
     "tb_lzss": (["tb_lzss.v"], ["lzss_enc.v"]),
     # ECP5 only (--ecp5): FMC link
     "tb_fmc": (["tb_fmc.v", "fmc_model.v"], ["lib.v", "fmc_slave.v"]),
+    # captures of the shield (ECP5 configurations)
+    "tb_scope": (["tb_scope.v"], ["lib.v", "scope_cap.v"]),
+    "tb_la": (["tb_la.v"], ["lib.v", "la_cap.v"]),
     # uplink to the FMC ring, checked afterwards by lzss_model.py --check-ring
     "tb_upstream": (["tb_upstream.v"], ["lib.v", "spram_fifo.v", "uplink.v", "lzss_enc.v", "upstream.v"]),
 }

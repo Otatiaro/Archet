@@ -354,10 +354,19 @@ module archet_top (
 
     // Target port directions (translators U19: SWCLK, TDI; U21: UART TX): high drives the
     // target. The FPGA outputs of the port are enabled by port_on (regs sequences both).
+`ifdef ECP5
+    // ECP5: a plain output register (cells.v: registered data, enable not registered), so
+    // that the directions keep their lead on the SWCLK enable (not registered either)
+    SB_IO #(.PIN_TYPE(6'b1001_01)) io_odir (.PACKAGE_PIN(tgt_out_dir), .OUTPUT_CLK(clk),
+        .OUTPUT_ENABLE(1'b1), .D_OUT_0(port_dir));
+    SB_IO #(.PIN_TYPE(6'b1001_01)) io_udir (.PACKAGE_PIN(tgt_uart_dir), .OUTPUT_CLK(clk),
+        .OUTPUT_ENABLE(1'b1), .D_OUT_0(port_dir));
+`else
     SB_IO #(.PIN_TYPE(6'b0101_01)) io_odir (.PACKAGE_PIN(tgt_out_dir), .OUTPUT_CLK(clk),
         .CLOCK_ENABLE(1'b1), .D_OUT_0(port_dir));
     SB_IO #(.PIN_TYPE(6'b0101_01)) io_udir (.PACKAGE_PIN(tgt_uart_dir), .OUTPUT_CLK(clk),
         .CLOCK_ENABLE(1'b1), .D_OUT_0(port_dir));
+`endif
 
     // =====================================================================================
     // SWD / JTAG engine
@@ -557,7 +566,16 @@ module archet_top (
     reg  [31:0] o_oe_q = 0;
     reg  [15:0] pm_oe_q = 0;
     always @(posedge clk) begin o_oe_q <= o_oe; pm_oe_q <= pm_oe; end
-    generate for (g = 0; g < `NSH; g = g + 1) begin : g_sio
+    // Captures (ECP5): the first shield IOs are taken by the capture of the configuration
+    // (inputs on the capture clock), the others stay raw IOs.
+`ifdef CAP_SCOPE
+    localparam NCAP = 17;                   // ADC A[7:0], B[7:0], ENCODE
+`elsif CAP_LA
+    localparam NCAP = 16;                   // 16 channels
+`else
+    localparam NCAP = 0;
+`endif
+    generate for (g = NCAP; g < `NSH; g = g + 1) begin : g_sio
         SB_IO #(.PIN_TYPE(6'b1001_00)) io (
             .PACKAGE_PIN(shield_io[g]), .INPUT_CLK(clk), .OUTPUT_CLK(clk), .CLOCK_ENABLE(1'b1),
             .OUTPUT_ENABLE(o_oe_q[g] && armed), .D_OUT_0(o_val[g]), .D_IN_0(a0[g]), .D_IN_1(a1[g]));
@@ -566,6 +584,46 @@ module archet_top (
         assign a0[g] = 1'b0;
         assign a1[g] = 1'b0;
     end endgenerate
+    wire [15:0] cap_level, cap_rd;
+    wire        cap_pop, cap_rv;
+    wire [31:0] cap_reg;
+`ifdef CAP_SCOPE
+    // oscilloscope: ADC clock from the second PLL (100 MHz), ENCODE by a DDR output
+    wire aclk, alock;
+    pll_100 pll2 (.REFERENCECLK(refclk), .CLK(aclk), .LOCK(alock));
+    wire [15:0] adc;
+    generate for (g = 0; g < 16; g = g + 1) begin : g_adc
+        SB_IO #(.PIN_TYPE(6'b0000_00)) io (.PACKAGE_PIN(shield_io[g]), .INPUT_CLK(aclk),
+            .D_IN_0(adc[g]));
+        assign a0[g] = 1'b0;
+        assign a1[g] = 1'b0;
+    end endgenerate
+    SB_IO #(.PIN_TYPE(6'b0100_01)) io_enc (.PACKAGE_PIN(shield_io[16]), .OUTPUT_CLK(aclk),
+        .D_OUT_0(1'b1), .D_OUT_1(1'b0));
+    assign a0[16] = 1'b0;
+    assign a1[16] = 1'b0;
+    scope_cap #(.DA(12)) cap (.aclk(aclk), .adc_a(adc[7:0]), .adc_b(adc[15:8]), .clk(clk),
+        .rst(rst), .wr_stb(rw_stb), .wr_addr(rw_addr), .wr_data(rw_data), .rd_addr(rr_addr),
+        .rd_data(cap_reg), .level(cap_level), .pop(cap_pop), .rvalid(cap_rv), .rdata(cap_rd),
+        .lost());
+`elsif CAP_LA
+    // logic analyser: the channels in the input registers of their pins at clk_s
+    wire [15:0] la_s;
+    generate for (g = 0; g < 16; g = g + 1) begin : g_la
+        SB_IO #(.PIN_TYPE(6'b0000_00)) io (.PACKAGE_PIN(shield_io[g]), .INPUT_CLK(clk_s),
+            .D_IN_0(la_s[g]));
+    end endgenerate
+    // the raw IO sources of these pins: their levels, resynchronised
+    wire [15:0] la_sync;
+    sync2 #(16) s_la (.clk(clk), .d(la_s), .q(la_sync));
+    assign a0[15:0] = la_sync;
+    assign a1[15:0] = la_sync;
+    la_cap #(.NCH(16), .DA(11)) cap (.sclk(clk_s), .smp(la_s), .clk(clk), .rst(rst),
+        .wr_stb(rw_stb), .wr_addr(rw_addr), .wr_data(rw_data), .rd_addr(rr_addr),
+        .rd_data(cap_reg), .level(cap_level), .pop(cap_pop), .rvalid(cap_rv), .rdata(cap_rd));
+`else
+    assign cap_level = 0; assign cap_rd = 0; assign cap_rv = 1'b0; assign cap_reg = 0;
+`endif
 `ifdef ECP5
     // ECP5: bank 2 holds the shield services (the cells of their pins, svc below)
     wire [15:0] s2_a0, s2_a1;
@@ -644,9 +702,11 @@ module archet_top (
     snapshot #(32) s_upi (.sclk(clk_r), .d(up_in), .dclk(clk), .q(up_in_s));
     snapshot #(32) s_upo (.sclk(clk_r), .d(up_out), .dclk(clk), .q(up_out_s));
     wire s_led_status, s_led_pass, s_buzzer;
+    wire [31:0] svc_rd;
+    assign ext_rd = rr_addr[4] ? cap_reg : svc_rd;   // 0x30-0x3F: capture
     svc svc (
         .clk(clk), .rst(rst), .tick_us(tick_us), .armed(armed), .rw_stb(rw_stb),
-        .rw_addr(rw_addr), .rw_data(rw_data), .rr_stb(rr_stb), .rr_addr(rr_addr), .rd(ext_rd),
+        .rw_addr(rw_addr), .rw_data(rw_data), .rr_stb(rr_stb), .rr_addr(rr_addr), .rd(svc_rd),
         .compress(link_compress), .up_in(up_in_s), .up_out(up_out_s),
         .st_empty(st_empty), .st_re(st_re), .st_rd(st_rd), .suart_tx(s_utx),
         .suart_rx(a0[57]), .scl_oe(scl_oe), .sda_oe(sda_oe), .scl_in(scl_i), .sda_in(sda_i),
@@ -716,11 +776,20 @@ module archet_top (
     wire [9:0]  bb_waddr;
     wire [15:0] bb_wd;
     wire        bb_we, irq;
+`ifdef ECP5
+    // stream 4: the capture of the configuration (read out after a trigger, or streamed)
+    uplink #(.NS(5)) up (
+        .clk(clk), .rst(rst), .tick_us(tick_us), .timeout_us(block_timeout),
+        .level({cap_level, 7'd0, l3, l2, l1, l0}), .pop({cap_pop, pop3, pop2, pop1, pop0}),
+        .rvalid({cap_rv, rv3, rv2, rv1, rv0}), .rdata({cap_rd, rd3, rd2, rd1, rd0}),
+        .flush({1'b0, 1'b0, 1'b0, 1'b0, r_flush_d[2]}), .flags(flags),
+`else
     uplink #(.NS(4)) up (
         .clk(clk), .rst(rst), .tick_us(tick_us), .timeout_us(block_timeout),
         .level({7'd0, l3, l2, l1, l0}), .pop({pop3, pop2, pop1, pop0}),
         .rvalid({rv3, rv2, rv1, rv0}), .rdata({rd3, rd2, rd1, rd0}),
         .flush({1'b0, 1'b0, 1'b0, r_flush_d[2]}), .flags(flags),
+`endif
         .info_a({4'd0, c_free}), .info_b({6'd0, ut_free}),
         .bb_we(bb_we), .bb_waddr(bb_waddr), .bb_wd(bb_wd), .blk_wgray(blk_wgray),
         .blk_rgray_s(blk_rgray_s), .irq(irq));

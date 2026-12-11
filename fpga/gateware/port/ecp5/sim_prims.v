@@ -56,6 +56,12 @@ module IDDRX1F (input D, input SCLK, input RST, output reg Q0 = 1'b0, output reg
     always @(negedge SCLK) n <= D;
 endmodule
 
+// FMC_CLK through the second PLL (cells.v): zero delay, the clock as it comes.
+module pll_fmc (input REFERENCECLK, output CLK, output reg LOCK = 1'b0);
+    initial #1000 LOCK = 1'b1;
+    assign CLK = REFERENCECLK;
+endmodule
+
 // Second PLL (cells.v): 100 MHz.
 module pll_100 (input REFERENCECLK, output reg CLK = 1'b0, output reg LOCK = 1'b0);
     initial #1000 LOCK = 1'b1;

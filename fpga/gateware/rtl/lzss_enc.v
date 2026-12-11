@@ -208,7 +208,6 @@ module lzss_enc #(
     reg  [QW-1:0] qm [0:7];
     reg  [2:0]    qw = 0, qr = 0;
     wire          qpush = sadv && s3_v;
-    wire          qpop;
     wire [QW-1:0] qin;
     assign qin[0] = s3_end;
     assign qin[8:1] = s3_b;
@@ -217,23 +216,33 @@ module lzss_enc #(
     generate for (g = 0; g < N; g = g + 1) begin : g_qin
         assign qin[20+N+11*g +: 11] = s3_cd[g];
     end endgenerate
-    wire [QW-1:0] qh = qm[qr];                 // head
-    wire          q_v = qn != 0;
-    wire [7:0]    q_b = qh[8:1];
-    wire [10:0]   q_pos = qh[19:9];
-    wire [N-1:0]  q_cv = qh[19+N:20];
+    wire [QW-1:0] qh = qm[qr];                 // FIFO head
+    // Two-entry buffer between the FIFO and the matcher: the FIFO is read on registered
+    // state only (room in the buffer); the matcher decision, which comes late, only
+    // selects what the head register of the buffer takes.
+    reg  [QW-1:0] sk0 = 0, sk1 = 0;
+    reg  [1:0]    skn = 0;
+    wire          fpop = qn != 0 && skn != 2'd2;
+    wire          cons;                        // the matcher takes the head (n_adv)
+    wire          q_v = skn != 0;
+    wire [7:0]    q_b = sk0[8:1];
+    wire [10:0]   q_pos = sk0[19:9];
+    wire [N-1:0]  q_cv = sk0[19+N:20];
     wire [10:0]   q_cd [0:N-1];
     generate for (g = 0; g < N; g = g + 1) begin : g_qcd
-        assign q_cd[g] = qh[20+N+11*g +: 11];
+        assign q_cd[g] = sk0[20+N+11*g +: 11];
     end endgenerate
-    // the pop comes late (matcher decision): it only selects between precomputed values
-    wire [3:0]    qn_p0 = qn + qpush, qn_p1 = qn + qpush - 1'b1;
-    wire [2:0]    qr_p1 = qr + 1'b1;
+    // what the buffer becomes, taken or not
+    wire [QW-1:0] sk0_t = skn == 2'd2 ? sk1 : qh, sk0_n = skn == 2'd0 ? qh : sk0;
+    wire [1:0]    skn_t = skn + fpop - 1'b1, skn_n = skn + fpop;
     always @(posedge clk) begin
         if (qpush) begin qm[qw] <= qin; qw <= qw + 1'b1; end
-        if (qpop) qr <= qr_p1;
-        qn <= qpop ? qn_p1 : qn_p0;
-        if (rst) begin qn <= 0; qw <= 0; qr <= 0; end
+        if (fpop) qr <= qr + 1'b1;
+        qn <= qn + qpush - fpop;
+        sk0 <= cons ? sk0_t : sk0_n;
+        if (fpop && (cons ? skn == 2'd2 : skn == 2'd1)) sk1 <= qh;
+        skn <= cons ? skn_t : skn_n;
+        if (rst) begin qn <= 0; qw <= 0; qr <= 0; skn <= 0; end
     end
 
     // ===================================================================================
@@ -317,7 +326,7 @@ module lzss_enc #(
     wire         n_adv, n_on, n_tok, n_pend, n_start, n_cont;
     assign {n_adv, n_on, n_tok, n_pend, n_start, n_cont} = hit ? dec1 : dec0;
     wire [N-1:0] n_alive = n_start || n_cont ? heq : alive;
-    assign qpop = n_adv && q_v;
+    assign cons = n_adv && q_v;
 
     // token: back-reference at the end of a match (32 bytes reached, a mismatch, the end
     // of the chunk), literal (none, or a failed start), end of chunk
@@ -363,7 +372,7 @@ module lzss_enc #(
 
     always @(posedge clk) begin
         if (n_adv) begin
-            m_v <= q_v; m_end <= qh[0]; m_b <= q_b; m_pos <= q_pos; m_cv <= q_cv;
+            m_v <= q_v; m_end <= sk0[0]; m_b <= q_b; m_pos <= q_pos; m_cv <= q_cv;
             for (j = 0; j < N; j = j + 1) m_cd[j] <= q_cd[j];
         end
         on <= n_on;

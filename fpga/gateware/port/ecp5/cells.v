@@ -153,6 +153,24 @@ module pll_100 (input REFERENCECLK, output CLK, output LOCK);
 endmodule
 `endif
 
+// FMC_CLK through the second PLL (archet_top, FMC_PLL): 100 MHz in and out, VCO 600 MHz.
+`ifndef SIM
+module pll_fmc (input REFERENCECLK, output CLK, output LOCK);
+    (* FREQUENCY_PIN_CLKI = "100" *)
+    (* FREQUENCY_PIN_CLKOP = "100" *)
+    EHXPLLL #(
+        .CLKI_DIV(1), .CLKFB_DIV(1), .FEEDBK_PATH("CLKOP"),
+        .CLKOP_ENABLE("ENABLED"), .CLKOP_DIV(6), .CLKOP_CPHASE(5), .CLKOP_FPHASE(0),
+        .PLLRST_ENA("DISABLED"), .STDBY_ENABLE("DISABLED"), .DPHASE_SOURCE("DISABLED"),
+        .OUTDIVIDER_MUXA("DIVA")
+    ) pll (
+        .CLKI(REFERENCECLK), .CLKFB(CLK), .RST(1'b0), .STDBY(1'b0),
+        .PHASESEL0(1'b0), .PHASESEL1(1'b0), .PHASEDIR(1'b0), .PHASESTEP(1'b0),
+        .PHASELOADREG(1'b0), .PLLWAKESYNC(1'b0), .ENCLKOP(1'b0),
+        .CLKOP(CLK), .LOCK(LOCK));
+endmodule
+`endif
+
 // Never instantiated with a four-clock PLL; kept so that the hierarchy check finds
 // every module.
 module SB_PLL40_CORE #(

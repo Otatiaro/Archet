@@ -187,7 +187,14 @@ module archet_top (
     // FMC, 16 bits multiplexed, synchronous, NWAIT (fmc_slave.v). FMC_CLK on a PCLK pin,
     // the fabric of the link on it; inputs in the input registers of the pins, AD and
     // NWAIT driven by their output registers (AD enable straight to the buffer).
+`ifdef FMC_PLL
+    // FMC_CLK through the second PLL (zero delay: clock-to-out 4.1 ns instead of 6.8 on the
+    // LFE5U-6), for 100 MHz; the PLL is then not free for the oscilloscope
+    wire        fclk, flock;
+    pll_fmc pll_f (.REFERENCECLK(fmc_clk), .CLK(fclk), .LOCK(flock));
+`else
     wire        fclk = fmc_clk;
+`endif
     wire        f_ne, f_nl, f_nwe, f_noe;
     wire [15:0] f_ad_in, f_ad_out;
     wire        f_ad_oe, f_nwait;

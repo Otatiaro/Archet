@@ -1,0 +1,4 @@
+# Blocks alone at the SWO sampling clock (clk_s of the gateware, 137.5 MHz).
+LOCATE COMP "clk" SITE "128";
+IOBUF PORT "clk" IO_TYPE=LVCMOS33;
+FREQUENCY PORT "clk" 137.5 MHZ;

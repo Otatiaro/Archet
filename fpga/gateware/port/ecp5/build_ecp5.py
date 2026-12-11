@@ -26,7 +26,11 @@ DESIGNS = {
     "gateware": ("archet_top", GW_SRC, GW_DEF, "archet.lpf"),
     "gateware_scope": ("archet_top", GW_SRC, GW_DEF + ["CAP_SCOPE"], "archet.lpf"),
     "gateware_la": ("archet_top", GW_SRC, GW_DEF + ["CAP_LA"], "archet.lpf"),
+    # FMC at 100 MHz through the second PLL (pinout with FMC_CLK at 100 MHz: archet_100.lpf)
+    "gateware_fmc100": ("archet_top", GW_SRC, GW_DEF + ["FMC_PLL"], "archet_100.lpf"),
+    "gateware_la_fmc100": ("archet_top", GW_SRC, GW_DEF + ["CAP_LA", "FMC_PLL"], "archet_100.lpf"),
     "lzss": ("wrap_lzss", ["lzss_enc.v", os.path.join(WRAP, "wrap_lzss.v")], [], "wrap.lpf"),
+    "uart": ("wrap_uart", ["uart.v", os.path.join(WRAP, "wrap_uart.v")], [], "wrap_fast.lpf"),
     "fmc": ("wrap_fmc", ["lib.v", "fmc_slave.v", os.path.join(WRAP, "wrap_fmc.v")], ["ECP5"], "wrap_fmc.lpf"),
 }
 

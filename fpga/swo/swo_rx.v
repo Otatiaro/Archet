@@ -18,8 +18,8 @@
 //     ahead (nxt), so a hit only selects registered values;
 //   - the falling edges of each window are found one stage ahead, independently of the
 //     state, and the start of a frame loads precomputed constants (one table entry per
-//     possible edge position) instead of adding.
-// The tables come from swo_rx_cfg, in the configuration clock domain.
+//     possible edge position, read by the index of the edge) instead of adding.
+// The tables come from swo_rx_cfg, in the same clock domain.
 module swo_rx #(
     parameter S  = 4,    // samples per clock cycle (power of two, >= 2)
     parameter FB = 6,    // fractional bits of the period
@@ -31,7 +31,8 @@ module swo_rx #(
     // Configuration from swo_rx_cfg, static while receiving
     input  wire [FB+$clog2(S)-1:0]                  plo,    // period modulo one window
     input  wire [2*CB+3:0]                          phi,    // {o1, z1, o0, z0, cyc1, cyc0}
-    input  wire [2*S*(2*(FB+$clog2(S))+CB+3)-1:0]   start,  // {o, z, cyc, nxt, off} per edge
+    output reg  [$clog2(S):0]                       sidx,   // start table entry to read
+    input  wire [2*(FB+$clog2(S))+CB+2:0]           sent,   // {o, z, cyc, nxt, off} of entry sidx
     output reg  [7:0]        data,
     output reg               valid
 );
@@ -80,13 +81,14 @@ module swo_rx #(
         for (k = 0; k < S; k = k + 1) first_after[k] = after[k] && !(after & ((1 << k) - 1));
     end
 
-    // Start table entry selected by the one-hot candidate (AND-OR, no encoder).
-    reg [TB-1:0] tsel;
+    // Start table entry selected by the one-hot candidate: its index (OR of the candidate
+    // bits whose index has that bit set) reads the table.
+    wire [TB-1:0] tsel = sent;
     integer j;
     always @* begin
-        tsel = 0;
+        sidx = 0;
         for (j = 0; j < 2 * S; j = j + 1)
-            if (cand[j]) tsel = tsel | start[j*TB +: TB];
+            if (cand[j]) sidx = sidx | j;
     end
 
     // Control: the only registers reset. The datapath below follows it without reset.
@@ -135,12 +137,18 @@ module swo_rx #(
 endmodule
 
 // Configuration tables of swo_rx, computed from the bit period (samples, FB fractional
-// bits) in two pipeline stages; they reach the receiver as static values.
+// bits), in the receiver clock domain. The period may come from another clock domain: it
+// is static while receiving.
 //
 // Start table, entry j (one-hot candidate bit j): the candidate edge is at position
 // j - S of the window seen by the idle cycle (j < S: the window before, the frame's last
 // one). The entry gives the first sampling point relative to the next window:
 // j - 2S + 1.5 period, as {cyc == 1, cyc == 0, cyc, off + plo, off}.
+//
+// One adder pair fills the 2S entries in turn, without end (entry j every 2S cycles), into
+// a small RAM read by the receiver (LUT RAM on the Spartan-6). `ready` falls for as long
+// as the period changes and rises once every entry has been rewritten from the new one:
+// the receiver is held in reset meanwhile.
 module swo_rx_cfg #(
     parameter S  = 4,
     parameter FB = 6,
@@ -150,30 +158,50 @@ module swo_rx_cfg #(
     input  wire [CB+FB+$clog2(S)-1:0]               period,
     output reg  [FB+$clog2(S)-1:0]                  plo,
     output reg  [2*CB+3:0]                          phi,
-    output wire [2*S*(2*(FB+$clog2(S))+CB+3)-1:0]   start
+    input  wire [$clog2(S):0]                       sidx,
+    output wire [2*(FB+$clog2(S))+CB+2:0]           sent,
+    output wire                                     ready
 );
     localparam SB = $clog2(S);
     localparam OB = FB + SB;
     localparam PW = CB + OB;
     localparam TB = 2 * OB + CB + 3;
+    localparam JB = SB + 1;                      // entry index bits (2S entries)
+    localparam HW = PW + 2 - FB;                 // width of t above the fraction
 
+    // Period, then the values that do not depend on the entry
+    reg [PW-1:0] pq;
     reg [PW+1:0] p15;
     reg [CB-1:0] ph, ph0;
     always @(posedge clk) begin
-        p15 <= period + (period >> 1);
-        ph  <= period[PW-1:OB];                  // whole windows in a period, >= 1
-        ph0 <= period[PW-1:OB] - 1'b1;           // after a hit without carry
-        plo <= period[OB-1:0];
+        pq  <= period;
+        p15 <= pq + (pq >> 1);
+        ph  <= pq[PW-1:OB];                      // whole windows in a period, >= 1
+        ph0 <= pq[PW-1:OB] - 1'b1;               // after a hit without carry
+        plo <= pq[OB-1:0];
         phi <= {ph == 1, ph == 0, ph0 == 1, ph0 == 0, ph, ph0};
     end
 
-    genvar j;
-    generate for (j = 0; j < 2 * S; j = j + 1) begin : g_start
-        wire [PW+1:0] t = p15 + (j << FB) - ((2 * S) << FB);   // >= 0 when period >= S
-        wire [CB-1:0] c = t[PW-1:OB];
-        wire [OB:0]   n = {1'b0, t[OB-1:0]} + {1'b0, plo};
-        reg  [TB-1:0] e;
-        always @(posedge clk) e <= {c == 1, c == 0, c, n, t[OB-1:0]};
-        assign start[j*TB +: TB] = e;
-    end endgenerate
+    // Settling: every entry is rewritten from a stable period within 2S + 3 cycles of
+    // pq settling (p15, t, then the write)
+    reg [3:0] settle = 4'd0;
+    assign ready = settle == 4'd15;
+    always @(posedge clk)
+        if (pq != period) settle <= 4'd0;
+        else if (!ready) settle <= settle + 1'b1;
+
+    // Entry j: t = p15 + (j - 2S) << FB, the fraction is that of p15 (j - 2S is {1..1, j}
+    // in two's complement, S being a power of two)
+    reg  [JB-1:0] j = 0, jw = 0;
+    reg  [PW+1:0] t;
+    always @(posedge clk) begin
+        j  <= j + 1'b1;
+        jw <= j;
+        t  <= {p15[PW+1:FB] + {{(HW-JB){1'b1}}, j}, p15[FB-1:0]};   // >= 0 when period >= S
+    end
+    wire [CB-1:0] c = t[PW-1:OB];
+    wire [OB:0]   n = {1'b0, t[OB-1:0]} + {1'b0, plo};
+    reg  [TB-1:0] tab [0:2*S-1];
+    always @(posedge clk) tab[jw] <= {c == 1, c == 0, c, n, t[OB-1:0]};
+    assign sent = tab[sidx];
 endmodule

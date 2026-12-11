@@ -78,11 +78,12 @@ module swo_path #(
     // tables are computed in the SWO domain from the period, read across domains ----------
     wire [OB-1:0]     plo;
     wire [2*CB+3:0]   phi;
-    wire [2*S*TB-1:0] start;
-    reg  [CB+FB+1:0]  period_r;
-    always @(posedge clk_r) period_r <= period;
+    wire [SB:0]       sidx;
+    wire [TB-1:0]     sent;
+    wire              tab_ready;
     swo_rx_cfg #(.S(S), .FB(FB), .CB(CB)) cfg (
-        .clk(clk_r), .period(period_r), .plo(plo), .phi(phi), .start(start));
+        .clk(clk_r), .period(period), .plo(plo), .phi(phi), .sidx(sidx), .sent(sent),
+        .ready(tab_ready));
     wire [11:0] t15 = m_t15, t25 = m_t25;
     wire        pol = m_pol;
     wire [7:0]  rmax = runs_max;
@@ -100,8 +101,8 @@ module swo_path #(
     wire [7:0] u_data;
     wire       u_valid;
     swo_rx #(.S(S), .FB(FB), .CB(CB)) rx (
-        .clk(clk_r), .rst(rst || mode_r != 2'd1), .smp(smp), .plo(plo), .phi(phi), .start(start),
-        .data(u_data), .valid(u_valid));
+        .clk(clk_r), .rst(rst || mode_r != 2'd1 || !tab_ready), .smp(smp), .plo(plo), .phi(phi),
+        .sidx(sidx), .sent(sent), .data(u_data), .valid(u_valid));
 
     // --- Edges of the window (shared by Manchester and run lengths) ----------------------
     // e_any: an edge in the window; e_pos: position of the first one; e_lvl: level after

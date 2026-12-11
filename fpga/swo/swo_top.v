@@ -100,35 +100,31 @@ module swo_top #(
     assign smp = win_r;
 `endif
 
-    // --- Configuration: bit period shifted in by the MCU, tables computed in the system
+    // --- Configuration: bit period shifted in by the MCU, tables computed in the receiver
     // clock domain, static while receiving (changed with the receiver in reset) ----------
     localparam FB = 6, CB = 7, SB = $clog2(S), OB = FB + SB, PW = CB + OB, TB = 2 * OB + CB + 3;
     reg [PW-1:0] cfg_sh;
     always @(posedge qspi_clk) if (!qspi_ncs) cfg_sh <= {cfg_sh[PW-2:0], cfg_in};
     reg [PW-1:0] period;
     always @(posedge refclk) period <= cfg_sh;
-    wire [OB-1:0] plo_q;
-    wire [2*CB+3:0] phi_q;
-    wire [2*S*TB-1:0] start_q;
+    wire [OB-1:0] plo;
+    wire [2*CB+3:0] phi;
+    wire [SB:0] sidx;
+    wire [TB-1:0] sent;
+    wire tab_ready;
     swo_rx_cfg #(.S(S), .FB(FB), .CB(CB)) cfg (
-        .clk(refclk), .period(period), .plo(plo_q), .phi(phi_q), .start(start_q));
-    reg [OB-1:0] plo;
-    reg [2*CB+3:0] phi;
-    reg [2*S*TB-1:0] start;
+        .clk(clk_r), .period(period), .plo(plo), .phi(phi), .sidx(sidx), .sent(sent),
+        .ready(tab_ready));
     reg [2:0] rst_sync = 3'b111;
-    always @(posedge clk_r) begin
-        plo      <= plo_q;
-        phi      <= phi_q;
-        start    <= start_q;
+    always @(posedge clk_r)
         rst_sync <= {rst_sync[1:0], ~locked | ~qspi_ncs};
-    end
 
     // --- Receiver -----------------------------------------------------------------------
     wire [7:0] rx_data;
     wire       rx_valid;
     swo_rx #(.S(S), .FB(FB), .CB(CB)) rx (
-        .clk(clk_r), .rst(rst_sync[2]), .smp(smp), .plo(plo), .phi(phi), .start(start),
-        .data(rx_data), .valid(rx_valid));
+        .clk(clk_r), .rst(rst_sync[2] || !tab_ready), .smp(smp), .plo(plo), .phi(phi),
+        .sidx(sidx), .sent(sent), .data(rx_data), .valid(rx_valid));
 
     // --- FIFO to the system clock (EBR, Gray pointers) ---------------------------------
     wire [7:0] f_data;

@@ -32,15 +32,18 @@ module tb_swo_rx;
     reg [PW-1:0] period;
     wire [OB-1:0] plo;
     wire [2*CB+3:0] phi;
-    wire [2*S*TB-1:0] start;
+    wire [SB:0] sidx;
+    wire [TB-1:0] sent;
+    wire ready;
     wire [7:0] data;
     wire valid;
 
     swo_rx_cfg #(.S(S), .FB(FB), .CB(CB)) cfg (
-        .clk(clk), .period(period), .plo(plo), .phi(phi), .start(start));
+        .clk(clk), .period(period), .plo(plo), .phi(phi), .sidx(sidx), .sent(sent),
+        .ready(ready));
     swo_rx #(.S(S), .FB(FB), .CB(CB)) dut (
-        .clk(clk), .rst(rst), .smp(smp), .plo(plo), .phi(phi), .start(start),
-        .data(data), .valid(valid));
+        .clk(clk), .rst(rst || !ready), .smp(smp), .plo(plo), .phi(phi), .sidx(sidx),
+        .sent(sent), .data(data), .valid(valid));
 
     // --- Line model -------------------------------------------------------------------------
     real    t0, tb_bit, ts, phase;

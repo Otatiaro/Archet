@@ -44,9 +44,10 @@ ITM streams recorded from an STM32H523 at 250 MHz.
 - **Short loop.** The iCE40UP fabric costs about 2.5 ns per LUT level with routing. The
   next sampling point is held as whole windows to wait (a down counter with registered
   zero and one flags) plus a position in the window, whose sum with the period is
-  computed one sample ahead; a frame start loads a precomputed table entry selected by
-  the one-hot edge position. The tables are computed from the period in the system
-  clock domain.
+  computed one sample ahead; a frame start loads a precomputed table entry read by the
+  index of the edge position. One pair of adders fills the table entries in turn from the period,
+  in the receiver clock domain, into a small RAM (LUT RAM on the Spartan-6); the receiver
+  is held in reset until every entry matches the current period.
 
 ## Timing (nextpnr-ice40, OSS CAD Suite 2026-12-04)
 

@@ -126,13 +126,28 @@ module archet_top (
     // =====================================================================================
     wire [3:0] q_din_r, q_din_f, q_dout_r, q_dout_f;
     wire       q_oe;
+    wire       qclk;                        // QSPI clock of the fabric logic
     genvar g;
+`ifdef XC6S
+    // Spartan-6: the DDR registers of the data pins take the I/O clock network (two
+    // BUFIO2 on the GCLK pin, the second inverted, UG382 "DDR Data Rate (IDDR2, ODDR2,
+    // No IOSERDES2)"); the fabric takes a BUFG fed by the first BUFIO2. The pins are in
+    // the BUFIO2 clocking region of the clock pin (BL, UG385).
+    wire qclk_io0, qclk_io1;
+    xc6s_qspi_clk qck (.I(qspi_clk), .IOCLK0(qclk_io0), .IOCLK1(qclk_io1), .GCLK(qclk));
+    generate for (g = 0; g < 4; g = g + 1) begin : g_qio
+        xc6s_qspi_io io (.PAD(qspi_io[g]), .C0(qclk_io0), .C1(qclk_io1), .OE(q_oe),
+            .D0(q_dout_r[g]), .D1(q_dout_f[g]), .Q0(q_din_r[g]), .Q1(q_din_f[g]));
+    end endgenerate
+`else
+    assign qclk = qspi_clk;
     generate for (g = 0; g < 4; g = g + 1) begin : g_qio
         SB_IO #(.PIN_TYPE(6'b1000_00)) io (
             .PACKAGE_PIN(qspi_io[g]), .INPUT_CLK(qspi_clk), .OUTPUT_CLK(qspi_clk),
             .CLOCK_ENABLE(1'b1), .OUTPUT_ENABLE(q_oe),
             .D_OUT_0(q_dout_r[g]), .D_OUT_1(q_dout_f[g]), .D_IN_0(q_din_r[g]), .D_IN_1(q_din_f[g]));
     end endgenerate
+`endif
 
     wire        ds_we;
     wire [1:0]  ds_id;
@@ -144,7 +159,7 @@ module archet_top (
     wire [7:0]  rw_addr, rr_addr;
     wire [31:0] rw_data, rr_data;
     qspi_slave #(.DUMMY(13)) qspi (
-        .qclk(qspi_clk), .ncs(qspi_ncs), .din_r(q_din_r), .din_f(q_din_f), .dout_r(q_dout_r),
+        .qclk(qclk), .ncs(qspi_ncs), .din_r(q_din_r), .din_f(q_din_f), .dout_r(q_dout_r),
         .dout_f(q_dout_f), .oe(q_oe), .ds_we(ds_we), .ds_id(ds_id), .ds_data(ds_data),
         .bb_raddr(bb_raddr), .bb_rdata(bb_rdata), .blk_wgray(blk_wgray), .blk_rgray(blk_rgray),
         .sclk(clk), .ncs_s(ncs_s), .rw_stb(rw_stb), .rw_addr(rw_addr), .rw_data(rw_data),
@@ -156,7 +171,7 @@ module archet_top (
     wire [7:0] c_rd;
     wire [11:0] c_free_e, c_free;
     afifo #(.DW(8), .AW(11)) f_cmd (
-        .wclk(qspi_clk), .we(ds_we && ds_id == 2'd0), .wd(ds_data), .wfull(), .wovf(c_ovf_q),
+        .wclk(qclk), .we(ds_we && ds_id == 2'd0), .wd(ds_data), .wfull(), .wovf(c_ovf_q),
         .rclk(clk_e), .re(c_re), .rd(c_rd), .rempty(c_empty), .rlevel(), .rfree(c_free_e),
         .rflush(c_flush));
     snapshot #(12) s_cfree (.sclk(clk_e), .d(c_free_e), .dclk(clk), .q(c_free));
@@ -165,7 +180,7 @@ module archet_top (
     wire [7:0] ut_rd;
     wire [9:0] ut_free;
     afifo #(.DW(8), .AW(9)) f_utx (
-        .wclk(qspi_clk), .we(ds_we && ds_id == 2'd1), .wd(ds_data), .wfull(), .wovf(),
+        .wclk(qclk), .we(ds_we && ds_id == 2'd1), .wd(ds_data), .wfull(), .wovf(),
         .rclk(clk), .re(ut_re), .rd(ut_rd), .rempty(ut_empty), .rlevel(), .rfree(ut_free),
         .rflush(1'b0));
 
@@ -499,7 +514,7 @@ module archet_top (
         .info_a({4'd0, c_free}), .info_b({6'd0, ut_free}),
         .bb_we(bb_we), .bb_waddr(bb_waddr), .bb_wd(bb_wd), .blk_wgray(blk_wgray),
         .blk_rgray_s(blk_rgray_s), .irq(irq));
-    block_buf bb (.wclk(clk), .we(bb_we), .waddr(bb_waddr), .wd(bb_wd), .rclk(qspi_clk),
+    block_buf bb (.wclk(clk), .we(bb_we), .waddr(bb_waddr), .wd(bb_wd), .rclk(qclk),
         .raddr(bb_raddr), .rd(bb_rdata));
     SB_IO #(.PIN_TYPE(6'b0101_01)) io_irq (.PACKAGE_PIN(fpga_irq), .OUTPUT_CLK(clk),
         .CLOCK_ENABLE(1'b1), .D_OUT_0(irq));

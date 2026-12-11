@@ -109,6 +109,43 @@ module SB_IO #(
     end endgenerate
 endmodule
 
+// QSPI clock on the Spartan-6 (archet_top, XC6S): UG382 v1.10, "DDR Data Rate (IDDR2,
+// ODDR2, No IOSERDES2)": without a DCM the GCLK pin drives two BUFIO2, the first for C0,
+// the second inverted (I_INVERT) for C1; the fabric logic takes a BUFG fed by the DIVCLK
+// of the first (DIVIDE_BYPASS: DIVCLK is the input clock). USE_DOUBLER is for IOSERDES2
+// only (table 1-19). For GCLK30 (P50): BUFIO2_X1Y1 and BUFIO2_X1Y0 (I_INVERT), region BL
+// (tables 1-3 and 1-4), which holds the data pins (UG385, TQG144).
+module xc6s_qspi_clk (input I, output IOCLK0, output IOCLK1, output GCLK);
+    wire div;
+    BUFIO2 #(.DIVIDE(1), .DIVIDE_BYPASS("TRUE"), .I_INVERT("FALSE"), .USE_DOUBLER("FALSE")) b0 (
+        .I(I), .IOCLK(IOCLK0), .DIVCLK(div), .SERDESSTROBE());
+    BUFIO2 #(.DIVIDE(1), .DIVIDE_BYPASS("TRUE"), .I_INVERT("TRUE"), .USE_DOUBLER("FALSE")) b1 (
+        .I(I), .IOCLK(IOCLK1), .DIVCLK(), .SERDESSTROBE());
+    BUFG bg (.I(div), .O(GCLK));
+endmodule
+
+// QSPI data pin on the Spartan-6: as SB_IO PIN_TYPE 1000_00 (DDR output with an
+// unregistered enable, DDR input), with the C0 / C1 clocks of the I/O clock network.
+module xc6s_qspi_io (
+    inout  PAD,
+    input  C0,
+    input  C1,
+    input  OE,
+    input  D0,                  // driven from the rising edge
+    input  D1,                  // driven from the falling edge
+    output Q0,                  // sampled on the rising edge
+    output Q1                   // sampled on the falling edge
+);
+    wire dout, t, din;
+    ODDR2 #(.DDR_ALIGNMENT("NONE"), .SRTYPE("ASYNC"), .INIT(1'b1)) oddr (
+        .Q(dout), .C0(C0), .C1(C1), .CE(1'b1), .D0(D0), .D1(D1), .R(1'b0), .S(~OE));
+    ODDR2 #(.DDR_ALIGNMENT("NONE"), .SRTYPE("ASYNC"), .INIT(1'b1)) toddr (
+        .Q(t), .C0(C0), .C1(C1), .CE(1'b1), .D0(~OE), .D1(~OE), .R(1'b0), .S(~OE));
+    IOBUF iob (.I(dout), .T(t), .O(din), .IO(PAD));
+    IDDR2 #(.DDR_ALIGNMENT("NONE"), .SRTYPE("SYNC")) iddr (
+        .Q0(Q0), .Q1(Q1), .C0(C0), .C1(C1), .CE(1'b1), .D(din), .R(1'b0), .S(1'b0));
+endmodule
+
 module SB_GB (input USER_SIGNAL_TO_GLOBAL_BUFFER, output GLOBAL_BUFFER_OUTPUT);
     BUFG b (.I(USER_SIGNAL_TO_GLOBAL_BUFFER), .O(GLOBAL_BUFFER_OUTPUT));
 endmodule

@@ -7,6 +7,10 @@ TIMESPEC "TS_refclk" = PERIOD "tn_refclk" 20 ns HIGH 50%;
 # QSPI link: 25 MHz by default in the firmware, constrained at 50 MHz (the reserve).
 NET "qspi_clk" TNM_NET = "tn_qspi";
 TIMESPEC "TS_qspi" = PERIOD "tn_qspi" 20 ns HIGH 50%;
+# The clock goes through two BUFIO2 (I/O clocks of the data pins) and a BUFG (fabric):
+# ISE derives their periods from TS_qspi only if tn_qspi has no other user, so the
+# crossings below name the fabric group, on the BUFG output.
+PIN "qck.bg.O" TNM_NET = "tn_qspi_fab";
 
 # The SWO domains cross to the engine and system domains through synchronisers and
 # Gray-pointer FIFOs only: not timed. Engine <-> system (2:1, aligned) stays timed.
@@ -20,14 +24,14 @@ TIMESPEC "TS_cdc_r2y" = FROM "pll_c1" TO "pll_c3" TIG;
 TIMESPEC "TS_cdc_y2r" = FROM "pll_c3" TO "pll_c1" TIG;
 # The QSPI clock comes from the MCU: asynchronous to every internal clock (crossings through
 # Gray-pointer FIFOs, toggles and synchronisers).
-TIMESPEC "TS_cdc_q2p0" = FROM "tn_qspi" TO "pll_c0" TIG;
-TIMESPEC "TS_cdc_p0q" = FROM "pll_c0" TO "tn_qspi" TIG;
-TIMESPEC "TS_cdc_q2p1" = FROM "tn_qspi" TO "pll_c1" TIG;
-TIMESPEC "TS_cdc_p1q" = FROM "pll_c1" TO "tn_qspi" TIG;
-TIMESPEC "TS_cdc_q2p2" = FROM "tn_qspi" TO "pll_c2" TIG;
-TIMESPEC "TS_cdc_p2q" = FROM "pll_c2" TO "tn_qspi" TIG;
-TIMESPEC "TS_cdc_q2p3" = FROM "tn_qspi" TO "pll_c3" TIG;
-TIMESPEC "TS_cdc_p3q" = FROM "pll_c3" TO "tn_qspi" TIG;
+TIMESPEC "TS_cdc_q2p0" = FROM "tn_qspi_fab" TO "pll_c0" TIG;
+TIMESPEC "TS_cdc_p0q" = FROM "pll_c0" TO "tn_qspi_fab" TIG;
+TIMESPEC "TS_cdc_q2p1" = FROM "tn_qspi_fab" TO "pll_c1" TIG;
+TIMESPEC "TS_cdc_p1q" = FROM "pll_c1" TO "tn_qspi_fab" TIG;
+TIMESPEC "TS_cdc_q2p2" = FROM "tn_qspi_fab" TO "pll_c2" TIG;
+TIMESPEC "TS_cdc_p2q" = FROM "pll_c2" TO "tn_qspi_fab" TIG;
+TIMESPEC "TS_cdc_q2p3" = FROM "tn_qspi_fab" TO "pll_c3" TIG;
+TIMESPEC "TS_cdc_p3q" = FROM "pll_c3" TO "tn_qspi_fab" TIG;
 
 # QSPI link input and output timing at 50 MHz, from the STM32H723 datasheet DS13313 rev 5,
 # table 77 (OCTOSPI in DTR mode, no DQS, DHQC = 0); board delays neglected (short traces).

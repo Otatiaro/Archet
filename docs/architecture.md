@@ -82,7 +82,7 @@ STM32 OCTOSPI2 (port P2: PF0–PF4, PG12) in quad mode; the FPGA is the slave. E
 |---|---|
 | SWD at 50 MHz (~46 cycles per 32-bit word) | ~4 MB/s |
 | JTAG at 50 MHz | ~6 MB/s |
-| SWO (up to ~50 Mbit/s) + timestamps | ~8 MB/s |
+| SWO (up to ~50 Mbit/s, 5 MB/s of data in UART 8N1) + timestamps | ~6 MB/s |
 | Raw IO events (bursts absorbed by SPRAM) | a few MB/s |
 | **Realistic peak total** | **~15–20 MB/s** |
 

@@ -26995,7 +26995,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "+5V_OUT monitor, I2C5 address 0x40. Alert on the wired-OR INA_ALERT line"
+		(property "Description" "+5V_OUT monitor, I2C4 address 0x40. Alert on the wired-OR INA_ALERT line"
 			(at 198.12 101.6 0)
 			(effects
 				(font
@@ -28691,7 +28691,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "+3V3_OUT monitor, I2C5 address 0x44. Alert on the wired-OR INA_ALERT line"
+		(property "Description" "+3V3_OUT monitor, I2C4 address 0x44. Alert on the wired-OR INA_ALERT line"
 			(at 198.12 203.2 0)
 			(effects
 				(font

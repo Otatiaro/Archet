@@ -30146,7 +30146,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "RX mux to PD0: S low = CAN (I0), S high = RS-485 (I1)"
+		(property "Description" "RX mux to PB8: S low = CAN (I0), S high = RS-485 (I1)"
 			(at 246.38 172.72 0)
 			(effects
 				(font

@@ -126,7 +126,7 @@ c.R("R126", "15m", "VSYS_OR", "VSYS", fp=R1206,
 c.part("U43", "Sensor_Energy:INA226", "INA226AIDGSR", "Package_SO:TSSOP-10_3x3mm_P0.5mm", "C49851",
        {10: "VSYS_OR", 9: "VSYS", 8: "VSYS", 6: "+3V3", 7: "GND", 4: "SYS_SDA", 5: "SYS_SCL",
         3: "INA_ALERT", 1: "GND", 2: "+3V3"},
-       "VSYS monitor: everything drawn from the active source (probe, target, shield, boost), I2C5 address "
+       "VSYS monitor: everything drawn from the active source (probe, target, shield, boost), I2C4 address "
        "0x41. VIN_BUS fed from VIN_EXT through U52/Q10 bypasses it: the TPS27S100 IMON reads that current")
 c.C("C126", "100nF", "+3V3", "GND", note="U43")
 
@@ -150,7 +150,7 @@ c.part("U4", "Interface_USB:STUSB4500QTR", "STUSB4500QTR", "Package_DFN_QFN:QFN-
         13: "GND", 16: "VBUS_EN_N", 18: "PD_DISCH", 19: "PD_ALERT", 21: "PD_1V2", 22: "+3V3", 23: "PD_2V7",
         24: "VBUS_CONN", 25: "GND"},
        "Auto-run sink, NVM holds the PDOs. CCxDB to CCx: dead battery mode, the probe is unpowered when the "
-       "cable arrives. VDD from VBUS, VSYS from +3V3: I2C5 (shared with the INA226) is not clamped low "
+       "cable arrives. VDD from VBUS, VSYS from +3V3: I2C4 (shared with the INA226) is not clamped low "
        "when USB is absent. RESET grounded (soft reset over I2C), address 0x28. ALERT: MCU pull-up on PC13")
 c.C("C14", "1µF 50V", "PD_1V2", "GND", note="VREG_1V2, 0.5-10 µF")
 c.C("C15", "1µF 50V", "PD_2V7", "GND", note="VREG_2V7, 0.5-10 µF")
@@ -239,7 +239,7 @@ c.R("R12", "47k", "POE_VP", "POE_OPTO_A", fp=R0805, note="Opto LED, in series wi
 c.part("U7", "Isolator:PC817", "PC817X2CSP9F", "Package_DIP:SMDIP-4_W7.62mm", "C66405",
        {1: "POE_OPTO_A", 2: "POE_TYP2", 4: "POE_AT_N", 3: "GND"},
        "Carries TYP2-DET across the isolation barrier (5 kV); CTR >= 50 % at 5 mA, lower at 0.5 mA: ~0.15 mA available, 33 µA needed")
-c.R("R13", "100k", "+3V3", "POE_AT_N", note="POE_AT_N to PC15: low when a Type 2 (at) PSE powers the probe")
+c.R("R13", "100k", "+3V3", "POE_AT_N", note="POE_AT_N to PG4: low when a Type 2 (at) PSE powers the probe")
 c.part("C17", "Device:C_Polarized", "100µF 25V", "Capacitor_SMD:CP_Elec_6.3x7.7", "C970685",
        {1: "POE_12V", 2: "GND"}, "Output capacitor of the DP5700 typical circuit")
 c.C("C18", "10µF 25V", "POE_12V", "GND", note="Output capacitor of the DP5700 typical circuit")
@@ -454,7 +454,7 @@ FPGA_GND_PINS = (8, 15, 21, 42, 65, 75, 85, 87, 101, 123, 129, 131, 138, 32)    
 # CFGMDN[2:0] = 001 selects SSPI (TN-02039 table 4.6: CFGMDN2 = 0, CFGMDN1 = 0, CFGMDN0 = 1): CFG_0 (62) pulled up,
 # CFG_1 (59) and CFG_2 (58) grounded ("External <500 Ω pull-down resistors ensure that the CFGMDN pin senses a
 # low", section 4.6.1; TN-02038 table 6.2: "0 = GND"). DOUT (51) drives high from power-up (section 4.7.2): open.
-FPGA_CONFIG = {54: "FPGA_CCLK_IN", 55: "FPGA_INITN", 56: "FPGA_DONE", 57: "FPGA_PROGRAMN",
+FPGA_CONFIG = {54: "FPGA_CCLK_IN", 55: "FPGA_INITN_IN", 56: "FPGA_DONE", 57: "FPGA_PROGRAMN",
                62: "FPGA_CFG0", 59: "GND", 58: "GND",
                60: "FPGA_TDO", 61: "FPGA_TDI", 63: "FPGA_TCK", 64: "FPGA_TMS",
                46: "FPGA_MISO", 47: "FPGA_MOSI", 48: "FPGA_SN", 49: "FPGA_HOLDN"}
@@ -532,7 +532,9 @@ c.R("R27", "1k", "FPGA_PROGRAMN", "GND", note="FPGA held in initialization (conf
     "drives PROGRAMN (decision of 11/12/2026)")
 c.R("R28", "4.7k", "+3V3", "FPGA_DONE", note="DONE: open drain with a weak pull-up (TN-02039 4.6.4); external 4.7 kΩ "
     "to VCCIO8, read by the MCU (PG5)")
-c.R("R182", "4.7k", "+3V3", "FPGA_INITN", note="INITN pull-up, TN-02038 table 6.2 (open drain, TN-02039 4.6.3)")
+c.R("R182", "4.7k", "+3V3", "FPGA_INITN_IN", note="INITN pull-up, TN-02038 table 6.2 (open drain, TN-02039 4.6.3)")
+c.R("R252", "1k", "FPGA_INITN", "FPGA_INITN_IN", note="Layout: at the MCU pin (PC11). Limits the current if the ROM "
+    "bootloader drives PC11 (SPI3 MISO, AN2606) while the ECP5 holds INITN low: 3.3 mA. The MCU only reads INITN.")
 c.R("R183", "4.7k", "+3V3", "FPGA_CFG0", note="CFG_0 = CFGMDN0 = 1: slave SPI with CFG_1 and CFG_2 grounded "
     "(TN-02039 table 4.6; 4.7 kΩ recommended, 4.6.1)")
 c.R("R184", "4.7k", "+3V3", "FPGA_SN", note="SN pull-up 4.7 kΩ, TN-02039 table 6.3 note 1: the FPGA ignores CCLK "
@@ -762,13 +764,13 @@ c.R("R61", "50m", "TGT_VSUP_REG", "TGT_VSUP", note="Shunt: 81.9 mV full scale = 
 c.part("U26", "Sensor_Energy:INA226", "INA226AIDGSR", "Package_SO:TSSOP-10_3x3mm_P0.5mm", "C49851",
        {10: "TGT_VSUP_REG", 9: "TGT_VSUP", 8: "TGT_VSUP", 6: "+3V3", 7: "GND", 4: "SYS_SDA", 5: "SYS_SCL",
         3: "INA_ALERT", 1: "+3V3", 2: "+3V3"},
-       "I2C5 address 0x45 (A1 = A0 = VS). Alert: overcurrent or bus over/undervoltage, set by the firmware")
+       "I2C4 address 0x45 (A1 = A0 = VS). Alert: overcurrent or bus over/undervoltage, set by the firmware")
 c.C("C96", "100nF", "+3V3", "GND", note="U26")
-c.R("R62", "10k", "+3V3", "INA_ALERT", note="Single pull-up of the wired-OR INA226 alert line (PG1)")
-# I2C5 (STUSB4500, INA226s): one pair of pull-ups for the bus. 2 kΩ: ~100 ns rise with ~60 pF, inside the
+c.R("R62", "10k", "+3V3", "INA_ALERT", note="Single pull-up of the wired-OR INA226 alert line (PC14)")
+# I2C4 (STUSB4500, INA226s): one pair of pull-ups for the bus. 2 kΩ: ~100 ns rise with ~60 pF, inside the
 # 300 ns of 400 kHz Fm; 1.65 mA sink, under the 3 mA of the spec.
-c.R("R63", "2k", "+3V3", "SYS_SDA", note="I2C5 SDA pull-up")
-c.R("R64", "2k", "+3V3", "SYS_SCL", note="I2C5 SCL pull-up")
+c.R("R63", "2k", "+3V3", "SYS_SDA", note="I2C4 SDA pull-up")
+c.R("R64", "2k", "+3V3", "SYS_SCL", note="I2C4 SCL pull-up")
 c.C("C97", "100nF", "TGT_VSUP", "GND", note="At STDC14 pin 1")
 
 # --------------------------------------------------------------------------------------------
@@ -844,7 +846,7 @@ c.C("C103", "100nF", "+3V3", "GND", note="U29")
 c.R("R75", "10k", "RS485_DE", "GND", note="RS-485 driver off until the firmware drives PG15")
 c.part("U30", "Archet:74LVC1G157", "74LVC1G157GW", "Package_TO_SOT_SMD:SOT-363_SC-70-6", "C135822",
        {3: "CAN_RXD", 1: "RS485_RO", 6: "FIELD_SEL_485", 4: "FIELD_RX", 5: "+3V3", 2: "GND"},
-       "RX mux to PD0: S low = CAN (I0), S high = RS-485 (I1)")
+       "RX mux to PB8: S low = CAN (I0), S high = RS-485 (I1)")
 c.C("C104", "100nF", "+3V3", "GND", note="U30")
 c.R("R76", "10k", "FIELD_SEL_485", "GND", note="CAN by default: ROM bootloader and unprogrammed board")
 c.R("R77", "120", "FIELD_H", "FIELD_TERM", fp=R0603, note="Bus termination, CAN and RS-485. 0603 (100 mW): "
@@ -893,7 +895,7 @@ for r, n in enumerate(SHIELD_IOS[:16] + SVC_SERIES, 78):      # R78-R100
     c.R(f"R{r}", "33", n, n + "_J", note="Series termination at the header" if r == 78 else "")
 for r, n in enumerate(SHIELD_IOS[16:], 197):                   # R197-R206
     c.R(f"R{r}", "33", n, n + "_J")
-c.R("R101", "2k", "+3V3_OUT", "SHIELD_SCL", note="I2C pull-ups, as I2C5. On +3V3_OUT, as R103: "
+c.R("R101", "2k", "+3V3_OUT", "SHIELD_SCL", note="I2C pull-ups, as I2C4. On +3V3_OUT, as R103: "
     "nothing back-powers a shield whose rail is off")
 c.R("R102", "2k", "+3V3_OUT", "SHIELD_SDA")
 c.R("R103", "4.7k", "+3V3_OUT", "SHIELD_RESET_N", note="Shield out of reset unless the FPGA (pin 121, open drain) "
@@ -968,7 +970,7 @@ for (u, ina, src, raw, out, tag, rilm, ilim, shunt, fs, rs, cdv, ren, rflt, cin,
     c.C(cout, "10µF 25V", out, "GND", fp=C0805, note="Output, connector side")
     c.part(ina, *INA, {10: raw, 9: out, 8: out, 6: "+3V3", 7: "GND", 4: "SYS_SDA", 5: "SYS_SCL",
                        3: "INA_ALERT", 1: a1, 2: a0},
-           f"{out} monitor, I2C5 address {addr}. Alert on the wired-OR INA_ALERT line")
+           f"{out} monitor, I2C4 address {addr}. Alert on the wired-OR INA_ALERT line")
     c.C(cina, "100nF", "+3V3", "GND", note=ina)
 
 # --------------------------------------------------------------------------------------------
@@ -1004,7 +1006,7 @@ c.part("U44", "Archet:TPS2553", "TPS2553DBVR", "Package_TO_SOT_SMD:SOT-23-6", "C
        "+3V3_BUS: 3.3 V of the ribbon, 505-616 mA limit, MCU enable; a short leaves the probe +3V3 up")
 c.R("R127", "47k", "U44_ILIM", "GND", note="I(OS) = 556 mA")
 c.R("R128", "100k", "BUS_3V3_EN", "GND", note="Off while the MCU pin is high-Z (reset, bootloader)")
-c.R("R133", "10k", "+3V3", "BUS_3V3_FLT", note="Open-drain fault, active low (PD7)")
+c.R("R133", "10k", "+3V3", "BUS_3V3_FLT", note="Open-drain fault, active low (PE5)")
 c.R("R134", "1k", "+3V3", "U44_LED")
 c.part("D19", *LED_R, {2: "U44_LED", 1: "BUS_3V3_FLT"}, "FAULT: on while +3V3_BUS is in current limit")
 c.C("C127", "100nF", "+3V3", "GND", note="U44 input")

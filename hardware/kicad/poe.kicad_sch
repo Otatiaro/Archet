@@ -27090,7 +27090,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "POE_AT_N to PC15: low when a Type 2 (at) PSE powers the probe"
+		(property "Description" "POE_AT_N to PG4: low when a Type 2 (at) PSE powers the probe"
 			(at 198.12 110.49 0)
 			(effects
 				(font
@@ -27219,7 +27219,7 @@
 			)
 		)
 	)
-	(text "To PC15 (MCU)"
+	(text "To PG4 (MCU)"
 		(exclude_from_sim no)
 		(at 205.74 109.22 0)
 		(effects
@@ -27229,7 +27229,7 @@
 			)
 			(justify left top)
 		)
-		(uuid "494a05cb-9f50-52dc-b43b-b2649a548022")
+		(uuid "8cf78903-ea77-5f55-81e6-1f04083ed39d")
 	)
 	(global_label "ETH_TXP"
 		(shape passive)

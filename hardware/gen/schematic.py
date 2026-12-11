@@ -291,7 +291,7 @@ def usbc(prj):
             s.rail("GND", *s.P(ref, 2))
     s.text("To the MCU internal FS PHY (PA11 / PA12):\nROM DFU only. R22/R23: known level with J2 open.",
            ux + 38.1, yl - 15.24)
-    s.text("SYS_SCL / SYS_SDA: I2C5, pull-ups R63/R64 on the\ntarget supply sheet. PD_ALERT: PC13, MCU pull-up.",
+    s.text("SYS_SCL / SYS_SDA: I2C4, pull-ups R63/R64 on the\ntarget supply sheet. PD_ALERT: PC13, MCU pull-up.",
            20.32, uy + 50.8)
 
 
@@ -493,7 +493,7 @@ def poe(prj):
     vpart(s, "R13", cx + 12.7, cy - 7.62)
     s.rail("+3V3", *s.P("R13", 1))
     s.rail("GND", *s.P("U7", 3))
-    s.text("To PC15 (MCU)", xa - 10.16, cy - 5.08)
+    s.text("To PG4 (MCU)", xa - 10.16, cy - 5.08)
 
     # --- Ethernet side of the magnetics, to the PHY sheet ---
     for pin, net in ((1, "ETH_TXP"), (2, "ETH_TXN"), (5, "ETH_CT"), (3, "ETH_RXP"), (4, "ETH_RXN"),
@@ -663,7 +663,7 @@ def boost(prj):
     s.place("R120", xr, py, rot=90, ref_at=(xr, py - 5.08), val_at=(xr, py - 2.54))
     s.w("BOOST_EN", s.P("R120", 1), (xr - 12.7, py))
     s.glabel("BOOST_EN", xr - 12.7, py, 180, "input")
-    s.text("From PD15", xr - 22.86, py - 5.08)
+    s.text("From PE6", xr - 22.86, py - 5.08)
     yq9 = py + 22.86
     s.place("Q9", xu - 12.7, yq9, ref_at=(xu - 8.89, yq9 + 6.35), val_at=(xu - 8.89, yq9 + 8.89))
     ddx, ddy = s.P("Q9", 3)
@@ -1137,8 +1137,8 @@ def fpga(prj):
     s.glabel("FPGA_PROGRAMN", cl, py, 180, "input")
     # right side: INITN, DONE, CFG_0 pull-ups; CFG_1, CFG_2 to ground; JTAG pulls and pads
     xr = P("55")[0]
-    col = [xr + 12.7 + 30.48 * k for k in range(4)]
-    for num, ref, k, shape in (("55", "R182", 0, "bidirectional"), ("56", "R28", 1, "output"), ("62", "R183", 2, None)):
+    col = [xr + 17.78, xr + 58.42, xr + 88.9, xr + 119.38]
+    for num, ref, k, shape in (("55", "R182", 0, None), ("56", "R28", 1, "output"), ("62", "R183", 2, None)):
         px, py = P(num)
         net = prj.parts["U13"]["pins"][num]
         s.w(net, (px, py), (col[k], py))
@@ -1146,6 +1146,13 @@ def fpga(prj):
         s.rail("+3V3", *s.P(ref, 1))
         if shape:
             s.glabel(net, col[k], py, 0, shape)
+    # INITN: R252 1 kΩ in series toward the MCU (layout: at PC11), pin 1 (MCU side) on the right
+    py = P("55")[1]
+    s.place("R252", col[0] + 10.16, py, rot=270, ref_at=(col[0] + 7.62, py - 3.81), val_at=(col[0] + 7.62, py + 3.81))
+    s.w("FPGA_INITN_IN", (col[0], py), s.P("R252", 2))
+    s.label("FPGA_INITN_IN", P("55")[0] + 1.27, py, 0)
+    s.w("FPGA_INITN", s.P("R252", 1), (col[0] + 17.78, py))
+    s.glabel("FPGA_INITN", col[0] + 17.78, py, 0, "output")
     for num in ("59", "58"):
         px, py = P(num)
         s.w("GND", (px, py), (px + 5.08, py))
@@ -1179,6 +1186,8 @@ def fpga(prj):
     s.text("Slave SPI (FPGA-TN-02039 v2.6): CFGMDN[2:0] = 001 (table 4.6): CFG_0 high through R183 (4.7 kΩ, 4.6.1),\n"
            "CFG_1 and CFG_2 grounded (< 500 Ω for a 0; TN-02038 table 6.2: 0 = GND). SN 4.7 kΩ pull-up (table 6.3 note 1);\n"
            "HOLDN 10 kΩ pull-up (no value published). INITN 4.7 kΩ (TN-02038 table 6.2), DONE 4.7 kΩ (open drain, 4.6.4).\n"
+           "INITN: R252 1 kΩ series at PC11: limits the current if the ROM bootloader drives PC11 (SPI3 MISO, AN2606)\n"
+           "while the ECP5 holds INITN low (3.3 mA); the MCU only reads INITN.\n"
            "DOUT (pin 51) drives high from power-up (4.7.2): left open, never reused; MISO, MOSI, SN, HOLDN never reused.\n"
            "CCLK: R26 33 Ω series at the MCU pin PC10 (TN-02038 table 6.2 note 1: 22-80 Ω, near the TX side). No CCLK\n"
            "pull-up: the 1 kΩ of TN-02039 table 4.5 note 6 is for MCLK in master SPI (figure 6.1); in slave SPI CCLK is an\n"
@@ -1703,7 +1712,7 @@ def tgt_supply(prj):
            "TGT_VSET (DAC1_OUT1) injects into the FB node: 0 V -> 5.29 V, 3.3 V -> 1.17 V, ~1 mV per step "
            "(hardware/sim/tgt_vsup.py).\nFirmware: set the DAC before EN, DAC buffer on, ramp the setpoint, stay "
            "within 1.65-5.04 V; DAC pin high-Z -> 4.67 V. PS/SYNC low: power save,\nthe converter never sinks current from a "
-           "back-driving target. PG unused. INA226 at 0x45 on I2C5.\n"
+           "back-driving target. PG unused. INA226 at 0x45 on I2C4.\n"
            "Layout: input capacitors against VIN/PGND, FB divider next to pin 2 (GND), shunt with Kelvin traces.",
            20.32, 25.4)
     ux, uy = 116.84, 91.44
@@ -1817,7 +1826,7 @@ def tgt_supply(prj):
     s.w("+3V3", (a1x, a1y), (a1x + 2.54, a1y))
     s.rail("+3V3", a1x + 2.54, a1y)
     xg = xi + 35.56
-    # I2C5 pull-ups hang from +3V3; the SCL one stands past the SDA label so it crosses no wire.
+    # I2C4 pull-ups hang from +3V3; the SCL one stands past the SDA label so it crosses no wire.
     for pin, net, shape, ref, xr, xl in (("4", "SYS_SDA", "bidirectional", "R63", xg - 5.08, xg),
                                          ("5", "SYS_SCL", "input", "R64", xg + 15.24, xg + 17.78)):
         px, py = s.P("U26", pin)
@@ -2039,7 +2048,7 @@ def ui_field(prj):
     s.rail("GND", *s.P("U29", 5))
     s.text("Receiver always on; DE (PG15) drives the bus.", rx - 12.7, ry + 25.4)
 
-    # RX mux: one MCU input (PD0) for either receiver
+    # RX mux: one MCU input (PB8) for either receiver
     mx, my = 246.38, 172.72
     s.place("U30", mx, my, ref_at=(mx + 3.81, my - 10.16), val_at=(mx + 3.81, my + 10.16))
     for pin, net in (("3", "CAN_RXD"), ("1", "RS485_RO")):
@@ -2109,7 +2118,7 @@ def shield(prj):
             px, py = s.P(r, 1)
             s.w("+3V3_OUT", (px, py), (px, py - 2.54), (px + 7.62, py - 2.54))
             s.glabel("+3V3_OUT", px + 7.62, py - 2.54, 0, "passive", f"pu-{r}")
-    s.text("I2C pull-ups 2 kΩ (as I2C5); RESET_N 4.7 kΩ (beats the 150 µA\nconfiguration pull-down: 2.6 V); "
+    s.text("I2C pull-ups 2 kΩ (as I2C4); RESET_N 4.7 kΩ (beats the 150 µA\nconfiguration pull-down: 2.6 V); "
            "presence 10 kΩ. The shield ties\nPRESENT_N to ground. SCL, SDA and RESET_N pulled to +3V3_OUT:\n"
            "no back-power into an unpowered shield.",
            xg - 20.32, 353.06)
@@ -2336,7 +2345,7 @@ def shield_supply(prj):
 
 
 def ina_monitor(s, ina, cina, raw, out, xi, yi, xB, yo, addr, raw_global=False):
-    """INA226 at (xi, yi): Vbus tapped on the output row at xB, Kelvin sense across the shunt, I2C5 out."""
+    """INA226 at (xi, yi): Vbus tapped on the output row at xB, Kelvin sense across the shunt, I2C4 out."""
     s.place(ina, xi, yi, ref_at=(xi + 5.08, yi + 15.24), val_at=(xi + 5.08, yi + 17.78))
     bx, by = s.P(ina, 8)
     s.w(out, (bx, by), (xB, by), (xB, yo))

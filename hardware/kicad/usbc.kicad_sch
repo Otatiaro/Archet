@@ -26451,7 +26451,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "Auto-run sink, NVM holds the PDOs. CCxDB to CCx: dead battery mode, the probe is unpowered when the cable arrives. VDD from VBUS, VSYS from +3V3: I2C5 (shared with the INA226) is not clamped low when USB is absent. RESET grounded (soft reset over I2C), address 0x28. ALERT: MCU pull-up on PC13"
+		(property "Description" "Auto-run sink, NVM holds the PDOs. CCxDB to CCx: dead battery mode, the probe is unpowered when the cable arrives. VDD from VBUS, VSYS from +3V3: I2C4 (shared with the INA226) is not clamped low when USB is absent. RESET grounded (soft reset over I2C), address 0x28. ALERT: MCU pull-up on PC13"
 			(at 139.7 106.68 0)
 			(effects
 				(font
@@ -28439,7 +28439,7 @@
 		)
 		(uuid "9c49b0c8-c3fe-58ce-8fd4-90e8912cda6c")
 	)
-	(text "SYS_SCL / SYS_SDA: I2C5, pull-ups R63/R64 on the\ntarget supply sheet. PD_ALERT: PC13, MCU pull-up."
+	(text "SYS_SCL / SYS_SDA: I2C4, pull-ups R63/R64 on the\ntarget supply sheet. PD_ALERT: PC13, MCU pull-up."
 		(exclude_from_sim no)
 		(at 20.32 157.48 0)
 		(effects

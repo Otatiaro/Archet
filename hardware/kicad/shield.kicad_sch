@@ -30043,7 +30043,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "I2C pull-ups, as I2C5. On +3V3_OUT, as R103: nothing back-powers a shield whose rail is off"
+		(property "Description" "I2C pull-ups, as I2C4. On +3V3_OUT, as R103: nothing back-powers a shield whose rail is off"
 			(at 66.04 285.75 0)
 			(effects
 				(font
@@ -30560,7 +30560,7 @@
 			)
 		)
 	)
-	(text "I2C pull-ups 2 kΩ (as I2C5); RESET_N 4.7 kΩ (beats the 150 µA\nconfiguration pull-down: 2.6 V); presence 10 kΩ. The shield ties\nPRESENT_N to ground. SCL, SDA and RESET_N pulled to +3V3_OUT:\nno back-power into an unpowered shield."
+	(text "I2C pull-ups 2 kΩ (as I2C4); RESET_N 4.7 kΩ (beats the 150 µA\nconfiguration pull-down: 2.6 V); presence 10 kΩ. The shield ties\nPRESENT_N to ground. SCL, SDA and RESET_N pulled to +3V3_OUT:\nno back-power into an unpowered shield."
 		(exclude_from_sim no)
 		(at 25.4 353.06 0)
 		(effects

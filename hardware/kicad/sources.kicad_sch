@@ -29430,7 +29430,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "VSYS monitor: everything drawn from the active source (probe, target, shield, boost), I2C5 address 0x41. VIN_BUS fed from VIN_EXT through U52/Q10 bypasses it: the TPS27S100 IMON reads that current"
+		(property "Description" "VSYS monitor: everything drawn from the active source (probe, target, shield, boost), I2C4 address 0x41. VIN_BUS fed from VIN_EXT through U52/Q10 bypasses it: the TPS27S100 IMON reads that current"
 			(at 332.74 177.8 0)
 			(effects
 				(font

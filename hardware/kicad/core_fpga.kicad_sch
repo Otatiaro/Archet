@@ -32310,7 +32310,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 373.38 299.72 0)
+		(at 378.46 299.72 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -32318,7 +32318,7 @@
 		(dnp no)
 		(uuid "98dcb61c-4ed8-50e9-aeee-3d4df3ce0598")
 		(property "Reference" "R182"
-			(at 375.92 298.45 0)
+			(at 381 298.45 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32327,7 +32327,7 @@
 			)
 		)
 		(property "Value" "4.7k"
-			(at 375.92 300.99 0)
+			(at 381 300.99 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32336,7 +32336,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 373.38 299.72 0)
+			(at 378.46 299.72 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32346,7 +32346,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 373.38 299.72 0)
+			(at 378.46 299.72 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32356,7 +32356,7 @@
 			)
 		)
 		(property "Description" "INITN pull-up, TN-02038 table 6.2 (open drain, TN-02039 4.6.3)"
-			(at 373.38 299.72 0)
+			(at 378.46 299.72 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32366,7 +32366,7 @@
 			)
 		)
 		(property "LCSC" "C25900"
-			(at 373.38 299.72 0)
+			(at 378.46 299.72 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32392,7 +32392,7 @@
 	)
 	(symbol
 		(lib_id "power:+3V3")
-		(at 373.38 293.37 0)
+		(at 378.46 293.37 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -32400,7 +32400,7 @@
 		(dnp no)
 		(uuid "bf9fe0b0-8768-5652-816e-d7311805781e")
 		(property "Reference" "#PWRCOR27"
-			(at 373.38 293.37 0)
+			(at 378.46 293.37 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32409,7 +32409,7 @@
 			)
 		)
 		(property "Value" "+3V3"
-			(at 373.38 289.56 0)
+			(at 378.46 289.56 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32417,7 +32417,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 373.38 293.37 0)
+			(at 378.46 293.37 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32437,30 +32437,9 @@
 			)
 		)
 	)
-	(global_label "FPGA_INITN"
-		(shape bidirectional)
-		(at 373.38 303.53 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "c427b5ee-f745-53f6-af04-1fadc1e9cf4a")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 373.38 303.53 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-	)
 	(symbol
 		(lib_id "Device:R")
-		(at 403.86 304.8 0)
+		(at 419.1 304.8 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -32468,7 +32447,7 @@
 		(dnp no)
 		(uuid "94076a19-3103-5a8c-8c60-a712cd537bdc")
 		(property "Reference" "R28"
-			(at 406.4 303.53 0)
+			(at 421.64 303.53 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32477,7 +32456,7 @@
 			)
 		)
 		(property "Value" "4.7k"
-			(at 406.4 306.07 0)
+			(at 421.64 306.07 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32486,7 +32465,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 403.86 304.8 0)
+			(at 419.1 304.8 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32496,7 +32475,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 403.86 304.8 0)
+			(at 419.1 304.8 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32506,7 +32485,7 @@
 			)
 		)
 		(property "Description" "DONE: open drain with a weak pull-up (TN-02039 4.6.4); external 4.7 kΩ to VCCIO8, read by the MCU (PG5)"
-			(at 403.86 304.8 0)
+			(at 419.1 304.8 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32516,7 +32495,7 @@
 			)
 		)
 		(property "LCSC" "C25900"
-			(at 403.86 304.8 0)
+			(at 419.1 304.8 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32542,7 +32521,7 @@
 	)
 	(symbol
 		(lib_id "power:+3V3")
-		(at 403.86 298.45 0)
+		(at 419.1 298.45 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -32550,7 +32529,7 @@
 		(dnp no)
 		(uuid "f5ae406a-e3c8-5422-b1fb-215800c9038e")
 		(property "Reference" "#PWRCOR28"
-			(at 403.86 298.45 0)
+			(at 419.1 298.45 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32559,7 +32538,7 @@
 			)
 		)
 		(property "Value" "+3V3"
-			(at 403.86 294.64 0)
+			(at 419.1 294.64 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32567,7 +32546,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 403.86 298.45 0)
+			(at 419.1 298.45 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32589,7 +32568,7 @@
 	)
 	(global_label "FPGA_DONE"
 		(shape output)
-		(at 403.86 308.61 0)
+		(at 419.1 308.61 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -32599,7 +32578,7 @@
 		)
 		(uuid "82e75d7b-6224-575d-ac21-83fc18d1241e")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 403.86 308.61 0)
+			(at 419.1 308.61 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32610,7 +32589,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 434.34 309.88 0)
+		(at 449.58 309.88 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -32618,7 +32597,7 @@
 		(dnp no)
 		(uuid "ad0372e8-f30c-591a-988c-ce7300343355")
 		(property "Reference" "R183"
-			(at 436.88 308.61 0)
+			(at 452.12 308.61 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32627,7 +32606,7 @@
 			)
 		)
 		(property "Value" "4.7k"
-			(at 436.88 311.15 0)
+			(at 452.12 311.15 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32636,7 +32615,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 434.34 309.88 0)
+			(at 449.58 309.88 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32646,7 +32625,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 434.34 309.88 0)
+			(at 449.58 309.88 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32656,7 +32635,7 @@
 			)
 		)
 		(property "Description" "CFG_0 = CFGMDN0 = 1: slave SPI with CFG_1 and CFG_2 grounded (TN-02039 table 4.6; 4.7 kΩ recommended, 4.6.1)"
-			(at 434.34 309.88 0)
+			(at 449.58 309.88 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32666,7 +32645,7 @@
 			)
 		)
 		(property "LCSC" "C25900"
-			(at 434.34 309.88 0)
+			(at 449.58 309.88 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32692,7 +32671,7 @@
 	)
 	(symbol
 		(lib_id "power:+3V3")
-		(at 434.34 303.53 0)
+		(at 449.58 303.53 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -32700,7 +32679,7 @@
 		(dnp no)
 		(uuid "4f364ab5-e508-5db9-b398-3dc19b872e1d")
 		(property "Reference" "#PWRCOR29"
-			(at 434.34 303.53 0)
+			(at 449.58 303.53 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32709,7 +32688,7 @@
 			)
 		)
 		(property "Value" "+3V3"
-			(at 434.34 299.72 0)
+			(at 449.58 299.72 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32717,7 +32696,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 434.34 303.53 0)
+			(at 449.58 303.53 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32734,6 +32713,119 @@
 					(reference "#PWRCOR29")
 					(unit 1)
 				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 388.62 303.53 270)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "3dfe9b21-09e1-5585-bf72-0df517733dde")
+		(property "Reference" "R252"
+			(at 386.08 299.72 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "1k"
+			(at 386.08 307.34 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 388.62 303.53 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 388.62 303.53 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Description" "Layout: at the MCU pin (PC11). Limits the current if the ROM bootloader drives PC11 (SPI3 MISO, AN2606) while the ECP5 holds INITN low: 3.3 mA. The MCU only reads INITN."
+			(at 388.62 303.53 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C11702"
+			(at 388.62 303.53 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "8ec67486-954f-5370-ab12-dd1ae0ed4953")
+		)
+		(pin "2"
+			(uuid "4541d760-530e-5fc6-8dcc-30b2afc37085")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/1d710fd0-5cc4-5fda-9555-ac3f8e522666"
+					(reference "R252")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(label "FPGA_INITN_IN"
+		(at 361.95 303.53 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "aeb0db2e-07b4-51c4-b3d4-cbeb13e7ac71")
+	)
+	(global_label "FPGA_INITN"
+		(shape output)
+		(at 396.24 303.53 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "c427b5ee-f745-53f6-af04-1fadc1e9cf4a")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 396.24 303.53 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
 			)
 		)
 	)
@@ -32835,7 +32927,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 373.38 327.66 0)
+		(at 378.46 327.66 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -32843,7 +32935,7 @@
 		(dnp no)
 		(uuid "b2b8305d-1566-5cda-8b4a-8c1e8d6b9199")
 		(property "Reference" "R241"
-			(at 375.92 326.39 0)
+			(at 381 326.39 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32852,7 +32944,7 @@
 			)
 		)
 		(property "Value" "4.7k"
-			(at 375.92 328.93 0)
+			(at 381 328.93 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32861,7 +32953,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 373.38 327.66 0)
+			(at 378.46 327.66 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32871,7 +32963,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 373.38 327.66 0)
+			(at 378.46 327.66 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32881,7 +32973,7 @@
 			)
 		)
 		(property "Description" "TDI, TMS, TDO: 4.7 kΩ pull-up to VCCIO8, TN-02038 table 6.1"
-			(at 373.38 327.66 0)
+			(at 378.46 327.66 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32891,7 +32983,7 @@
 			)
 		)
 		(property "LCSC" "C25900"
-			(at 373.38 327.66 0)
+			(at 378.46 327.66 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32917,7 +33009,7 @@
 	)
 	(symbol
 		(lib_id "power:+3V3")
-		(at 373.38 321.31 0)
+		(at 378.46 321.31 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -32925,7 +33017,7 @@
 		(dnp no)
 		(uuid "6257af26-fd94-555d-be52-2dfc3d2f81d4")
 		(property "Reference" "#PWRCOR32"
-			(at 373.38 321.31 0)
+			(at 378.46 321.31 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32934,7 +33026,7 @@
 			)
 		)
 		(property "Value" "+3V3"
-			(at 373.38 317.5 0)
+			(at 378.46 317.5 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32942,7 +33034,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 373.38 321.31 0)
+			(at 378.46 321.31 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32963,7 +33055,7 @@
 		)
 	)
 	(label "FPGA_TDI"
-		(at 374.65 331.47 0)
+		(at 379.73 331.47 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -32974,7 +33066,7 @@
 	)
 	(symbol
 		(lib_id "Connector:TestPoint")
-		(at 391.16 331.47 270)
+		(at 396.24 331.47 270)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
@@ -32982,7 +33074,7 @@
 		(dnp no)
 		(uuid "8a067587-9977-5e63-a061-0cd6149c648d")
 		(property "Reference" "TP1"
-			(at 396.24 331.47 90)
+			(at 401.32 331.47 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32991,7 +33083,7 @@
 			)
 		)
 		(property "Value" "TDI"
-			(at 396.24 334.01 90)
+			(at 401.32 334.01 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33001,7 +33093,7 @@
 			)
 		)
 		(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm"
-			(at 391.16 331.47 90)
+			(at 396.24 331.47 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33011,7 +33103,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 391.16 331.47 90)
+			(at 396.24 331.47 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33021,7 +33113,7 @@
 			)
 		)
 		(property "Description" "FPGA JTAG pad (VCCIO8, 4.7 kΩ pulls): solder a wire, no connector"
-			(at 391.16 331.47 90)
+			(at 396.24 331.47 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33031,7 +33123,7 @@
 			)
 		)
 		(property "LCSC" ""
-			(at 391.16 331.47 90)
+			(at 396.24 331.47 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33054,7 +33146,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 403.86 332.74 0)
+		(at 419.1 332.74 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -33062,7 +33154,7 @@
 		(dnp no)
 		(uuid "f56289f6-8919-5f55-9940-50f34f977a53")
 		(property "Reference" "R242"
-			(at 406.4 331.47 0)
+			(at 421.64 331.47 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33071,7 +33163,7 @@
 			)
 		)
 		(property "Value" "4.7k"
-			(at 406.4 334.01 0)
+			(at 421.64 334.01 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33080,7 +33172,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 403.86 332.74 0)
+			(at 419.1 332.74 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33090,7 +33182,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 403.86 332.74 0)
+			(at 419.1 332.74 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33100,7 +33192,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 403.86 332.74 0)
+			(at 419.1 332.74 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33110,7 +33202,7 @@
 			)
 		)
 		(property "LCSC" "C25900"
-			(at 403.86 332.74 0)
+			(at 419.1 332.74 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33136,7 +33228,7 @@
 	)
 	(symbol
 		(lib_id "power:+3V3")
-		(at 403.86 326.39 0)
+		(at 419.1 326.39 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -33144,7 +33236,7 @@
 		(dnp no)
 		(uuid "9c242af0-c8cf-52f5-afc1-010bf41970e4")
 		(property "Reference" "#PWRCOR33"
-			(at 403.86 326.39 0)
+			(at 419.1 326.39 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33153,7 +33245,7 @@
 			)
 		)
 		(property "Value" "+3V3"
-			(at 403.86 322.58 0)
+			(at 419.1 322.58 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33161,7 +33253,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 403.86 326.39 0)
+			(at 419.1 326.39 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33182,7 +33274,7 @@
 		)
 	)
 	(label "FPGA_TMS"
-		(at 405.13 336.55 0)
+		(at 420.37 336.55 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -33193,7 +33285,7 @@
 	)
 	(symbol
 		(lib_id "Connector:TestPoint")
-		(at 421.64 336.55 270)
+		(at 436.88 336.55 270)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
@@ -33201,7 +33293,7 @@
 		(dnp no)
 		(uuid "d01d8c43-0940-5a0b-822d-ea28561fcd4d")
 		(property "Reference" "TP3"
-			(at 426.72 336.55 90)
+			(at 441.96 336.55 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33210,7 +33302,7 @@
 			)
 		)
 		(property "Value" "TMS"
-			(at 426.72 339.09 90)
+			(at 441.96 339.09 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33220,7 +33312,7 @@
 			)
 		)
 		(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm"
-			(at 421.64 336.55 90)
+			(at 436.88 336.55 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33230,7 +33322,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 421.64 336.55 90)
+			(at 436.88 336.55 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33240,7 +33332,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 421.64 336.55 90)
+			(at 436.88 336.55 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33250,7 +33342,7 @@
 			)
 		)
 		(property "LCSC" ""
-			(at 421.64 336.55 90)
+			(at 436.88 336.55 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33273,7 +33365,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 434.34 337.82 0)
+		(at 449.58 337.82 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -33281,7 +33373,7 @@
 		(dnp no)
 		(uuid "5b3bcad1-9386-57a9-9216-43cbd0f0ec29")
 		(property "Reference" "R243"
-			(at 436.88 336.55 0)
+			(at 452.12 336.55 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33290,7 +33382,7 @@
 			)
 		)
 		(property "Value" "4.7k"
-			(at 436.88 339.09 0)
+			(at 452.12 339.09 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33299,7 +33391,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 434.34 337.82 0)
+			(at 449.58 337.82 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33309,7 +33401,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 434.34 337.82 0)
+			(at 449.58 337.82 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33319,7 +33411,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 434.34 337.82 0)
+			(at 449.58 337.82 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33329,7 +33421,7 @@
 			)
 		)
 		(property "LCSC" "C25900"
-			(at 434.34 337.82 0)
+			(at 449.58 337.82 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33355,7 +33447,7 @@
 	)
 	(symbol
 		(lib_id "power:+3V3")
-		(at 434.34 331.47 0)
+		(at 449.58 331.47 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -33363,7 +33455,7 @@
 		(dnp no)
 		(uuid "f3105c3d-8f86-5889-9e2f-9c50a2bec580")
 		(property "Reference" "#PWRCOR34"
-			(at 434.34 331.47 0)
+			(at 449.58 331.47 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33372,7 +33464,7 @@
 			)
 		)
 		(property "Value" "+3V3"
-			(at 434.34 327.66 0)
+			(at 449.58 327.66 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33380,7 +33472,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 434.34 331.47 0)
+			(at 449.58 331.47 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33401,7 +33493,7 @@
 		)
 	)
 	(label "FPGA_TDO"
-		(at 435.61 341.63 0)
+		(at 450.85 341.63 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -33412,7 +33504,7 @@
 	)
 	(symbol
 		(lib_id "Connector:TestPoint")
-		(at 452.12 341.63 270)
+		(at 467.36 341.63 270)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
@@ -33420,7 +33512,7 @@
 		(dnp no)
 		(uuid "b5e1ec66-bc19-5e15-b4f3-3f8336451a60")
 		(property "Reference" "TP2"
-			(at 457.2 341.63 90)
+			(at 472.44 341.63 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33429,7 +33521,7 @@
 			)
 		)
 		(property "Value" "TDO"
-			(at 457.2 344.17 90)
+			(at 472.44 344.17 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33439,7 +33531,7 @@
 			)
 		)
 		(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm"
-			(at 452.12 341.63 90)
+			(at 467.36 341.63 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33449,7 +33541,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 452.12 341.63 90)
+			(at 467.36 341.63 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33459,7 +33551,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 452.12 341.63 90)
+			(at 467.36 341.63 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33469,7 +33561,7 @@
 			)
 		)
 		(property "LCSC" ""
-			(at 452.12 341.63 90)
+			(at 467.36 341.63 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33492,7 +33584,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 464.82 350.52 0)
+		(at 480.06 350.52 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -33500,7 +33592,7 @@
 		(dnp no)
 		(uuid "dc3f7830-11bf-5fd0-b97a-b958c5ffcd0c")
 		(property "Reference" "R240"
-			(at 467.36 349.25 0)
+			(at 482.6 349.25 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33509,7 +33601,7 @@
 			)
 		)
 		(property "Value" "4.7k"
-			(at 467.36 351.79 0)
+			(at 482.6 351.79 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33518,7 +33610,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 464.82 350.52 0)
+			(at 480.06 350.52 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33528,7 +33620,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 464.82 350.52 0)
+			(at 480.06 350.52 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33538,7 +33630,7 @@
 			)
 		)
 		(property "Description" "TCK has no pull-up: 4.7 kΩ pull-down against spurious TAP clocks at power-up (TN-02039 JTAG section, TN-02038 table 6.1)"
-			(at 464.82 350.52 0)
+			(at 480.06 350.52 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33548,7 +33640,7 @@
 			)
 		)
 		(property "LCSC" "C25900"
-			(at 464.82 350.52 0)
+			(at 480.06 350.52 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33574,7 +33666,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 464.82 356.87 0)
+		(at 480.06 356.87 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -33582,7 +33674,7 @@
 		(dnp no)
 		(uuid "ba358b41-85da-560a-941d-97326b65bd96")
 		(property "Reference" "#PWRCOR35"
-			(at 464.82 356.87 0)
+			(at 480.06 356.87 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33591,7 +33683,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 464.82 360.68 0)
+			(at 480.06 360.68 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33599,7 +33691,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 464.82 356.87 0)
+			(at 480.06 356.87 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33620,7 +33712,7 @@
 		)
 	)
 	(label "FPGA_TCK"
-		(at 466.09 346.71 0)
+		(at 481.33 346.71 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -33631,7 +33723,7 @@
 	)
 	(symbol
 		(lib_id "Connector:TestPoint")
-		(at 482.6 346.71 270)
+		(at 497.84 346.71 270)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
@@ -33639,7 +33731,7 @@
 		(dnp no)
 		(uuid "f1915974-d6ae-5e47-9937-215029242aa5")
 		(property "Reference" "TP4"
-			(at 487.68 346.71 90)
+			(at 502.92 346.71 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33648,7 +33740,7 @@
 			)
 		)
 		(property "Value" "TCK"
-			(at 487.68 349.25 90)
+			(at 502.92 349.25 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33658,7 +33750,7 @@
 			)
 		)
 		(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm"
-			(at 482.6 346.71 90)
+			(at 497.84 346.71 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33668,7 +33760,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 482.6 346.71 90)
+			(at 497.84 346.71 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33678,7 +33770,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 482.6 346.71 90)
+			(at 497.84 346.71 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33688,7 +33780,7 @@
 			)
 		)
 		(property "LCSC" ""
-			(at 482.6 346.71 90)
+			(at 497.84 346.71 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33711,7 +33803,7 @@
 	)
 	(symbol
 		(lib_id "Connector:TestPoint")
-		(at 482.6 354.33 270)
+		(at 497.84 354.33 270)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
@@ -33719,7 +33811,7 @@
 		(dnp no)
 		(uuid "9b585cf9-713b-5ecd-aec1-3824192a8d82")
 		(property "Reference" "TP5"
-			(at 487.68 354.33 90)
+			(at 502.92 354.33 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33728,7 +33820,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 487.68 356.87 90)
+			(at 502.92 356.87 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33738,7 +33830,7 @@
 			)
 		)
 		(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm"
-			(at 482.6 354.33 90)
+			(at 497.84 354.33 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33748,7 +33840,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 482.6 354.33 90)
+			(at 497.84 354.33 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33758,7 +33850,7 @@
 			)
 		)
 		(property "Description" "Ground pad beside the JTAG pads"
-			(at 482.6 354.33 90)
+			(at 497.84 354.33 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33768,7 +33860,7 @@
 			)
 		)
 		(property "LCSC" ""
-			(at 482.6 354.33 90)
+			(at 497.84 354.33 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33791,7 +33883,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 477.52 354.33 0)
+		(at 492.76 354.33 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -33799,7 +33891,7 @@
 		(dnp no)
 		(uuid "1b9c354f-d8d0-5dea-8b80-3854611eb8ba")
 		(property "Reference" "#PWRCOR36"
-			(at 477.52 354.33 0)
+			(at 492.76 354.33 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33808,7 +33900,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 477.52 358.14 0)
+			(at 492.76 358.14 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -33816,7 +33908,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 477.52 354.33 0)
+			(at 492.76 354.33 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -34161,7 +34253,7 @@
 			)
 		)
 	)
-	(text "Slave SPI (FPGA-TN-02039 v2.6): CFGMDN[2:0] = 001 (table 4.6): CFG_0 high through R183 (4.7 kΩ, 4.6.1),\nCFG_1 and CFG_2 grounded (< 500 Ω for a 0; TN-02038 table 6.2: 0 = GND). SN 4.7 kΩ pull-up (table 6.3 note 1);\nHOLDN 10 kΩ pull-up (no value published). INITN 4.7 kΩ (TN-02038 table 6.2), DONE 4.7 kΩ (open drain, 4.6.4).\nDOUT (pin 51) drives high from power-up (4.7.2): left open, never reused; MISO, MOSI, SN, HOLDN never reused.\nCCLK: R26 33 Ω series at the MCU pin PC10 (TN-02038 table 6.2 note 1: 22-80 Ω, near the TX side). No CCLK\npull-up: the 1 kΩ of TN-02039 table 4.5 note 6 is for MCLK in master SPI (figure 6.1); in slave SPI CCLK is an\ninput with a weak pull-up (table 6.3) and SN, held high by R184, makes the FPGA ignore it. 60 MHz max (DS-02012).\nPROGRAMN: R27 1 kΩ to ground keeps the FPGA cleared until the MCU drives it (internal pull-up 150 µA max:\n0.15 V). TN-02038 table 6.2 gives a 4.7 kΩ pull-up, for a board that boots on its own from a flash.\nJTAG (TN-02038 table 6.1): TDI, TMS, TDO 4.7 kΩ to VCCIO8, TCK 4.7 kΩ to ground; pads TP1-TP4 and a ground\npad TP5, bottom side: solder a wire, no connector."
+	(text "Slave SPI (FPGA-TN-02039 v2.6): CFGMDN[2:0] = 001 (table 4.6): CFG_0 high through R183 (4.7 kΩ, 4.6.1),\nCFG_1 and CFG_2 grounded (< 500 Ω for a 0; TN-02038 table 6.2: 0 = GND). SN 4.7 kΩ pull-up (table 6.3 note 1);\nHOLDN 10 kΩ pull-up (no value published). INITN 4.7 kΩ (TN-02038 table 6.2), DONE 4.7 kΩ (open drain, 4.6.4).\nINITN: R252 1 kΩ series at PC11: limits the current if the ROM bootloader drives PC11 (SPI3 MISO, AN2606)\nwhile the ECP5 holds INITN low (3.3 mA); the MCU only reads INITN.\nDOUT (pin 51) drives high from power-up (4.7.2): left open, never reused; MISO, MOSI, SN, HOLDN never reused.\nCCLK: R26 33 Ω series at the MCU pin PC10 (TN-02038 table 6.2 note 1: 22-80 Ω, near the TX side). No CCLK\npull-up: the 1 kΩ of TN-02039 table 4.5 note 6 is for MCLK in master SPI (figure 6.1); in slave SPI CCLK is an\ninput with a weak pull-up (table 6.3) and SN, held high by R184, makes the FPGA ignore it. 60 MHz max (DS-02012).\nPROGRAMN: R27 1 kΩ to ground keeps the FPGA cleared until the MCU drives it (internal pull-up 150 µA max:\n0.15 V). TN-02038 table 6.2 gives a 4.7 kΩ pull-up, for a board that boots on its own from a flash.\nJTAG (TN-02038 table 6.1): TDI, TMS, TDO 4.7 kΩ to VCCIO8, TCK 4.7 kΩ to ground; pads TP1-TP4 and a ground\npad TP5, bottom side: solder a wire, no connector."
 		(exclude_from_sim no)
 		(at 228.6 365.76 0)
 		(effects
@@ -34178,7 +34270,7 @@
 		(uuid "a1a042fc-87fc-544b-a8de-f3505f22e2fd")
 	)
 	(label "FPGA_CFG0"
-		(at 397.51 313.69 0)
+		(at 405.13 313.69 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -34916,68 +35008,90 @@
 	(wire
 		(pts
 			(xy 360.68 303.53)
-			(xy 373.38 303.53)
+			(xy 378.46 303.53)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "9190ab22-b369-549f-a026-d4218d350c27")
+		(uuid "fda53e38-5734-5a37-8881-3b1c7f908cf3")
 	)
 	(wire
 		(pts
-			(xy 373.38 295.91)
-			(xy 373.38 293.37)
+			(xy 378.46 295.91)
+			(xy 378.46 293.37)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "b418060a-fc1e-5abe-b2f8-255db6453090")
+		(uuid "ea2ce8b1-af42-5e81-b24e-ea2e3390935d")
 	)
 	(wire
 		(pts
 			(xy 360.68 308.61)
-			(xy 403.86 308.61)
+			(xy 419.1 308.61)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "21b404b4-d511-54d3-aad5-03d2364445c0")
+		(uuid "443c48bd-14e6-51d6-8f48-aa5c78e9f8c3")
 	)
 	(wire
 		(pts
-			(xy 403.86 300.99)
-			(xy 403.86 298.45)
+			(xy 419.1 300.99)
+			(xy 419.1 298.45)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "b22067db-7531-5a88-8c42-cf5a8920771a")
+		(uuid "ccc68424-b6bb-56da-8a40-64df473012bf")
 	)
 	(wire
 		(pts
 			(xy 360.68 313.69)
-			(xy 434.34 313.69)
+			(xy 449.58 313.69)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "b5745ae8-675e-523e-90ce-d225dd1c6244")
+		(uuid "9ad09c49-65dd-5460-b6f7-dd50c7fc135e")
 	)
 	(wire
 		(pts
-			(xy 434.34 306.07)
-			(xy 434.34 303.53)
+			(xy 449.58 306.07)
+			(xy 449.58 303.53)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "3e57d004-5180-5228-a696-46df2ebe61f8")
+		(uuid "808470e7-cb25-5ce2-8014-77d82a624eb2")
+	)
+	(wire
+		(pts
+			(xy 378.46 303.53)
+			(xy 384.81 303.53)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "18a9ed1a-c4ff-5b3e-9f0c-f91bce606afb")
+	)
+	(wire
+		(pts
+			(xy 392.43 303.53)
+			(xy 396.24 303.53)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c785e8b0-d1d5-56d8-9245-71707b00baa3")
 	)
 	(wire
 		(pts
@@ -35004,145 +35118,145 @@
 	(wire
 		(pts
 			(xy 360.68 331.47)
-			(xy 373.38 331.47)
+			(xy 378.46 331.47)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "3fd3e9ef-70f0-5e37-b226-fbf6b2e8e668")
+		(uuid "58472ccc-9ef7-5bd3-a288-9aa0381f72fa")
 	)
 	(wire
 		(pts
-			(xy 373.38 323.85)
-			(xy 373.38 321.31)
+			(xy 378.46 323.85)
+			(xy 378.46 321.31)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "58c78cde-2066-5c3b-83df-f552604bbf69")
+		(uuid "02a2abd7-f36d-5bc5-97cf-48b3961cedc5")
 	)
 	(wire
 		(pts
-			(xy 373.38 331.47)
-			(xy 391.16 331.47)
+			(xy 378.46 331.47)
+			(xy 396.24 331.47)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "16f313e2-8c4c-5dc8-b2e3-ea486c328466")
+		(uuid "0a161265-9e9d-518c-bf87-f955b6a33fe9")
 	)
 	(wire
 		(pts
 			(xy 360.68 336.55)
-			(xy 403.86 336.55)
+			(xy 419.1 336.55)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "103c9a48-5847-590d-aece-5ead763170ef")
+		(uuid "fe832f1b-06ea-5c18-9b23-d695dbc6d928")
 	)
 	(wire
 		(pts
-			(xy 403.86 328.93)
-			(xy 403.86 326.39)
+			(xy 419.1 328.93)
+			(xy 419.1 326.39)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "98406c00-73b9-5714-ab24-fb348461c2ba")
+		(uuid "cb9d7b57-53cd-5b13-83ff-d2b62e9bb400")
 	)
 	(wire
 		(pts
-			(xy 403.86 336.55)
-			(xy 421.64 336.55)
+			(xy 419.1 336.55)
+			(xy 436.88 336.55)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "9d5e5883-2a42-588d-9942-2ecd417ebfe3")
+		(uuid "528f293c-0b13-58b8-a1af-8205ec77fb3d")
 	)
 	(wire
 		(pts
 			(xy 360.68 341.63)
-			(xy 434.34 341.63)
+			(xy 449.58 341.63)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "3b2656b1-7d4e-57d6-8495-986c76e9fdb6")
+		(uuid "5f36d06c-df28-5c9f-843d-e8eb22d402e0")
 	)
 	(wire
 		(pts
-			(xy 434.34 334.01)
-			(xy 434.34 331.47)
+			(xy 449.58 334.01)
+			(xy 449.58 331.47)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "ecc5851f-ac08-5e52-9e09-366ba7abbd18")
+		(uuid "8cf0de0a-682b-5f11-b1f2-deff284adb83")
 	)
 	(wire
 		(pts
-			(xy 434.34 341.63)
-			(xy 452.12 341.63)
+			(xy 449.58 341.63)
+			(xy 467.36 341.63)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "a6a0ffe9-8cdd-5687-bbc4-718fadae0908")
+		(uuid "1e0cc562-7c33-5335-bfc9-3faaf0d9c0a9")
 	)
 	(wire
 		(pts
 			(xy 360.68 346.71)
-			(xy 464.82 346.71)
+			(xy 480.06 346.71)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "8bf8fb5d-869f-57bf-851e-ff66e8a0978d")
+		(uuid "67965d2e-c086-5545-8d4d-88a2c964b1c1")
 	)
 	(wire
 		(pts
-			(xy 464.82 354.33)
-			(xy 464.82 356.87)
+			(xy 480.06 354.33)
+			(xy 480.06 356.87)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "5d3ac4bc-6aa3-5c4a-9153-bbe55dbf0389")
+		(uuid "6d6a7e04-5987-5048-8360-d903b151cbc2")
 	)
 	(wire
 		(pts
-			(xy 464.82 346.71)
-			(xy 482.6 346.71)
+			(xy 480.06 346.71)
+			(xy 497.84 346.71)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "b1688203-ffb2-5620-9903-3d6024cbfe30")
+		(uuid "c1ba5dac-89b3-5cba-ac25-3a485f9c3514")
 	)
 	(wire
 		(pts
-			(xy 482.6 354.33)
-			(xy 477.52 354.33)
+			(xy 497.84 354.33)
+			(xy 492.76 354.33)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "f64beb06-2328-58d7-9cd9-59d745a2c93f")
+		(uuid "d2f3291b-ed5c-5ad8-8b0e-ac0e6237c05c")
 	)
 	(wire
 		(pts
@@ -35318,16 +35432,16 @@
 		(uuid "aa8ce3c0-4170-5ae3-9df1-559e0ef1550c")
 	)
 	(junction
-		(at 373.38 331.47)
+		(at 378.46 303.53)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "852e02ef-5c7d-55fc-87be-239ded9cddd8")
+		(uuid "b732dcbc-8e08-59b1-8db0-e904b923f761")
 	)
 	(junction
-		(at 403.86 336.55)
+		(at 378.46 331.47)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "9c826a13-b32c-52df-a453-2037ac79f5bd")
+		(uuid "5f74b4b0-3c4e-5405-9f28-5768fa74a157")
 	)
 	(junction
 		(at 406.4 104.14)
@@ -35336,16 +35450,16 @@
 		(uuid "644f57ad-48f5-55fd-954a-44fa238531f5")
 	)
 	(junction
+		(at 419.1 336.55)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "1b7c4713-1313-5cfe-9c7c-4302f5117beb")
+	)
+	(junction
 		(at 434.34 104.14)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "44fe8d79-2264-59ac-8519-56e2cffff34c")
-	)
-	(junction
-		(at 434.34 341.63)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "c49b896e-c96c-5874-a6f6-a648e1837490")
 	)
 	(junction
 		(at 449.58 104.14)
@@ -35354,21 +35468,27 @@
 		(uuid "2083e642-9abd-5b5a-ba9a-e227d4749e5a")
 	)
 	(junction
+		(at 449.58 341.63)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "3dd11303-338c-5ec0-9bd7-335f6a034e12")
+	)
+	(junction
 		(at 464.82 104.14)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "966f462e-7784-5928-ad75-fad18278b229")
 	)
 	(junction
-		(at 464.82 346.71)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "4c14ea61-4a54-51c0-86c1-873a2ebe34f5")
-	)
-	(junction
 		(at 480.06 104.14)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "137533ea-bf89-5ac7-a74c-4de2ca46fe68")
+	)
+	(junction
+		(at 480.06 346.71)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "a5458f2c-bd73-5eb7-81f7-b659c23a029d")
 	)
 )

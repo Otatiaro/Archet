@@ -28147,7 +28147,7 @@
 			)
 		)
 	)
-	(text "From PD15"
+	(text "From PE6"
 		(exclude_from_sim no)
 		(at 27.94 116.84 0)
 		(effects
@@ -28157,7 +28157,7 @@
 			)
 			(justify left top)
 		)
-		(uuid "a604c49a-98be-58e1-bbf9-01cc4cd886e7")
+		(uuid "f96a79ef-fb24-5db6-9f4f-113a2971950e")
 	)
 	(symbol
 		(lib_id "Transistor_FET:2N7002")

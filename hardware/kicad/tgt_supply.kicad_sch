@@ -25733,7 +25733,7 @@
 		)
 		(uuid "170f3c9a-8023-58e0-848a-d1c27eb32136")
 	)
-	(text "+5V -> TGT_VSUP 1.4-5.2 V (5.44 V worst case), 1 A limit enforced by the firmware from the INA226.\nTGT_VSET (DAC1_OUT1) injects into the FB node: 0 V -> 5.29 V, 3.3 V -> 1.17 V, ~1 mV per step (hardware/sim/tgt_vsup.py).\nFirmware: set the DAC before EN, DAC buffer on, ramp the setpoint, stay within 1.65-5.04 V; DAC pin high-Z -> 4.67 V. PS/SYNC low: power save,\nthe converter never sinks current from a back-driving target. PG unused. INA226 at 0x45 on I2C5.\nLayout: input capacitors against VIN/PGND, FB divider next to pin 2 (GND), shunt with Kelvin traces."
+	(text "+5V -> TGT_VSUP 1.4-5.2 V (5.44 V worst case), 1 A limit enforced by the firmware from the INA226.\nTGT_VSET (DAC1_OUT1) injects into the FB node: 0 V -> 5.29 V, 3.3 V -> 1.17 V, ~1 mV per step (hardware/sim/tgt_vsup.py).\nFirmware: set the DAC before EN, DAC buffer on, ramp the setpoint, stay within 1.65-5.04 V; DAC pin high-Z -> 4.67 V. PS/SYNC low: power save,\nthe converter never sinks current from a back-driving target. PG unused. INA226 at 0x45 on I2C4.\nLayout: input capacitors against VIN/PGND, FB divider next to pin 2 (GND), shunt with Kelvin traces."
 		(exclude_from_sim no)
 		(at 20.32 25.4 0)
 		(effects
@@ -28000,7 +28000,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "I2C5 address 0x45 (A1 = A0 = VS). Alert: overcurrent or bus over/undervoltage, set by the firmware"
+		(property "Description" "I2C4 address 0x45 (A1 = A0 = VS). Alert: overcurrent or bus over/undervoltage, set by the firmware"
 			(at 241.3 113.03 0)
 			(effects
 				(font
@@ -28438,7 +28438,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "I2C5 SDA pull-up"
+		(property "Description" "I2C4 SDA pull-up"
 			(at 271.78 109.22 0)
 			(effects
 				(font
@@ -28588,7 +28588,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "I2C5 SCL pull-up"
+		(property "Description" "I2C4 SCL pull-up"
 			(at 292.1 111.76 0)
 			(effects
 				(font
@@ -28738,7 +28738,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "Single pull-up of the wired-OR INA226 alert line (PG1)"
+		(property "Description" "Single pull-up of the wired-OR INA226 alert line (PC14)"
 			(at 266.7 129.54 0)
 			(effects
 				(font

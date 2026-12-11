@@ -587,7 +587,7 @@ Goal: someone who receives an Archet and owns no debug probe can still program i
 | I²C2 | PF1 SCL, PF0 SDA | BUS_SCL, BUS_SDA | no other master on the Bornier I²C; +3V3_BUS is off (enable pulled low) *(to be validated: line levels with the bus supply off)* |
 | I²C3 | PA8, PC9 | ULPI_RST, FPGA_REFCLK | PA8 pulled down (PHY in reset), PC9 into a tristated FPGA pin: no master, no match |
 | SPI1 | PA5 SCK, PA7 MOSI, PA4 NSS, PA6 MISO (output) | ULPI_CK, RMII_CRS_DV, TGT_VSET, CC_HS_SENSE | **both PHYs in reset**: no clock on ULPI_CK, CRS_DV weakly high (MODE2 strap pull-up). MISO high drives the CC lines through R7/R8 (≤ 30 µA each): the source still sees Rd (attach below 2.6 V), and the CC reading only matters once the firmware runs |
-| SPI3 | PC10 SCK, PC12 MOSI, PA15 NSS, PC11 MISO (output) | FPGA_CCLK, FMC_AD6, BUS_LATCH, FPGA_INITN | CCLK goes to the FPGA, which ignores it while SN is high (R184). NSS has no pull while +3V3_BUS is off, and MISO is driven onto INITN, an open-drain line the FPGA pulls low during initialisation: false detection and contention *(to be validated)* |
+| SPI3 | PC10 SCK, PC12 MOSI, PA15 NSS, PC11 MISO (output) | FPGA_CCLK, FMC_AD6, BUS_LATCH, FPGA_INITN | CCLK goes to the FPGA, which ignores it while SN is high (R184). NSS has no pull while +3V3_BUS is off; a false detection still needs a sync byte clocked on SCK, which only the MCU drives *(to be validated)*. MISO driven onto INITN, which the FPGA pulls low during initialisation: the contention is bounded to 3.3 mA by R252 (1 kΩ in series at PC11) |
 | SPI4 | PE12 SCK, PE14 MOSI, PE11 NSS, PE13 MISO (output) | FMC_AD9, FMC_AD11, FMC_AD8, FMC_AD10 | FPGA cleared: its pins are tristated with a weak pull-down, so no clock; MISO drives a tristated pin *(to be validated)* |
 | FDCAN1 | PD0 RX, PD1 TX (output, recessive high) | FMC_AD2, FMC_AD3 | FPGA cleared: no frame on RX, TX into a tristated pin. **No longer reachable from J_FIELD** (FDCAN1 of the firmware is on PB8/PB9) |
 | DFU | PA11/PA12 | USB_FS_DM/DP (J2) | 100 kΩ pull-downs on D+/D−: known level when J2 is unplugged |
@@ -695,7 +695,7 @@ To check: no fee for preferred parts in Standard assembly (granted in Economic).
 
 
 - **FMC at 100 MHz** (PLL 2 on FMC_CLK, continuous clock, phase setting): met in simulation, proven by no measurement. **NWAIT hold** (2.5 ns) relies on the minimum clock-to-out of the ECP5, which Lattice does not specify: to measure on the prototype (probe pads on FMC_CLK, NE1, NWAIT, AD0).
-- **ROM bootloader on SPI3** (PC10 FPGA_CCLK, PC12 FMC_AD6, PA15 BUS_LATCH as NSS, PC11 FPGA_INITN as MISO): risk of false detection and of contention on INITN not evaluated. Also I²C1 (PB6/PB9) and I²C2 levels in the ROM, see the bootloader table.
+- **ROM bootloader on SPI3** (PC10 FPGA_CCLK, PC12 FMC_AD6, PA15 BUS_LATCH as NSS, PC11 FPGA_INITN as MISO): risk of false detection not evaluated; contention on INITN bounded to 3.3 mA by R252. Also I²C1 (PB6/PB9) and I²C2 levels in the ROM, see the bootloader table.
 - **ECP5 dynamic current** not estimated: +3V3 budget and the 2 A of its TLV62569 to confirm. The TLV62569 ramps and the ECP5 sequencing are not simulated (`sequence.py` still models the iCE40).
 - Bitstream location (NAND, two copies with a CRC) is provisional; the 698 KB measured against the 5.42 Mbit (~680 KB) of TN-02039 to explain.
 - ULPI DIR / NXT series resistors (R244, R245, 100 Ω on the schematic): value awaits ST's answer on PC2_C / PC3_C.

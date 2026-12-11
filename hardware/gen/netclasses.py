@@ -51,7 +51,7 @@ LOC_FP = os.path.join(KICAD, "archet.pretty")
 #   100 Ω differential: w 0.125 mm, s 0.15 mm (Ethernet 100BASE-TX, PHY to magjack)
 #
 # Current: IPC-2221 external conductor, I = 0.048 ΔT^0.44 A^0.725 (A in mil²), 1 oz, ΔT 20 °C:
-#   1 A 0.20 mm, 3 A 0.90 mm. Inner layers are 0.5 oz: twice the width; power stays on L1/L4 or in zones.
+#   1 A 0.20 mm, 3 A 0.90 mm. Inner layers are planes (L2 GND, L3 power regions), no tracks: power tracks stay on L1/L4.
 #
 # Voltage: IPC-2221B table 6-1. Secondary side 24 V nominal, 38.9 V only during a TVS clamp:
 #   B4 (under solder mask) 0.13 mm up to 100 V; B2 (bare, pads) 0.1 mm up to 30 V, 0.6 mm 31-100 V.
@@ -214,6 +214,11 @@ def write_dru(by_base, narrow, tight):
         '(rule "Barrier parts, own pads"',
         f"  (constraint clearance (min {RULES['min_clearance']}mm))",
         f'  (condition "{own}"))',
+        "",
+        "# Inner layers are planes (L2 GND, L3 power regions, board.py): no track on them, vias only.",
+        '(rule "Planes, no tracks"',
+        "  (layer inner)",
+        "  (constraint disallow track))",
         "",
     ]
     if tight:

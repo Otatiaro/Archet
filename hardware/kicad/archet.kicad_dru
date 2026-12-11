@@ -14,6 +14,11 @@
   (constraint clearance (min 0.1mm))
   (condition "(A.memberOfFootprint('J3') && B.memberOfFootprint('J3')) || (A.memberOfFootprint('U6') && B.memberOfFootprint('U6'))"))
 
+# Inner layers are planes (L2 GND, L3 power regions, board.py): no track on them, vias only.
+(rule "Planes, no tracks"
+  (layer inner)
+  (constraint disallow track))
+
 # Land patterns with pads of different nets closer than their class (MOSFET gate beside source/drain).
 (rule "Tight parts, own pads"
   (constraint clearance (min 0.1mm))

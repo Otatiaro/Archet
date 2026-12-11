@@ -11,13 +11,16 @@ Builds ../kicad/archet.kicad_pcb from a fresh netlist of the schematic (docs/arc
   edge, cable entries outward; the local bus on the bottom long edge at the host end (it takes a ribbon); the shield
   headers J10/J11 on both long edges at the target end, on a common 2.54 mm grid so that a perfboard shield fits;
   Pmod A on the top edge and the handler terminal on the bottom edge, between the joint and the shield headers;
-- a GND plane on In1.Cu over the whole board.
+- inner layers are planes, typed "power", never signal layers (rule "Planes, no tracks" in the .kicad_dru): a whole
+  GND plane on In1.Cu and a whole, uncut +3V3 plane on In2.Cu, the reference of the B.Cu signals. The other rails
+  (+1V2, +5V, ...) are tracks or pours on F.Cu / B.Cu, never regions cut into In2.Cu (docs/architecture.md, Board).
 These parts are locked. Every other part is parked below the board, grouped by schematic sheet, for the placer.
 
 Run with KiCad's Python, cwd = gen. The board is overwritten: refuses to run on an existing board unless --force,
 since placement and routing live in that file.
-Checks: DRC with schematic parity (errors other than unrouted nets fail the run), and proof that the custom rule
-"Barrier parts, own pads" is active (its removal must raise clearance errors on the magjack's own pads).
+Checks: DRC with schematic parity (errors other than unrouted nets fail the run), and proof that the custom rules
+"Barrier parts, own pads" (its removal must raise clearance errors on the magjack's own pads) and "Planes, no tracks"
+(a track on each inner layer must raise an error) are active.
 """
 import json
 import os
@@ -421,11 +424,23 @@ def park(board, fps):
         y += row_h + 5.0
 
 
-def gnd_plane(board):
+PLANES = ((pcbnew.In1_Cu, "GND"), (pcbnew.In2_Cu, "+3V3"))
+
+
+def planes(board):
+    for layer, net in PLANES:
+        board.SetLayerType(layer, pcbnew.LT_POWER)
+        plane(board, layer, net)
+
+
+def plane(board, layer, net):
     z = pcbnew.ZONE(board)
-    z.SetLayer(pcbnew.In1_Cu)
-    z.SetNet(board.FindNet("GND"))
-    z.SetZoneName("GND plane")
+    z.SetLayer(layer)
+    n = board.FindNet(net)
+    if n is None:
+        sys.exit(f"plane net {net} not found")
+    z.SetNet(n)
+    z.SetZoneName(f"{net} plane")
     z.SetIsRuleArea(False)
     z.SetLocalClearance(mm(0.2))
     z.SetMinThickness(mm(0.2))
@@ -554,6 +569,29 @@ def prove_handler():
     return hits("HANDLER_IN_COM"), hits("HANDLER_IN0")
 
 
+def prove_planes():
+    """Rule "Planes, no tracks": one track on each inner layer, two errors expected; the same on F.Cu (control), none."""
+    with tempfile.TemporaryDirectory() as tmp:
+        for f in (PCB, PRO, DRU):
+            shutil.copy(f, tmp)
+        pcb = os.path.join(tmp, "archet.kicad_pcb")
+        board = pcbnew.LoadBoard(pcb)
+        net = board.FindNet(next(str(n) for n in board.GetNetsByName().keys() if str(n).endswith("HANDLER_IN0")))
+        for k, layer in enumerate((pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.F_Cu)):
+            t = pcbnew.PCB_TRACK(board)
+            t.SetStart(pt(W / 2 - 5, 30.0 + 5 * k))
+            t.SetEnd(pt(W / 2 + 5, 30.0 + 5 * k))
+            t.SetWidth(mm(0.25))
+            t.SetLayer(layer)
+            t.SetNet(net)
+            board.Add(t)
+        pcbnew.SaveBoard(pcb, board)
+        rep = drc(pcb, parity=False)
+    hits = [v for v in rep["violations"] if v["type"] in ("items_not_allowed", "disallowed_items")]
+    layers = {name for v in hits for i in v["items"] for name in ("In1.Cu", "In2.Cu", "F.Cu") if name in i["description"]}
+    return len(hits), layers
+
+
 def main():
     if os.path.exists(PCB) and "--force" not in sys.argv:
         sys.exit(f"{PCB} exists: it holds placement and routing. Run with --force to overwrite it.")
@@ -569,7 +607,7 @@ def main():
     enclosure(board)
     fixed(fps)
     park(board, fps)
-    gnd_plane(board)
+    planes(board)
     pcbnew.SaveBoard(PCB, board)
     set_stackup(PCB)
     with open(PRO, "wb") as f:
@@ -596,6 +634,10 @@ def main():
           "(control) at the same gap")
     if h == 0 or ctl:
         sys.exit("HANDLER class isolation not proven")
+    n, layers = prove_planes()
+    print(f"planes rule: {n} errors for one track on In1.Cu, In2.Cu and F.Cu (control), on {sorted(layers)}")
+    if n != 2 or "F.Cu" in layers:
+        sys.exit("rule 'Planes, no tracks' not proven")
     if parity or w:
         sys.exit(1)
 

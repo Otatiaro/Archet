@@ -12,7 +12,6 @@ RUNS = [
     ("tb_link", ["-PT=25.0"]),
     ("tb_link", ["-PT=40.0"]),
     ("tb_rawio", []),
-    ("tb_dsp", []),                          # DSP48A1 counters of the Spartan-6 build
     ("tb_swo", ["+mode=1", "+rate=50", "+eps=0.03"]),
     ("tb_swo", ["+mode=1", "+rate=50", "+eps=-0.03"]),
     ("tb_swo", ["+mode=1", "+rate=10", "+eps=0.02"]),
@@ -24,7 +23,7 @@ RUNS = [
     ("tb_swo", ["+mode=3", "+rate=2", "+eps=0.03"]),
     ("tb_uart", []),
     ("tb_top", []),
-    # Spartan-6 depth of the stream FIFOs (4 k words per block instead of 16 k)
+    # block RAM depth of the stream FIFOs (4 k words per block instead of 16 k)
     ("tb_top", ["-DSPRAM_AW=12", "-DSWO_AW=13"]),
     ("tb_link", ["-DSPRAM_AW=12"]),
     # small FIFOs: pointer wraps, then the MCU stops reading (back-pressure, event loss)

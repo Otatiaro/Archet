@@ -57,7 +57,7 @@ module regs #(
     localparam [31:0] ARM_KEY = 32'h2131_4D41;     // "AM1!"
 
     // --- Time base -------------------------------------------------------------------
-    dsp_cnt #(.W(48)) c_now (.clk(clk), .load(1'b0), .d(48'd0), .en(1'b1), .q(now));   // DSP48A1 on XC6S
+    dsp_cnt #(.W(48)) c_now (.clk(clk), .load(1'b0), .d(48'd0), .en(1'b1), .q(now));
     reg [5:0] pre = 0;
     always @(posedge clk) begin
         pre     <= pre == CLK_MHZ - 1 ? 6'd0 : pre + 1'b1;

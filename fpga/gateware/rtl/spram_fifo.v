@@ -1,6 +1,6 @@
 // FIFO of 16-bit words in NB (1 or 2) single-port SPRAM blocks, system clock. A block
-// holds 2^SPRAM_AW words: 16 k on the iCE40 (default), 4 k on the Spartan-6, where the
-// SPRAM is made of block RAM (port/xc6s).
+// holds 2^SPRAM_AW words: 16 k on the iCE40 (default), 4 k on the ECP5, where the
+// SPRAM is made of block RAM (port/ecp5).
 //
 // No write is refused: the writer checks `wfree` (registered, counts uncommitted words
 // too) before it writes, or data not read yet is overwritten.
@@ -16,11 +16,9 @@
 `ifndef SPRAM_AW
 `define SPRAM_AW 14
 `endif
-// The block RAM stand-ins of the SPRAM (port/xc6s/cells.v, port/ecp5/cells.v) take their
-// depth as a parameter.
-`ifdef XC6S
-`define SPRAM_CELL SB_SPRAM256KA #(.AW(BW))
-`elsif ECP5
+// The block RAM stand-ins of the SPRAM (port/ecp5/cells.v) take their depth as a
+// parameter.
+`ifdef ECP5
 `define SPRAM_CELL SB_SPRAM256KA #(.AW(BW))
 `else
 `define SPRAM_CELL SB_SPRAM256KA

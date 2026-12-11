@@ -9,7 +9,7 @@
 //            both presented on the next rising edge.
 // The simulation models of port/ecp5/sim_prims.v follow these latencies.
 //
-// SB_IO emulation (PIN_TYPE as on the iCE40, see port/xc6s/cells.v):
+// SB_IO emulation (PIN_TYPE as on the iCE40):
 //   - DDR input: D_IN_0 = Q0, D_IN_1 = Q1. On the iCE40 the fabric sees at a rising
 //     edge the sample of the edge before (D_IN_0) and of the falling edge between
 //     (D_IN_1); the ECP5 presents the same pair one cycle later.
@@ -104,7 +104,7 @@ module SB_GB (input USER_SIGNAL_TO_GLOBAL_BUFFER, output GLOBAL_BUFFER_OUTPUT);
 endmodule
 
 // Every clock from one VCO (550 MHz), rising edges aligned: clk_s 137.5 MHz (feedback),
-// clk_r 68.75 MHz, clk_e 50 MHz, clk 25 MHz. Same interface as port/xc6s.
+// clk_r 68.75 MHz, clk_e 50 MHz, clk 25 MHz.
 `ifndef SIM
 module pll_clocks (
     input  REFERENCECLK,

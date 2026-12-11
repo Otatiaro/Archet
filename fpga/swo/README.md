@@ -10,7 +10,7 @@ is not covered.
 |---|---|
 | `swo_rx.v` | Receiver core (`swo_rx`) and its configuration tables (`swo_rx_cfg`) |
 | `swo_top.v` | PLL, SB_IO DDR sampling on pin 31, 2 to 4 deserialiser, receiver, EBR FIFO |
-| `swo_top.pcf` | Pins, from [`hardware/fpga-pins.csv`](../../hardware/fpga-pins.csv) |
+| `swo_top.pcf` | Pins of the iCE40 board (`hardware/fpga-pins.csv`, removed; git tag `xc6s-port`) |
 | `fmax.py` | Synthesis (yosys), place and route (nextpnr-ice40) for given sampling clocks |
 | `paths.py` | Critical paths of a nextpnr log, one line per hop |
 | `tb_swo_rx.v`, `tb_line.vh` | Test bench of the core: line model, sampling model, byte check |

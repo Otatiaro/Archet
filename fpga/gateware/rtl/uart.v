@@ -16,11 +16,18 @@ module uart (
     output reg         r_we = 1'b0,
     output reg  [15:0] r_wd
 );
+    // Each cycle the accumulators lose one whole cycle (16); at a bit boundary they gain
+    // the period too: one adder of -16 or div - 16 (precomputed, shared by TX and RX).
+    // Boundary when acc[19:4] <= 1, that is acc[19:5] == 0.
+    reg [19:0] div_m16 = 0;
+    always @(posedge clk) div_m16 <= div - 20'h10;
+
     // --- TX ----------------------------------------------------------------------------
     reg        t_busy = 1'b0, t_pend = 1'b0;
     reg [9:0]  t_sh;
     reg [3:0]  t_n;
     reg [19:0] t_acc;
+    wire       t_hit = t_acc[19:5] == 0;
     assign t_re = !t_busy && !t_pend && !t_empty;
     always @(posedge clk) begin
         t_pend <= t_re;
@@ -31,9 +38,9 @@ module uart (
             t_busy <= 1'b1;
             tx     <= 1'b0;
         end else if (t_busy) begin
-            if (t_acc[19:4] <= 16'd1) begin
+            t_acc <= t_acc + (t_hit ? div_m16 : 20'hFFFF0);
+            if (t_hit) begin
                 // next bit boundary: carry the fraction
-                t_acc <= t_acc - 20'h10 + div;
                 if (t_n == 4'd9) begin
                     t_busy <= 1'b0;
                     tx     <= 1'b1;
@@ -41,8 +48,7 @@ module uart (
                     t_n <= t_n + 1'b1;
                     tx  <= t_sh[t_n + 1];
                 end
-            end else
-                t_acc <= t_acc - 20'h10;
+            end
         end
         if (rst) begin t_busy <= 1'b0; tx <= 1'b1; end
     end
@@ -55,6 +61,7 @@ module uart (
     reg [3:0]  r_n;
     reg [19:0] r_acc;
     reg [8:0]  r_sh;
+    wire       r_hit = r_acc[19:5] == 0;
     always @(posedge clk) begin
         r_we <= 1'b0;
         if (!r_busy) begin
@@ -64,8 +71,10 @@ module uart (
                 r_n    <= 0;
                 r_acc  <= {1'b0, div[19:1]};
             end
-        end else if (r_acc[19:4] <= 16'd1) begin
-            r_acc <= r_acc - 20'h10 + div;
+        end else begin
+            r_acc <= r_acc + (r_hit ? div_m16 : 20'hFFFF0);
+        end
+        if (r_busy && r_hit) begin
             r_sh  <= {rxs, r_sh[8:1]};
             r_n   <= r_n + 1'b1;
             if (r_n == 4'd0 && rxs) r_busy <= 1'b0;          // false start
@@ -74,8 +83,7 @@ module uart (
                 r_we   <= 1'b1;
                 r_wd   <= {6'd0, !rxs && r_sh[8:1] == 0, !rxs, r_sh[8:1]};
             end
-        end else
-            r_acc <= r_acc - 20'h10;
+        end
         if (rst) r_busy <= 1'b0;
     end
 endmodule

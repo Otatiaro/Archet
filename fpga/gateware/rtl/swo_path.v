@@ -259,9 +259,9 @@ module swo_packer (
         eb[15] = eg[15];
         for (i = 14; i >= 0; i = i - 1) eb[i] = eb[i+1] ^ eg[i];
     end
-    // full time of the entry: now minus its age modulo 2^16
-    wire [15:0] age = now[15:0] - eb;
-    wire [24:0] te = now[24:0] - age;
+    // full time of the entry: now minus its age modulo 2^16, that is eb with the upper
+    // bits of now, less one when the low bits of now have wrapped since eb
+    wire [24:0] te = {now[24:16] - (now[15:0] < eb), eb};
 
     reg rd_pend = 1'b0;
     assign re = st == P_IDLE && !rempty && !e_valid && !rd_pend;

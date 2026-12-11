@@ -76,7 +76,7 @@ The probe implements the platform part of the Archet HIL harness specification:
 
 ### MCU ↔ FPGA link (QSPI)
 
-STM32 OCTOSPI2 (port P2: PF0–PF4, PG12) in quad mode; the iCE40 is the slave. Estimated peak throughput:
+STM32 OCTOSPI2 (port P2: PF0–PF4, PG12) in quad mode; the FPGA is the slave. Estimated peak throughput:
 
 | Stream | Throughput |
 |---|---|
@@ -86,7 +86,9 @@ STM32 OCTOSPI2 (port P2: PF0–PF4, PG12) in quad mode; the iCE40 is the slave. 
 | Raw IO events (bursts absorbed by SPRAM) | a few MB/s |
 | **Realistic peak total** | **~15–20 MB/s** |
 
-Capacity: **quad DTR (DDR) from the start**. The STM32 OCTOSPI supports it (with its DLYB sampling delay block), and the iCE40 SB_IO cells have input and output DDR registers. 50 MB/s raw at 50 MHz, ~40 MB/s useful: that is the USB HS ceiling, beyond which the bottleneck moves to the host. Routing accordingly (matched lengths, clean clock, no stub). SDR remains a bring-up mode. Octal rejected: 4 more IOs.
+Capacity: **quad DTR (DDR) from the start**. The STM32 OCTOSPI supports it (with its DLYB sampling delay block), and the iCE40 SB_IO cells have input and output DDR registers. 50 MB/s raw at 50 MHz, ~40 MB/s useful: that is the USB HS ceiling, beyond which the bottleneck moves to the host. Routing accordingly (matched lengths, clean clock, no stub). Octal rejected: 4 more IOs.
+
+Link clock (decided 2026-12-11): **25 MHz by default** in the firmware, **50 MHz only after tuning the DLYB** at start-up. On the Spartan-6 the DDR registers of the data pins are clocked by two BUFIO2 from the QSPI clock pin (GCLK30, region BL with the data pins), the rest of the link by a BUFG. Placed and routed, the FPGA read data reach the pins 3.0 to 8.0 ns after each clock edge (fast and slow corners): a 4.95 ns data window at 50 MHz for the 4.5 ns of MCU setup and hold (DS13313 table 77), 0.45 ns of margin, which only a tuned sampling point meets; at 25 MHz the window is 14.95 ns, met without tuning. Tuning ([`protocol.md`](protocol.md), "Transport"): first contact at 25 MHz with the SDR identification read (`READ_ID_SDR`, which needs no DLYB), then at 50 MHz a sweep of the DLYB phase reading the ID register in DTR, keeping the middle of the passing range.
 
 Constraints from erratum ES0491 on the OCTOSPI:
 
@@ -110,7 +112,7 @@ Conditions:
 
 - **batched transactions**: the FPGA executes whole SWD queues and returns results in blocks, never one word per QSPI transaction;
 - **one FIFO per stream** in the FPGA (SWD, SWO, events) and a fill-level IRQ line: the MCU drains by DMA, SWO never blocks SWD;
-- iCE40UP5K fmax at 50 MHz to be checked on this block; fallback to 33 MHz (~13 MB/s) acceptable.
+- 50 MHz needs the DLYB tuned (see above); 25 MHz (~20 MB/s raw) is the default.
 
 **Buffers: no external RAM.** The iCE40UP5K has 128 KB of SPRAM (4 independent 32 KB blocks, 16-bit) and 15 KB of EBR. Indicative split: SWO 64 KB (~8 ms at 8 MB/s), events 32 KB, SWD 32 KB; small clock-domain FIFOs in EBR. These buffers cover the MCU service latency (a few tens of µs), not storage: the 64 k events live in STM32 RAM. Sustained throughput is capped by the QSPI, not by memory; external RAM would also cost IOs the iCE40 does not have. Delta-encoded events (≈ 4 bytes) double the depth.
 

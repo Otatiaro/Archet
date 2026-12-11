@@ -14,11 +14,33 @@ but its framing is not defined here.
 
 Quad DTR on OCTOSPI2: clock mode 0, every phase on 4 lines, one byte per clock cycle,
 high nibble on the rising edge. No DQS (erratum ES0491 §2.8.8): the MCU samples read
-data with its DLYB delay block. Clock up to 50 MHz; 25 MHz by default. Placed and routed
-(ISE, DS13313 table 77): the FPGA takes the MCU data with 3.1 ns of margin at 50 MHz; its
-read data reach the pins 3.7 to 9.1 ns after the clock edge (fast and slow corners), within
-the 17 ns budget at 25 MHz without the delay block, but not within the 7 ns of 50 MHz: at
-50 MHz the DLYB must place the sampling point in a 4.6 ns window (4.5 ns needed).
+data with its DLYB delay block. **Clock: 25 MHz by default; 50 MHz only once the DLYB is
+tuned.**
+
+Timing, placed and routed (ISE, 3 seeds; MCU figures from DS13313 table 77):
+
+- MCU → FPGA: met at 50 MHz on both edges (the data pins need 0.34 ns of setup and 1.23 ns
+  of hold; the MCU gives 3.0 and 4.5 ns).
+- FPGA → MCU: the DDR output registers are clocked by two BUFIO2 (rising and falling edge
+  of the QSPI clock); a nibble reaches the pins 3.0 ns (fast corner) to 8.0 ns (slow
+  corner) after its clock edge. The data window is half a period + 3.0 − 8.0 ns: 14.95 ns
+  at 25 MHz, **4.95 ns at 50 MHz** for the 4.5 ns of setup and hold the MCU needs
+  (3.0 + 1.5 ns, given with the delay block bypassed; DLYB step 28–41 ps, table 79). At
+  50 MHz only 0.45 ns are left between the corners: the sampling point must be placed
+  in the window by the DLYB, not computed.
+
+**Tuning the DLYB for 50 MHz**, at start-up (and after a temperature or supply change if
+reads fail):
+
+1. At 25 MHz, read the ID with `READ_ID_SDR` (below): the link answers.
+2. At 50 MHz, quad DTR, sweep the DLYB output phase over all its steps; at each step read
+   register `ID` (`READ_REG 0x00`, the DTR read path of every other read) a few times and
+   note whether it returns `0x48435241` every time.
+3. Keep the middle of the longest run of passing steps. No passing step, or a run too
+   short to hold its middle within a few steps: stay at 25 MHz.
+
+`READ_ID_SDR` answers in simple data rate, one nibble per period: its window is not the one
+of the DTR reads, so it proves the link but does not tune the sampling point.
 
 A transaction is an opcode byte, an address byte, then data:
 

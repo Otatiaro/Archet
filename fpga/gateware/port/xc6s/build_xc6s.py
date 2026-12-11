@@ -23,6 +23,42 @@ def sh(cmd, **kw):
     return r.stdout + r.stderr
 
 
+# QSPI read data window at 50 MHz (docs/protocol.md, Transport): the MCU samples with its
+# delay block, so the data must stay valid long enough for its setup and hold (DS13313
+# table 77: 3.0 + 1.5 ns). UCF bounds only the maximum clock-to-pad; the minimum comes from
+# the fast corner of the "Clock qspi_clk to Pad" table of the timing report.
+QSPI_HALF = 10.0          # ns, half period at 50 MHz: one nibble per edge
+QSPI_WINDOW = 4.5         # ns, MCU setup + hold
+
+
+def qspi_window(twr):
+    """Print the read data window of the QSPI pins and return whether it is wide enough."""
+    i = twr.find("Clock qspi_clk to Pad")
+    if i < 0:
+        print("  QSPI read window: table not found")
+        return False
+    rows = []                 # (pin, slowest - phase, fastest - phase)
+    pin = None
+    for line in twr[i:].splitlines()[5:]:
+        if line.startswith("---"):
+            break
+        m = re.match(r"(\S*)\s*\|\s*([\d.]+)\([RF]\)\|\s*\w+\s*\|\s*([\d.]+)\([RF]\)\|\s*\w+\s*\|[^|]*\|\s*([\d.]+)\|", line)
+        if not m:
+            continue
+        pin = m.group(1) or pin
+        ph = float(m.group(4))
+        rows.append((pin, float(m.group(2)) - ph, float(m.group(3)) - ph))
+    if not rows:
+        print("  QSPI read window: no rows")
+        return False
+    slow = max(r[1] for r in rows)
+    fast = min(r[2] for r in rows)
+    win = QSPI_HALF + fast - slow
+    print(f"  QSPI read window at 50 MHz: clock to pad {fast:.3f} to {slow:.3f} ns after each edge, "
+          f"window {win:.3f} ns for {QSPI_WINDOW} ns ({'met' if win >= QSPI_WINDOW else 'NOT MET'})")
+    return win >= QSPI_WINDOW
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ise", help="host directory containing Xilinx/14.7, mounted in the image "
@@ -98,20 +134,26 @@ def main():
             print(f"  {m.group(1)}: minimum period {m.group(2)} ns ({1000 / float(m.group(2)):.1f} MHz)")
         # I/O constraints of the QSPI link: errors and the offset the design needs
         for blk in re.split(r"\n(?=Timing constraint: )", twr):
-            m = re.match(r'Timing constraint: TIMEGRP "(\w+)" OFFSET = (IN|OUT) ([\d.]+ ns)'
-                         r'(?: VALID ([\d.]+ ns))?\s+(BEFORE|AFTER)\s+COMP\s+"(\w+)"\s+"(\w+)"', blk)
+            # pad group form (TIMEGRP pads OFFSET = ...) or register group form
+            # (OFFSET = ... COMP clk TIMEGRP regs edge)
+            m = re.match(r'Timing constraint: (?:TIMEGRP "(\w+)" )?OFFSET = (IN|OUT) (-?[\d.]+ ns)'
+                         r'(?: VALID ([\d.]+ ns))?\s+(BEFORE|AFTER)\s+COMP\s+"(\w+)"'
+                         r'(?:\s+TIMEGRP\s+"?(\w+)"?)?\s+"(\w+)"', blk)
             if not m:
                 continue
             err = re.search(r"(\d+) timing errors? detected\.", blk)
-            slack = re.findall(r"Slack:\s+([-\d.]+)ns", blk)
-            need = re.search(r"(Minimum allowable offset|Offset) is\s+([-\d.]+)ns", blk)
-            worst = min(float(s) for s in slack) if slack else None
-            print(f"  OFFSET {m.group(2)} {m.group(3)} {m.group(7).lower()}: "
-                  f"{err.group(1) if err else '?'} errors, worst slack {worst} ns"
-                  + (f", {need.group(1).lower()} {need.group(2)} ns" if need else ""))
+            setup = [float(s) for s in re.findall(r"Slack:\s+([-\d.]+)ns", blk)]
+            hold = [float(s) for s in re.findall(r"Slack \(hold path\):\s+([-\d.]+)ns", blk)]
+            paths = re.search(r"(\d+) paths analyzed", blk)
+            print(f"  OFFSET {m.group(2)} {m.group(3)} {m.group(8).lower()} ({m.group(1) or m.group(7)}): "
+                  f"{paths.group(1) if paths else '?'} paths, {err.group(1) if err else '?'} errors, "
+                  f"worst slack {min(setup) if setup else '-'} ns"
+                  + (f", hold {min(hold)} ns" if hold else ""))
+        window_ok = qspi_window(twr)
         tail = re.search(r"^Timing errors: (\d+)", twr, re.M)
         print("  " + (f"{tail.group(1)} timing errors" if tail else "summary not found"))
-        met += bool(tail) and tail.group(1) == "0" and os.path.exists(os.path.join(out, f"archet_s{seed}.bit"))
+        met += (bool(tail) and tail.group(1) == "0" and window_ok
+                and os.path.exists(os.path.join(out, f"archet_s{seed}.bit")))
     print(f"{met}/{a.seeds} seeds meet timing with a bitstream")
     sys.exit(0 if met else 1)
 

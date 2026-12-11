@@ -7,8 +7,8 @@ protocol is in [`docs/protocol.md`](../../docs/protocol.md).
 **Status (2026-12-10): functionally complete in simulation at the level of the Spartan-6
 schematic (32 shield IOs, Pmod and handler ports, separate TDO, releasable target port);
 the whole gateware fits the XC6SLX9 (90 % of the LUTs, 99 % of the slices) and meets
-timing on every internal clock; the QSPI output timing at 50 MHz needs the MCU delay
-block (see "Results").** Pins come from the board's IO list
+timing; the QSPI link runs at 25 MHz by default, at 50 MHz with the MCU delay block
+tuned (see "Results").** Pins come from the board's IO list
 ([`hardware/fpga-io-xc6s.csv`](../../hardware/fpga-io-xc6s.csv)). The design started on
 the iCE40UP5K, too small (the probe core alone, link + SWD + SWO, takes 94 % of it), see
 "Results". The RTL is still written against the iCE40 primitives;
@@ -111,17 +111,17 @@ Timing over three seeds (map cost tables), setup and hold, internal clocks all m
 | `clk_r` | 68.75 MHz | 119.0 MHz |
 | `clk_s` | 137.5 MHz | 163.7 MHz |
 
-QSPI link I/O (`timing.ucf`, DS13313 table 77, 50 MHz), every seed:
+QSPI link I/O at 50 MHz (`timing.ucf`, DS13313 table 77). The DDR registers of the data
+pins are clocked by two BUFIO2 (C0 rising, C1 inverted), each edge constrained on its own
+(see the comments of `timing.ucf`):
 
-- input: met, 3.1 ns of setup margin; the pins need −0.18 ns of setup and 2.08 ns of
-  hold, the MCU gives 3 and 4.5 ns;
-- **output: not met at 50 MHz without the delay block**: clock to pad 3.67 ns (fast
-  corner) to 9.05 ns (slow corner) for a 7 ns budget (4.7 ns of clock arrival through the
-  global buffer, 2.7 ns of LVCMOS33 output buffer). Met at 25 MHz (17 ns budget). At
-  50 MHz the data window across the corners is 10 + 3.67 − 9.05 = 4.62 ns for the 4.5 ns
-  of setup and hold the MCU needs: the delay block has to centre its sampling point
-  within 0.12 ns of margin. These 8 errors (4 pins, 2 edges) are the only ones; the
-  bitstreams are written.
+- input: met on both edges; the pins need 0.34 ns of setup and 1.36 ns of hold, the MCU
+  gives 3 and 4.5 ns;
+- output: clock to pad 3.0 ns (fast corner) to 8.0 ns (slow corner) after each edge,
+  constrained to 8.4 ns. The MCU reads at 50 MHz with its delay block, which places the
+  sampling point: the requirement is the data window, 10 + 3.0 − 8.0 = 4.95 ns for the
+  4.5 ns of setup and hold, checked by `build_xc6s.py` from both corners (UCF bounds only
+  the maximum). At 25 MHz, the firmware default, the window is 14.95 ns.
 
 The SPRAM blocks of the stream FIFOs are made of block RAM: 4 k words each for the SWD
 results and the events (16 k on the iCE40), 2 x 8 k words for SWO (`SWO_AW` = 13; depths in

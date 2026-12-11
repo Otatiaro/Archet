@@ -134,15 +134,25 @@ TIMESPEC "TS_cdc_p3q" = FROM "pll_c3" TO "tn_qspi_fab" TIG;
 # MCU -> FPGA: the MCU changes its data tv(OUT) = 7 ns at most after a clock edge and holds
 # it th(OUT) = 4.5 ns at least after the next one: a nibble is valid from T/2 - 7 = 3 ns
 # before to 4.5 ns after the edge that samples it, a 7.5 ns window, on both edges.
-NET "qspi_io<*>" TNM = "tn_qspi_in";
-TIMEGRP "tn_qspi_in" OFFSET = IN 3 ns VALID 7.5 ns BEFORE "qspi_clk" RISING;
-TIMEGRP "tn_qspi_in" OFFSET = IN 3 ns VALID 7.5 ns BEFORE "qspi_clk" FALLING;
-# FPGA -> MCU: a nibble launched on one edge is sampled on the next with the delay block
-# bypassed, setup tsr/tsf(IN) = 3 ns: valid at most T/2 - 3 = 7 ns after its edge. (The
-# delay block, used at 50 MHz, moves the sampling point; at 25 MHz the budget is 17 ns.)
-NET "qspi_io<*>" TNM = "tn_qspi_out";
-# Fast output buffers on the four data lines only (8 mA), for this budget.
+# The DDR registers of the data pins are clocked by two BUFIO2: C0 on the rising edge of the
+# pin, C1 (I_INVERT) on its falling edge. One constraint per I/O clock, on the register
+# groups ISE derives from TS_qspi for the two I/O clock nets (UG612 v14.3, "Rising and
+# Falling Groups": OFFSET ... BEFORE clock TIMEGRP group). ISE models C1 as a rising edge
+# 10 ns after the rising edge of the pin, not as its falling edge (FALLING finds no
+# register, Timing:3224): C1 is constrained from the rising edge, shifted by 10 ns.
+# Input, C1: valid from 7 ns after the rising edge (3 ns before the falling one), 7.5 ns.
+OFFSET = IN 3 ns VALID 7.5 ns BEFORE "qspi_clk" TIMEGRP "g_qio_0__io_C0" RISING;
+OFFSET = IN -7 ns VALID 7.5 ns BEFORE "qspi_clk" TIMEGRP "g_qio_0__io_C1" RISING;
+# FPGA -> MCU: at 50 MHz the MCU samples with its delay block, which places the sampling
+# point inside the data window: what matters is the window, from the slowest clock-to-pad of
+# a nibble to the fastest one of the next, 10 ns later. It must cover the MCU setup and hold,
+# tsr/tsf(IN) 3.0 + thr/thf(IN) 1.5 = 4.5 ns (table 77, given with the delay block bypassed;
+# the datasheet gives none with it, its step is 28-41 ps, table 79). UCF bounds only the
+# maximum (UG612 v14.3, Offset Out Constraint: "the maximum time from the clock edge ...
+# until the data first becomes valid"): 8.4 ns here; build_xc6s.py checks the window from
+# the fast and slow corners of the timing report. (At 25 MHz the window is 20 ns longer.)
 NET "qspi_io<*>" SLEW = FAST;
 NET "qspi_io<*>" DRIVE = 8;
-TIMEGRP "tn_qspi_out" OFFSET = OUT 7 ns AFTER "qspi_clk" RISING;
-TIMEGRP "tn_qspi_out" OFFSET = OUT 7 ns AFTER "qspi_clk" FALLING;
+# Output, C1: 8.4 ns after the falling edge, 18.4 ns after the rising one.
+OFFSET = OUT 8.4 ns AFTER "qspi_clk" TIMEGRP "g_qio_0__io_C0" RISING;
+OFFSET = OUT 18.4 ns AFTER "qspi_clk" TIMEGRP "g_qio_0__io_C1" RISING;

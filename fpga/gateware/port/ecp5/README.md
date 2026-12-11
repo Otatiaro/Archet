@@ -81,7 +81,9 @@ PLL 2 serves either the oscilloscope or the FMC at 100 MHz, not both.
 | `gateware_la_fmc100` | 12,174 (50 %) | 6,747 | 54/56 | 2/2 | 90/98 | `clk_r` 68.5 on one seed (68.75), others met |
 
 Blocks alone: compressor 69.2-73.7 MHz (68.75), 2,104 cells, 752 flip-flops, 7 block RAMs;
-UART 145.8-154.1 MHz (137.5), 210 cells. The logic is half used; the block RAM and the
+UART 145.8-154.1 MHz (137.5), 210 cells; oscilloscope 163.7-164.6 MHz (100), 834 cells
+with its wrapper, 4 block RAMs; logic analyser 151.1-153.3 MHz (137.5), 465 cells, 4 block
+RAMs. No DSP block is used. The logic is half used; the block RAM and the
 PLLs are the limits of the 25F.
 
 FMC timing at the pins (DS13313 tables 68-69: data and NWAIT setup 3 ns, NWAIT hold 2.5

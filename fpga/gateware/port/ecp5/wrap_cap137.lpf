@@ -1,0 +1,7 @@
+# Logic analyser alone: sample clock 137.5 MHz, system clock 25 MHz.
+LOCATE COMP "clk" SITE "128";
+IOBUF PORT "clk" IO_TYPE=LVCMOS33;
+FREQUENCY PORT "clk" 137.5 MHZ;
+LOCATE COMP "sclk" SITE "90";
+IOBUF PORT "sclk" IO_TYPE=LVCMOS33;
+FREQUENCY PORT "sclk" 25 MHZ;

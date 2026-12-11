@@ -31,6 +31,8 @@ DESIGNS = {
     "gateware_la_fmc100": ("archet_top", GW_SRC, GW_DEF + ["CAP_LA", "FMC_PLL"], "archet_100.lpf"),
     "lzss": ("wrap_lzss", ["lzss_enc.v", os.path.join(WRAP, "wrap_lzss.v")], [], "wrap.lpf"),
     "uart": ("wrap_uart", ["uart.v", os.path.join(WRAP, "wrap_uart.v")], [], "wrap_fast.lpf"),
+    "scope": ("wrap_scope", ["lib.v", "scope_cap.v", os.path.join(WRAP, "wrap_cap.v")], [], "wrap_cap100.lpf"),
+    "la": ("wrap_la", ["lib.v", "la_cap.v", os.path.join(WRAP, "wrap_cap.v")], [], "wrap_cap137.lpf"),
     "fmc": ("wrap_fmc", ["lib.v", "fmc_slave.v", os.path.join(WRAP, "wrap_fmc.v")], ["ECP5"], "wrap_fmc.lpf"),
 }
 

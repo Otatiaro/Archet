@@ -72,11 +72,13 @@ endmodule
 // number of entries, registered (one cycle late, conservative for a reader).
 // `rfree` is the free space seen from the read side (conservative for a writer that
 // learns it through the read side, as the MCU does through the block headers).
-module afifo #(parameter DW = 8, parameter AW = 9, parameter COUNTS = 1) (
+// `wafull`: fewer than AF free entries, seen from the write side (AF = 0: not built).
+module afifo #(parameter DW = 8, parameter AW = 9, parameter COUNTS = 1, parameter AF = 0) (
     input  wire          wclk,
     input  wire          we,
     input  wire [DW-1:0] wd,
     output wire          wfull,
+    output reg           wafull = 1'b0,
     output reg           wovf = 1'b0,
     input  wire          rclk,
     input  wire          re,
@@ -97,6 +99,12 @@ module afifo #(parameter DW = 8, parameter AW = 9, parameter COUNTS = 1) (
     wire [AW:0] wbin_n = wbin + 1'b1;
     sync2 #(AW + 1) s_rg (.clk(wclk), .d(rgray), .q(rgray_w));
     assign wfull = (wgray == {~rgray_w[AW:AW-1], rgray_w[AW-2:0]});
+    generate if (AF > 0) begin : g_af
+        wire [AW:0] rbin_w;
+        gray2bin #(AW + 1) g2b_w (.g(rgray_w), .b(rbin_w));
+        wire [AW:0] wused = wbin - rbin_w;
+        always @(posedge wclk) wafull <= wused + (we ? 1 : 0) > (1 << AW) - AF;
+    end endgenerate
     wire flush_w;
     always @(posedge wclk) begin
         if (we && !wfull) begin
@@ -139,6 +147,33 @@ module afifo #(parameter DW = 8, parameter AW = 9, parameter COUNTS = 1) (
             rbin  <= rbin_n;
             rgray <= rbin_n ^ (rbin_n >> 1);
         end
+    end
+endmodule
+
+// Bytes out of a FIFO of half-words (FMC downlink): entries {single, data}, low byte
+// first, `single` for one byte (the low one). The byte side behaves as the read side of
+// afifo: `re` pops, `rd` is valid on the next cycle and holds until the next pop.
+module w2b (
+    input  wire        clk,
+    input  wire        flush,
+    output wire        w_re,
+    input  wire        w_empty,
+    input  wire [16:0] w_rd,
+    input  wire        re,
+    output wire [7:0]  rd,
+    output wire        empty
+);
+    reg  hv = 1'b0;                  // a half-word was read, its high byte not yet
+    reg  show_w = 1'b0;              // rd shows the low byte of that half-word
+    reg  [7:0] hb = 0;
+    wire hp = hv && !w_rd[16];       // high byte pending (w_rd holds the half-word)
+    assign empty = !hp && w_empty;
+    assign w_re  = re && !hp && !w_empty;
+    assign rd    = show_w ? w_rd[7:0] : hb;
+    always @(posedge clk) begin
+        if (re && hp) begin hb <= w_rd[15:8]; show_w <= 1'b0; hv <= 1'b0; end
+        if (w_re) begin show_w <= 1'b1; hv <= 1'b1; end
+        if (flush) begin hv <= 1'b0; show_w <= 1'b0; end
     end
 endmodule
 

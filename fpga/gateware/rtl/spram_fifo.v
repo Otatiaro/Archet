@@ -16,8 +16,11 @@
 `ifndef SPRAM_AW
 `define SPRAM_AW 14
 `endif
-// The Spartan-6 stand-in of the SPRAM (port/xc6s/cells.v) takes its depth as a parameter.
+// The block RAM stand-ins of the SPRAM (port/xc6s/cells.v, port/ecp5/cells.v) take their
+// depth as a parameter.
 `ifdef XC6S
+`define SPRAM_CELL SB_SPRAM256KA #(.AW(BW))
+`elsif ECP5
 `define SPRAM_CELL SB_SPRAM256KA #(.AW(BW))
 `else
 `define SPRAM_CELL SB_SPRAM256KA

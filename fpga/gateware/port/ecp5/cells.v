@@ -99,6 +99,18 @@ module SB_IO #(
     end endgenerate
 endmodule
 
+// Output driven from a register on the falling edge of CLK (NWAIT of the FMC): the
+// clock inversion of the register, not a LUT on the clock net.
+`ifndef SIM
+module ecp5_out_neg (input CLK, input D, output PAD);
+    wire q;
+    (* syn_useioff, ioff_dir = "output" *)
+    TRELLIS_FF #(.GSR("DISABLED"), .CEMUX("1"), .CLKMUX("INV"), .LSRMUX("LSR"),
+        .REGSET("SET"), .SRMODE("ASYNC")) ff (.CLK(CLK), .LSR(1'b0), .DI(D), .Q(q));
+    OB ob (.I(q), .O(PAD));
+endmodule
+`endif
+
 module SB_GB (input USER_SIGNAL_TO_GLOBAL_BUFFER, output GLOBAL_BUFFER_OUTPUT);
     assign GLOBAL_BUFFER_OUTPUT = USER_SIGNAL_TO_GLOBAL_BUFFER;   // nextpnr promotes clocks
 endmodule

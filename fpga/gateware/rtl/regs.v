@@ -47,7 +47,10 @@ module regs #(
     output wire        io_wr,
     output wire [5:0]  io_waddr,
     output wire [5:0]  io_raddr,
-    input  wire [31:0] io_rd
+    input  wire [31:0] io_rd,
+    // registers 0x20-0x3F of another module (services, svc.v): written from rw_*, read
+    // data for rr_addr
+    input  wire [31:0] ext_rd
 );
     localparam [31:0] ID = 32'h4843_5241;          // "ARCH", little endian
     localparam [31:0] VERSION = 32'h0002_0000;
@@ -178,7 +181,7 @@ module regs #(
             8'h09: rr_data <= {24'd0, sync_n};
             8'h0B: rr_data <= {29'd0, lock_lost, wdog_exp, armed};
             8'h13: rr_data <= {29'd0, !port_on && !port_dir, port_on && port_dir, port_req};
-            default: rr_data <= rr_addr[7:6] == 2'b01 ? io_rd : 32'd0;
+            default: rr_data <= rr_addr[7:6] == 2'b01 ? io_rd : rr_addr[7:5] == 3'b001 ? ext_rd : 32'd0;
             endcase
         end
     end

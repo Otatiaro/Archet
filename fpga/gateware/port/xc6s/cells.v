@@ -177,7 +177,7 @@ endmodule
 
 // Spartan-6 only (archet_top, XC6S): every clock from one VCO (550 MHz), rising edges
 // aligned: clk_s 137.5 MHz, clk_r 68.75 MHz, clk_e 50 MHz (SWD engine), clk 25 MHz.
-module xc6s_clocks (
+module pll_clocks (
     input  REFERENCECLK,
     output CLK_E,
     output CLK_SYS,

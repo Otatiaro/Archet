@@ -36,7 +36,7 @@ The probe implements the platform part of the Archet HIL harness specification:
 | Flash | Internal (1 MB): firmware + iCE40 bitstream; external 256 MB QSPI NAND on OCTOSPI1 for standalone images and trace recording | Firmware never runs from the external flash; it stores target images and SWD / SWO traces |
 | Standalone programmer | GO button, PASS/FAIL LEDs, passive buzzer | Production flashing with no host, as commercial flashers |
 | Field bus | CAN FD or RS-485 on one 3-point terminal, CAN by default | ROM bootloader reachable over CAN; host control and bus sniffing on a HIL bench |
-| FPGA | **Being replaced (2026-12-09) by the Xilinx Spartan-6 XC6SLX9-2TQG144** (TQFP-144, 102 IO, 5,720 LUT6, 72 KB block RAM). The schematic, the pin assignment and the sections below still describe the Lattice iCE40UP5K-SG48I (QFN-48, 39 IO, 5 k LUT, 128 KB SPRAM) until the FPGA sheet is redone | The complete gateware does not fit the iCE40UP5K (see "Open items"). No BGA; in stock at JLCPCB; free toolchain (yosys synthesis, ISE 14.7 WebPACK place and route, see [`fpga/gateware/port/xc6s`](../fpga/gateware/port/xc6s/README.md)) |
+| FPGA | **Lattice ECP5 LFE5U-25F-6TG144** (TQFP-144, decision of 2026-12-11), 16-bit FMC link to the MCU. It replaces the Spartan-6 XC6SLX9 (2026-12-09, full at 99 % of the slices), which replaced the iCE40UP5K-SG48I. The schematic still has the Spartan-6 until its FPGA sheet is redone; the sections below may still describe the iCE40 | No BGA; open toolchain (yosys, nextpnr-ecp5), see [`fpga/gateware/port/ecp5`](../fpga/gateware/port/ecp5/README.md). Not stocked at JLCPCB (DigiKey, Mouser) |
 | Ethernet PHY | LAN8742A (RMII), LAN8720A as a cheaper variant | DP83825 out of stock |
 | SWD and SWO | Two independent hardware paths | Root cause of SWO dropouts on commercial probes: shared CPU and channel |
 | Bornier bus | On the STM32, as on Bornier | More than enough; same code |
@@ -118,7 +118,7 @@ Conditions:
 
 ### iCE40UP5K-SG48 pin assignment
 
-Source of truth: [`hardware/fpga-pins.csv`](../hardware/fpga-pins.csv), checked against the icestorm pin database (IO pins, global buffer inputs, RGB pins). **37 of 39 IO assigned**, one group per package side:
+Superseded: the FPGA went to the Spartan-6, then to the ECP5 LFE5U-25F (`fpga/gateware/README.md`); this section is kept as the history of the first board. Its files (`hardware/fpga-pins.csv`, `fpga/pincheck`) are at the git tag `xc6s-port`. Source of truth then: `hardware/fpga-pins.csv`, checked against the icestorm pin database (IO pins, global buffer inputs, RGB pins). **37 of 39 IO assigned**, one group per package side:
 
 | Side (pins) | Function | IO |
 |---|---|---|
@@ -128,7 +128,7 @@ Source of truth: [`hardware/fpga-pins.csv`](../hardware/fpga-pins.csv), checked 
 | RGB0 (39) | SHIELD_OE_N: open drain, pulled up on the probe, so the shield drivers stay off until the bitstream pulls it low | 1 |
 | RGB1, RGB2 (40, 41) | LED_LINK and a spare LED, on the constant-current sinks (SB_RGBA_DRV): no series resistor | 2 |
 
-Placement checked with nextpnr ([`fpga/pincheck`](../fpga/pincheck/README.md)), RGB0 used as a plain IO emulating an open drain. No spare pin. No IO left for RTCK, a second GBIN copy of the QSPI clock or nRST readback: 16 raw IOs is the maximum on this package.
+Placement checked with nextpnr (`fpga/pincheck`), RGB0 used as a plain IO emulating an open drain. No spare pin. No IO left for RTCK, a second GBIN copy of the QSPI clock or nRST readback: 16 raw IOs is the maximum on this package.
 
 ## Target connectors
 
@@ -614,7 +614,7 @@ To check: no fee for preferred parts in Standard assembly (granted in Economic).
 ## Open items
 
 
-- iCE40 QSPI clock on SPI_SCK (pin 15, not a GBIN): nextpnr gives ~4 ns of fabric and global routing to the DDR registers ([`fpga/pincheck`](../fpga/pincheck/README.md)), a static shift of the 10 ns DTR half-period at 50 MHz. MCU launches data on the edge (DHQC = 0); to be measured on the prototype, fallback 40 MHz.
+- iCE40 QSPI clock on SPI_SCK (pin 15, not a GBIN): nextpnr gives ~4 ns of fabric and global routing to the DDR registers (`fpga/pincheck`, tag `xc6s-port`), a static shift of the 10 ns DTR half-period at 50 MHz. MCU launches data on the edge (DHQC = 0); to be measured on the prototype, fallback 40 MHz.
 - Module EEPROM choice and descriptor format (shared with Bornier).
 - Shield descriptor format.
 - Future of the earlier Archet harness schematic (HV/LV channels, RS-485, DAC): first generic shield?

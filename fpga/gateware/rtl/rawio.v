@@ -215,7 +215,7 @@ module rawio #(
         wire          trig = src == SRC_SW ? sw_fire[gr] :
                              src == SRC_PREV ? r_act_q[(gr + NR - 1) % NR] :
                              !wq && ((cfg[6] & (e[0] | e[2])) | (cfg[7] & (e[1] | e[3])));
-        // delay counter: loaded at the trigger, counts down while running (DSP48A1 on XC6S)
+        // delay counter: loaded at the trigger, counts down while running
         dsp_cnt #(.W(DW + 1), .DOWN(1)) c_dly (.clk(clk), .load(!run && arm && trig), .d({1'b0, dly}),
             .en(run && !cnt[DW] && step), .q(cnt));
         always @(posedge clk) begin

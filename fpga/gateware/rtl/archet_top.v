@@ -1,7 +1,7 @@
 // Archet gateware (protocol: docs/protocol.md, design notes: fpga/gateware/README.md).
 // Written against the iCE40 primitives (SB_IO cells, simulated with the yosys models);
-// the target is the Spartan-6 XC6SLX9 through port/xc6s (XC6S define), pins in
-// hardware/fpga-io-xc6s.csv.
+// the target is the ECP5 LFE5U-25F through port/ecp5 (ECP5 define). Without ECP5, the
+// former QSPI link variant (iCE40 models only).
 //
 // Clock domains:
 //   clk_e    50 MHz, SWD / JTAG engine (SWCLK up to 50 MHz by the DDR output register
@@ -12,16 +12,14 @@
 //   clk_s    137.5 MHz (PLL), SWO sampling, DDR: 275 MS/s
 //   clk_r    68.75 MHz (PLL), SWO decoders
 //   qspi_clk up to 50 MHz, MCU link, runs only during transactions
-// On the Spartan-6 the PLL gives the first four from FPGA_REFCLK (50 MHz).
+// On the ECP5 the PLL gives the first four from FPGA_REFCLK (50 MHz).
 `ifndef NM
 `define NM 0
 `endif
-// Address bits of one block of the SWO stream FIFO (two blocks): the Spartan-6 and the
-// ECP5 have block RAM to spare for 8 k words each (32 KB), the iCE40 SPRAM holds 16 k.
+// Address bits of one block of the SWO stream FIFO (two blocks): the ECP5 has block RAM
+// to spare for 8 k words each (32 KB), the iCE40 SPRAM holds 16 k.
 `ifndef SWO_AW
-`ifdef XC6S
-`define SWO_AW 13
-`elsif ECP5
+`ifdef ECP5
 `define SWO_AW 13
 `else
 `define SWO_AW 14
@@ -40,9 +38,6 @@
 `endif
 `else
 `define NSH 32
-`endif
-`ifdef XC6S
-`define PLL4
 `endif
 module archet_top (
     // MCU link
@@ -123,7 +118,7 @@ module archet_top (
     // Clocks and reset
     // =====================================================================================
 `ifdef PLL4
-    // Spartan-6 and ECP5: the PLL gives all four clocks, phase-aligned (port/*/cells.v).
+    // ECP5: the PLL gives all four clocks, phase-aligned (port/*/cells.v).
     // Fabric dividers skew their clock by ~4.5 ns against the source and fail hold on
     // the crossings.
     wire clk_e, clk, clk_s, clk_r, locked;
@@ -279,18 +274,6 @@ module archet_top (
     wire [3:0] q_din_r, q_din_f, q_dout_r, q_dout_f;
     wire       q_oe;
     wire       qclk;                        // QSPI clock of the fabric logic
-`ifdef XC6S
-    // Spartan-6: the DDR registers of the data pins take the I/O clock network (two
-    // BUFIO2 on the GCLK pin, the second inverted, UG382 "DDR Data Rate (IDDR2, ODDR2,
-    // No IOSERDES2)"); the fabric takes a BUFG fed by the first BUFIO2. The pins are in
-    // the BUFIO2 clocking region of the clock pin (BL, UG385).
-    wire qclk_io0, qclk_io1;
-    xc6s_qspi_clk qck (.I(qspi_clk), .IOCLK0(qclk_io0), .IOCLK1(qclk_io1), .GCLK(qclk));
-    generate for (g = 0; g < 4; g = g + 1) begin : g_qio
-        xc6s_qspi_io io (.PAD(qspi_io[g]), .C0(qclk_io0), .C1(qclk_io1), .OE(q_oe),
-            .D0(q_dout_r[g]), .D1(q_dout_f[g]), .Q0(q_din_r[g]), .Q1(q_din_f[g]));
-    end endgenerate
-`else
     assign qclk = qspi_clk;
     generate for (g = 0; g < 4; g = g + 1) begin : g_qio
         SB_IO #(.PIN_TYPE(6'b1000_00)) io (
@@ -298,7 +281,6 @@ module archet_top (
             .CLOCK_ENABLE(1'b1), .OUTPUT_ENABLE(q_oe),
             .D_OUT_0(q_dout_r[g]), .D_OUT_1(q_dout_f[g]), .D_IN_0(q_din_r[g]), .D_IN_1(q_din_f[g]));
     end endgenerate
-`endif
 
     wire        ds_we;
     wire [1:0]  ds_id;

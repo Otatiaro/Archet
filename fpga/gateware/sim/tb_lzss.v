@@ -73,7 +73,7 @@ module tb_lzss;
         repeat (5) @(posedge clk);
         rst = 1'b0;
         t0 = $time;
-        wait (op >= n_out || $time > 400000000);
+        while (op < n_out && $time < 400000000) @(posedge clk);
         t1 = $time;
         repeat (20) @(posedge clk);
         n_bytes = 0;

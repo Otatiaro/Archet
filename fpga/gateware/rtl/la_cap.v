@@ -60,7 +60,11 @@ module la_cap #(
     reg          rec_v = 1'b0;
     reg  [31:0]  rec = 0;
     reg          trig = 1'b0, fired = 1'b0;     // trigger condition of `cur`; trigger recorded
-    wire         t_rec = trig && cs == C_PRE && cnt > pre && !fired;
+    // the pre-trigger count compared a cycle ahead (cnt only grows before the trigger:
+    // the late comparison is on the safe side)
+    reg          pre_ok = 1'b0;
+    always @(posedge sclk) pre_ok <= cs == C_PRE && cnt > pre;
+    wire         t_rec = trig && cs == C_PRE && pre_ok && !fired;
     reg  [15:0]  s0 = 0;                        // the samples, registered once more
     always @(posedge sclk) begin
         arm_q <= s_arm; force_q <= s_force;

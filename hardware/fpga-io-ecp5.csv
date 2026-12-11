@@ -86,12 +86,12 @@ SHIELD_IO24,shield_io[24],shield_io_b7,7,,13,,io,J_SHIELD_IO,"33 Ohm series, ESD
 SHIELD_IO25,shield_io[25],shield_io_b7,7,,11,VREF1_7,io,J_SHIELD_IO,"33 Ohm series, ESD"
 SPARE_7_0,,spare,7,,14,PCLKC7_0,io,"test point, bottom side",
 HANDLER_OUT3,handler_out[3],handler_out,8,,39,D5/MISO2/IO5,out,J_HANDLER,optocoupler LED
-LED_LINK,led_link,ui,8,,40,D7/IO7,out,front panel,"active low, 1 kOhm"
-LED_SPARE,led_spare,ui,8,,41,D4/MOSI2/IO4,out,front panel,"active low, 1 kOhm"
-LED_STATUS,led_status,ui,8,,44,D6/IO6,out,front panel,"active low, 1 kOhm, PWM"
-LED_PASS,led_pass,ui,8,,45,D3/IO3,out,front panel,"active low, 1 kOhm"
-BUZZER,buzzer,ui,8,,50,CS1N,out,front panel,"2N7002 gate, pulled down, PWM"
-GO_BTN,go,ui,8,,52,WRITEN,in,front panel,"GO button, also BOOT0 through R24"
+BUZZER,buzzer,ui,8,,40,D7/IO7,out,front panel,"2N7002 gate, pulled down, PWM"
+GO_BTN,go,ui,8,,41,D4/MOSI2/IO4,in,front panel,"GO button, also BOOT0 through R24"
+LED_LINK,led_link,ui,8,,44,D6/IO6,out,front panel,"active low, 1 kOhm"
+LED_SPARE,led_spare,ui,8,,45,D3/IO3,out,front panel,"active low, 1 kOhm"
+LED_STATUS,led_status,ui,8,,50,CS1N,out,front panel,"active low, 1 kOhm, PWM; pin pulled up during configuration: LED off"
+LED_PASS,led_pass,ui,8,,52,WRITEN,out,front panel,"active low, 1 kOhm; pin pulled up during configuration: LED off"
 CFG_MISO,,config,8,fixed,46,D1/MISO/IO1,,,"SPI slave configuration: MISO (D1), read back by the MCU: never reused"
 CFG_MOSI,,config,8,fixed,47,D0/MOSI/IO0,,,"SPI slave configuration: MOSI (D0), bitstream from the MCU: never reused"
 CFG_SN,,config,8,fixed,48,SN/CSN,,,"SPI slave configuration: chip select (SN), 4.7 kOhm pull-up: never reused"

@@ -1,7 +1,9 @@
 """Compile and run one test bench of the gateware with iverilog (OSS CAD Suite in PATH).
 
-Usage: python run.py BENCH [-P NAME=VALUE ...] [-D MACRO ...] [+plusarg ...]
+Usage: python run.py BENCH [--ecp5] [-P NAME=VALUE ...] [-D MACRO ...] [+plusarg ...]
 BENCH is the test bench name (tb_link, tb_swd, ...); its sources are listed below.
+--ecp5 replaces the iCE40 cell models by the ECP5 port (port/ecp5/cells.v and the
+models of its primitives, port/ecp5/sim_prims.v) and defines ECP5.
 The output of vvp is printed and the exit code is 1 when the bench prints FAIL.
 """
 import os, shutil, subprocess, sys
@@ -25,11 +27,15 @@ BENCHES = {
     # dsp_cnt as built for the Spartan-6, against the Xilinx cell models
     "tb_dsp": (["tb_dsp.v"], ["dsp_cnt.v"]),
     "tb_top": (["tb_top.v", "octospi_model.v", "swd_target.v", "jtag_target.v"], RTL_ALL),
+    # vectors written by lzss_model.py before the run (+vec=<dir>)
+    "tb_lzss": (["tb_lzss.v"], ["lzss_enc.v"]),
 }
 
 
 def main():
     bench, args = sys.argv[1], sys.argv[2:]
+    ecp5 = "--ecp5" in args
+    args = [a for a in args if a != "--ecp5"]
     tb, rtl = BENCHES[bench]
     opts = [a for a in args if a.startswith(("-P", "-D"))]
     opts = [o if not o.startswith("-P") else "-P" + bench + "." + o[2:] for o in opts]
@@ -38,7 +44,11 @@ def main():
     out = os.path.join(HERE, "build", f"{bench}_{os.getpid()}.vvp")   # parallel runs (regress.py)
     srcs = [os.path.join(HERE, f) for f in tb] + [os.path.join(RTL, f) for f in rtl]
     srcs += [os.path.join(SWO, "swo_rx.v")] if any(f in rtl for f in ("swo_path.v",)) else []
-    if bench in XILINX:
+    if ecp5:
+        port = os.path.join(HERE, "..", "port", "ecp5")
+        cmd = (["iverilog", "-g2012", "-DSIM", "-DECP5", "-o", out] + opts + srcs
+               + [os.path.join(port, "cells.v"), os.path.join(port, "sim_prims.v")])
+    elif bench in XILINX:
         cmd = ["iverilog", "-g2012", "-DSIM", "-DXC6S", "-o", out] + opts + srcs + [XCELLS]
     else:
         cmd = ["iverilog", "-g2012", "-DSIM", "-o", out] + opts + srcs + [CELLS]
@@ -46,8 +56,20 @@ def main():
     sys.stdout.write(r.stdout + r.stderr)
     if r.returncode:
         sys.exit(2)
+    vec = None
+    if bench == "tb_lzss":
+        vec = os.path.join(HERE, "build", f"vectors_{os.getpid()}")
+        os.makedirs(vec, exist_ok=True)
+        r = subprocess.run([sys.executable, os.path.join(HERE, "lzss_model.py"), "--vectors", vec],
+                           capture_output=True, text=True)
+        sys.stdout.write(r.stdout + r.stderr)
+        if r.returncode:
+            sys.exit(2)
+        plus.append("+vec=" + vec.replace("\\", "/"))
     r = subprocess.run(["vvp", "-n", out] + plus, capture_output=True, text=True, cwd=HERE)
     os.remove(out)
+    if vec:
+        shutil.rmtree(vec, ignore_errors=True)
     sys.stdout.write(r.stdout + r.stderr)
     sys.exit(1 if "FAIL" in r.stdout or r.returncode else 0)
 

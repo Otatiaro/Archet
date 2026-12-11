@@ -1,13 +1,27 @@
-// iCE40 cells used by the gateware, implemented with ECP5 primitives, to place and route
-// the design on an LFE5U-25F (fallback target: area and timing measurement only).
+// iCE40 cells used by the gateware, implemented with ECP5 primitives (LFE5U-25F).
 //
-// NOT functionally verified: IDDRX1F presents both samples on the next rising edge, half
-// a cycle later than the iCE40 for the falling-edge sample, and no bench runs this
-// mapping. The paths and their timing are those of a real implementation; the SWO
-// sampler and the QSPI front end would need their latency reviewed before use.
+// IO latencies of the ECP5 (measured on an LFE5U-25F by the Amaranth and Glasgow
+// projects: amaranth vendor/_lattice.py, "fix OE phase for ECP5 DDR buffer", tested on
+// hardware; glasgow gateware/iostream.py, DDR latency t1 = 3, t2 = 1):
+//   ODDRX1F  D0 and D1 taken on a rising edge, driven two cycles later (two more pipeline
+//            stages than an output register): D0 in the high phase, D1 in the low phase.
+//   IDDRX1F  Q0 = sample of a rising edge, Q1 = sample of the falling edge that follows,
+//            both presented on the next rising edge.
+// The simulation models of port/ecp5/sim_prims.v follow these latencies.
 //
-// The top takes its clocks from `xc6s_clocks` and its SPRAM depth parameter under the
-// XC6S define (see port/xc6s): this file provides both for the ECP5.
+// SB_IO emulation (PIN_TYPE as on the iCE40, see port/xc6s/cells.v):
+//   - DDR input: D_IN_0 = Q0, D_IN_1 = Q1. On the iCE40 the fabric sees at a rising
+//     edge the sample of the edge before (D_IN_0) and of the falling edge between
+//     (D_IN_1); the ECP5 presents the same pair one cycle later.
+//   - Every registered output whose enable is registered or absent, and every DDR
+//     output, goes through an ODDRX1F and comes out exactly three cycles later than on
+//     the iCE40; registered enables take three fabric registers and the output register
+//     of the tristate path, so they keep their alignment with the data. The pins of
+//     one port (SWCLK, SWDIO and its direction, TDI) therefore keep their relative
+//     timing; the sample delay of the SWD engine grows by 8 half-cycles (6 out, 2 in).
+//   - A registered output with an unregistered enable (shield IOs: the enable is
+//     released by `armed` without a clock) keeps the latency of the iCE40: output
+//     register of the pin (OFS1P3DX), enable straight to the buffer.
 module SB_IO #(
     parameter [5:0] PIN_TYPE = 6'b000000,
     parameter [0:0] PULLUP = 1'b0,
@@ -29,31 +43,40 @@ module SB_IO #(
     localparam HAS_OUT = OT != 4'b0000;
     localparam HAS_OE  = OT[3];
     localparam DDR_OUT = OT == 4'b0100 || OT == 4'b1000 || OT == 4'b1100;
-    localparam REG_OUT = OT == 4'b0101 || OT == 4'b1101;
+    localparam REG_OUT = OT == 4'b0101 || OT == 4'b1101 || OT == 4'b1001;
     localparam REG_OE  = OT == 4'b1100 || OT == 4'b1101;
+    localparam PIPE    = DDR_OUT || (REG_OUT && (REG_OE || !HAS_OE));
+    localparam DDR_IN  = PIN_TYPE[1:0] == 2'b00 && (!HAS_OUT || HAS_OE);
 
+    // output data
     wire dout;
-    generate if (DDR_OUT) begin : g_oddr
-        ODDRX1F oddr (.D0(D_OUT_0), .D1(D_OUT_1), .SCLK(OUTPUT_CLK), .RST(1'b0), .Q(dout));
+    generate if (PIPE && DDR_OUT) begin : g_oddr
+        reg d0 = 1'b0;                      // D_OUT_0 leaves half a cycle after D_OUT_1
+        always @(posedge OUTPUT_CLK) d0 <= D_OUT_0;
+        ODDRX1F oddr (.D0(d0), .D1(D_OUT_1), .SCLK(OUTPUT_CLK), .RST(1'b0), .Q(dout));
+    end else if (PIPE) begin : g_oreg3
+        reg d = 1'b0;
+        always @(posedge OUTPUT_CLK) d <= D_OUT_0;
+        ODDRX1F oddr (.D0(d), .D1(d), .SCLK(OUTPUT_CLK), .RST(1'b0), .Q(dout));
     end else if (REG_OUT) begin : g_oreg
-        reg q = 1'b0;
-        always @(posedge OUTPUT_CLK) q <= D_OUT_0;
-        assign dout = q;
+        OFS1P3DX oreg (.D(D_OUT_0), .SP(1'b1), .SCLK(OUTPUT_CLK), .CD(1'b0), .Q(dout));
     end else begin : g_odir
         assign dout = D_OUT_0;
     end endgenerate
 
-    wire oe;
+    // output enable, as T of the buffer (active low)
+    wire t;
     generate if (!HAS_OE) begin : g_oe1
-        assign oe = HAS_OUT;
+        assign t = !HAS_OUT;
     end else if (REG_OE) begin : g_oereg
-        reg q = 1'b0;
-        always @(posedge OUTPUT_CLK) q <= OUTPUT_ENABLE;
-        assign oe = q;
+        reg [2:0] e = 3'b000;
+        always @(posedge OUTPUT_CLK) e <= {e[1:0], OUTPUT_ENABLE};
+        OFS1P3DX treg (.D(~e[2]), .SP(1'b1), .SCLK(OUTPUT_CLK), .CD(1'b0), .Q(t));
     end else begin : g_oedir
-        assign oe = OUTPUT_ENABLE;
+        assign t = ~OUTPUT_ENABLE;
     end endgenerate
 
+    // buffer
     wire din;
     generate if (!HAS_OUT) begin : g_ibuf
         IB ib (.I(PACKAGE_PIN), .O(din));
@@ -61,11 +84,15 @@ module SB_IO #(
         OB ob (.I(dout), .O(PACKAGE_PIN));
         assign din = 1'b0;
     end else begin : g_iobuf
-        BB iob (.I(dout), .T(~oe), .O(din), .B(PACKAGE_PIN));
+        BB iob (.I(dout), .T(t), .O(din), .B(PACKAGE_PIN));
     end endgenerate
 
-    generate if (PIN_TYPE[1:0] == 2'b00 && (!HAS_OUT || HAS_OE)) begin : g_iddr
-        IDDRX1F iddr (.D(din), .SCLK(INPUT_CLK), .RST(1'b0), .Q0(D_IN_0), .Q1(D_IN_1));
+    // input data
+    generate if (DDR_IN) begin : g_iddr
+        wire q0, q1;
+        IDDRX1F iddr (.D(din), .SCLK(INPUT_CLK), .RST(1'b0), .Q0(q0), .Q1(q1));
+        assign D_IN_0 = q0;
+        assign D_IN_1 = q1;
     end else begin : g_idir
         assign D_IN_0 = din;
         assign D_IN_1 = din;
@@ -78,7 +105,8 @@ endmodule
 
 // Every clock from one VCO (550 MHz), rising edges aligned: clk_s 137.5 MHz (feedback),
 // clk_r 68.75 MHz, clk_e 50 MHz, clk 25 MHz. Same interface as port/xc6s.
-module xc6s_clocks (
+`ifndef SIM
+module pll_clocks (
     input  REFERENCECLK,
     output CLK_E,
     output CLK_SYS,
@@ -107,8 +135,10 @@ module xc6s_clocks (
         .ENCLKOP(1'b0), .ENCLKOS(1'b0), .ENCLKOS2(1'b0), .ENCLKOS3(1'b0),
         .CLKOP(CLK_S), .CLKOS(CLK_R), .CLKOS2(CLK_E), .CLKOS3(CLK_SYS), .LOCK(LOCK));
 endmodule
+`endif
 
-// Never instantiated under XC6S; kept so that the hierarchy check finds every module.
+// Never instantiated with a four-clock PLL; kept so that the hierarchy check finds
+// every module.
 module SB_PLL40_CORE #(
     parameter FEEDBACK_PATH = "SIMPLE",
     parameter PLLOUT_SELECT = "GENCLK",

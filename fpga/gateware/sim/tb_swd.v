@@ -40,7 +40,14 @@ module tb_swd;
 
     // --- Engine --------------------------------------------------------------------------
     reg  [15:0] cfg_div = DIV;
-    reg  [5:0]  cfg_sdly = SDLY;
+`ifdef ECP5
+    // ECP5 IO cells (port/ecp5/cells.v): outputs 3 cycles later, inputs one cycle
+    // later than on the iCE40, so the same sample point is 8 half-cycles further
+    localparam integer SDLY_IO = 8;
+`else
+    localparam integer SDLY_IO = 0;
+`endif
+    reg  [5:0]  cfg_sdly = SDLY + SDLY_IO;
     reg  [1:0]  cfg_mode = 0;
     reg  [7:0]  cfg_retry = 8;
     wire [1:0]  cfg_trn = TRN;
@@ -221,12 +228,14 @@ module tb_swd;
             end
         end
     endtask
-    // block read under back-pressure (STALL = 2): one word every 58 to 80 cycles
+    // block read under back-pressure (STALL = 2): one word every 58 to 80 cycles, slower
+    // than the engine (50 cycles per word at DIV = 1; 58 through the ECP5 cells, whose
+    // latency adds 8 cycles to the round trip of each transfer)
     integer slow_k = 0;
     task get_slow(output [31:0] w);
         begin
             if (STALL == 2) begin
-                repeat (55 + (slow_k * 7) % 23) @(posedge sclk);
+                repeat (55 + SDLY_IO + (slow_k * 7) % 23) @(posedge sclk);
                 slow_k = slow_k + 1;
             end
             get(w);

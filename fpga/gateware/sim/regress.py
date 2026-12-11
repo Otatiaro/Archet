@@ -61,7 +61,15 @@ RUNS = [
     ("tb_swd", ["-DTGT_JTAG", "-PDIV=5", "-PSDLY=9"]),
     ("tb_swd", ["-DTGT_CJTAG", "-PDIV=1", "-PSDLY=2"]),
     ("tb_swd", ["-DTGT_CJTAG", "-PDIV=3", "-PSDLY=4"]),
+    # LZSS compressor against its model (sim/lzss_model.py): random gaps and stalls, then
+    # back to back (throughput)
+    ("tb_lzss", []),
+    ("tb_lzss", ["+fast"]),
 ]
+# The same benches through the ECP5 IO cells (port/ecp5/cells.v, models of the ECP5
+# primitives): DDR inputs and outputs, sample delay of the SWD engine shifted by the
+# latency of the cells (tb_swd).
+RUNS += [(b, a + ["--ecp5"]) for b, a in RUNS if b in ("tb_swd", "tb_swo", "tb_rawio")]
 
 
 def run(bench_args):

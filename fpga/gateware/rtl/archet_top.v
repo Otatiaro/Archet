@@ -225,11 +225,12 @@ module archet_top (
         .rr_stb(rr_stb), .rr_addr(rr_addr), .rr_valid(rr_valid), .rr_data(rr_data));
 
     // Downlink FIFOs of half-words, read as bytes: 0 SWD commands (2 KB), 1 target UART
-    // TX (512 B), 2 shield UART TX (128 B)
+    // TX (512 B), 2 shield UART TX (128 B). Nearly full (NWAIT) 12 entries before full:
+    // the beats already let through by the FMC slave (5) and the 2 stages of the flag.
     wire        cw_re, cw_empty, cw_full, cw_ovf_q;
     wire [16:0] cw_rd;
     wire [10:0] cw_free;
-    afifo #(.DW(17), .AW(10), .AF(8)) f_cmd (
+    afifo #(.DW(17), .AW(10), .AF(12)) f_cmd (
         .wclk(fclk), .we(ds_we && ds_id == 2'd0), .wd(ds_wd), .wfull(), .wafull(cw_full),
         .wovf(cw_ovf_q), .rclk(clk_e), .re(cw_re), .rd(cw_rd), .rempty(cw_empty), .rlevel(),
         .rfree(cw_free), .rflush(c_flush));
@@ -241,7 +242,7 @@ module archet_top (
     wire        uw_re, uw_empty, uw_full;
     wire [16:0] uw_rd;
     wire [8:0]  uw_free;
-    afifo #(.DW(17), .AW(8), .AF(8)) f_utx (
+    afifo #(.DW(17), .AW(8), .AF(12)) f_utx (
         .wclk(fclk), .we(ds_we && ds_id == 2'd1), .wd(ds_wd), .wfull(), .wafull(uw_full),
         .wovf(), .rclk(clk), .re(uw_re), .rd(uw_rd), .rempty(uw_empty), .rlevel(),
         .rfree(uw_free), .rflush(1'b0));
@@ -251,7 +252,7 @@ module archet_top (
     wire        sw_re, sw_empty, sw_full, st_re, st_empty;
     wire [16:0] sw_rd;
     wire [7:0]  st_rd;
-    afifo #(.DW(17), .AW(6), .AF(8)) f_stx (
+    afifo #(.DW(17), .AW(6), .AF(12)) f_stx (
         .wclk(fclk), .we(ds_we && ds_id == 2'd2), .wd(ds_wd), .wfull(), .wafull(sw_full),
         .wovf(), .rclk(clk), .re(sw_re), .rd(sw_rd), .rempty(sw_empty), .rlevel(), .rfree(),
         .rflush(1'b0));
@@ -681,7 +682,7 @@ module archet_top (
     wire        c2w_re, c2w_empty, c2w_full, c2_re, c2_empty;
     wire [16:0] c2w_rd;
     wire [7:0]  c2_rd;
-    afifo #(.DW(17), .AW(8), .AF(8)) f_c2 (
+    afifo #(.DW(17), .AW(8), .AF(12)) f_c2 (
         .wclk(fclk), .we(ds_we && ds_id == 2'd3), .wd(ds_wd), .wfull(), .wafull(c2w_full),
         .wovf(), .rclk(clk_e), .re(c2w_re), .rd(c2w_rd), .rempty(c2w_empty), .rlevel(),
         .rfree(), .rflush(1'b0));

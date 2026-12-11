@@ -3,6 +3,9 @@
 Status: **draft**, as implemented by the gateware that passes its test benches and is
 placed and routed for the Spartan-6 ([`fpga/gateware`](../fpga/gateware/README.md)). This
 is the link between the STM32H723 firmware and the FPGA gateware over OCTOSPI2 in quad DTR.
+The ECP5 board (FMC link, uplink ring with compression, shield services, captures) is
+described in [ECP5 board](#ecp5-board-fmc-link-services-captures) at the end: the
+registers and streams above stay the same there.
 
 Time base: the system clock of the gateware is 25 MHz. A **cycle** is 40 ns and a **half
 cycle** 20 ns everywhere below, except in the SWD engine, which runs at 50 MHz (`SWD_CLK`,
@@ -328,3 +331,90 @@ RAM); each entry becomes 1 to 5 records on its way to the stream.
 ## UART stream
 
 16-bit words `{flags, byte}`: flags [0] framing error, [1] break.
+
+## ECP5 board: FMC link, services, captures
+
+Status: **study** (area and timing measured, benches green; no hardware). Gateware:
+`archet_top` built with `ECP5` ([`port/ecp5`](../fpga/gateware/port/ecp5/README.md)).
+
+### FMC link
+
+FMC of the STM32H723, bank in synchronous multiplexed PSRAM mode, 16 bits: MTYP PSRAM,
+MUXEN, MWID 16, BURSTEN and CBURSTRW, WAITEN with WAITCFG = 0 (NWAIT one cycle before the
+wait state), WAITPOL low, CCLKEN (FMC_CLK continuous), **DATLAT = 4** (first data beat 6
+FMC_CLK edges after the address edge). FMC_CLK 50 or 66.7 MHz; 100 MHz needs the FMC_CLK
+through a PLL of the FPGA (`FMC_PLL`). NWAIT is driven on the rising edge. Pins: AD[15:0],
+CLK, NE, NL (NADV), NOE, NWE, NWAIT (22). Gateware: `rtl/fmc_slave.v`.
+
+Half-word address A (MCU byte address = bank base + 2 × A):
+
+| A[15:14] | Window | Access |
+|---|---|---|
+| 00 | uplink ring, word A mod ring size | read, fixed latency |
+| 01 | downlink streams: A[12:11] stream (0 SWD commands, 1 target UART TX, 2 shield UART TX, 3 second SWD port), A[10] = 1 one byte (low byte), else two bytes, low byte first | write |
+| 10 | registers of this document: register A[8:1], A[0] = 0 low half, 1 high half | read (NWAIT while the register crosses to the system clock), write (the high half commits) |
+| 11 | link registers (FMC clock): A[2:0] 0-1 LINK_ID (`ARCH`), 2-3 WR_PTR, 4-5 RD_PTR | read; RD_PTR write |
+
+- Registers are read and written as 32 bits (two half-words, low first). A register read
+  waits on NWAIT ~0.3 µs; the two spurious reads at the end of every synchronous burst
+  (erratum ES0491 2.7.1) have no effect anywhere.
+- Writes to a downlink stream wait on NWAIT while its FIFO is nearly full (bounded: the
+  FIFO drains at the stream's rate).
+- The link registers need no other clock: LINK_ID is the first contact.
+
+### Uplink ring
+
+The uplink blocks of [Uplink blocks](#uplink-blocks) no longer go to the MCU one by one:
+they are cut into **chunks** of at most 16 KB, compressed or not (LINK_CFG [0]), and
+written as **segments** into a ring of 8 k half-words in the FPGA, which the MCU reads.
+
+- Segment: a header half-word, then its data, low byte first, an odd count padded:
+  header [15] raw (not compressed), [14] last segment of its chunk, [10:0] data bytes
+  (at most 1024).
+- Compressed chunk: the concatenated data of its segments is a **heatshrink** stream,
+  window 2^10, lookahead 2^5 (standard decoder; the compressor restarts at each chunk).
+  Raw chunk: the blocks as they are.
+- A chunk ends before it would exceed 16 KB, and when no block comes for 20 µs (a slow
+  stream is not held back).
+- WR_PTR (byte pointer, even) moves past a segment once it is complete; the MCU reads from
+  RD_PTR to WR_PTR (bursts of up to 128 bytes, the ring wraps), then writes RD_PTR.
+  FPGA_IRQ is high while WR_PTR ≠ RD_PTR.
+- The ring holds back the uplink when it is full (nothing is lost, the streams wait as
+  they do for a slow block reader).
+
+### Shield services (0x20-0x2F)
+
+| Address | Name | Description |
+|---|---|---|
+| 0x20 | LINK_CFG | [0] compress the uplink |
+| 0x21, 0x22 | UP_IN, UP_OUT | R: block bytes taken by the uplink, bytes written into the ring |
+| 0x24 | SUART_DIV | shield UART bit period, as UART_DIV |
+| 0x25 | SUART_RX | R, pops: [7:0] byte, [8] valid, [9] framing error, [10] overflow |
+| 0x26 | I2C_CMD | W: [7:0] data, [10:8] 1 START, 2 STOP, 3 WRITE, 4 READ; [11] NACK after a READ |
+| 0x27 | I2C_STAT | R: [0] busy, [1] ACK, [15:8] byte read |
+| 0x28 | I2C_QDIV | quarter of the SCL period, system cycles |
+| 0x29 | LED_PWM | [7:0] LED_STATUS duty |
+| 0x2A | BUZZER | [15:0] half period in µs, 0 off |
+| 0x2B | UI | [0] LED_PASS, [1] shield reset; R: [8] GO, [9] PRESENT_N |
+| 0x2C, 0x2D | SWD2_DIV, SWD2_CFG | second SWD port (shield MCU), as SWD_DIV, SWD_CFG |
+| 0x2E | SWD2_RES | R, pops: result word of the second port (commands: downlink stream 3) |
+| 0x2F | SWD2_STAT | R: [8:0] result words, [9] idle, [10] error |
+
+The shield outputs (UART TX, I2C, second SWD port, reset) are released while the probe
+is disarmed, as the shield IOs.
+
+### Captures (0x30-0x3F, uplink stream 4)
+
+One capture per build: oscilloscope (`CAP_SCOPE`) or logic analyser (`CAP_LA`), on the
+first shield IOs. Read out through uplink stream 4 (priority after stream 3).
+
+- Oscilloscope (`rtl/scope_cap.v`): dual 8-bit ADC (AD9288 class) at 100 MS/s on shield
+  IO0-15 (A, B), ENCODE on IO16; 0x30 SCOPE_CTL (W: [0] arm, [1] force, [2] decimated
+  stream, [3] channel B, [4] falling), 0x31 level, 0x32 pre-trigger samples, 0x33 samples
+  per window, 0x34 status. After a trigger: 4,096 samples `{B, A}` (41 µs); stream: per
+  window `{max A, min A}`, `{max B, min B}`.
+- Logic analyser (`rtl/la_cap.v`): 16 channels on shield IO0-15 at 137.5 MS/s; records
+  `{type[1:0], samples since the previous[13:0], levels[15:0]}` (type 0 change, 1 timer
+  after 16,383 samples without one, 2 trigger); 0x38 LA_CTL (W: [0] arm, [1] force),
+  0x39 pattern mask, 0x3A pattern, 0x3B edge mask, 0x3C pre-trigger records, 0x3D status.
+  After a trigger: 2,048 records, low half first.

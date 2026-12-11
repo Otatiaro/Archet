@@ -1,44 +1,76 @@
-# ECP5 fallback (LFE5U-25F-6TQFP144): area and timing measurement
+# ECP5 port (LFE5U-25F-6TG144): the gateware with the FMC link, compression and captures
 
-The target is the Spartan-6 ([`../xc6s`](../xc6s/README.md)). The ECP5 in TQFP-144 is the
-documented fallback: same package class, three densities with one footprint (12F, 25F,
-45F), and a fully open toolchain (yosys and nextpnr, no licence, no private image). It was
-out of stock at JLCPCB when this was measured (2026-12-09).
+Status: **capacity study** (area and timing on the open toolchain, test benches green; no
+board yet). The top is `rtl/archet_top.v` built with `ECP5` (variant F-cs6 of the board
+study): FMC link instead of the QSPI, no Pmod, 24 shield IOs, shield services and user
+interface on the FPGA, and one capture per build. Protocol:
+[docs/protocol.md](../../../../docs/protocol.md), "ECP5 board".
 
-**This port is a measurement, not a working target.** `cells.v` maps the iCE40 primitives
-to ECP5 ones; the DDR input cell (IDDRX1F) delivers its falling-edge sample half a cycle
-later than the iCE40 one, and no bench runs this mapping. The pinout (`archet.lpf`) is
-arbitrary: DDR IOs on the left and right banks, clocks on PCLK pins.
+## Files
+
+| File | Role |
+|---|---|
+| `cells.v` | iCE40 cells of the RTL (SB_IO, SPRAM, ...) on ECP5 primitives; PLLs (`pll_clocks`, `pll_100`, `pll_fmc`) |
+| `sim_prims.v` | simulation models of the ECP5 primitives used by `cells.v` (yosys has black boxes only) |
+| `build_ecp5.py` | yosys + nextpnr-ecp5 over several seeds: utilisation, maximum frequency per clock |
+| `gen_lpf.py` | provisional pinout (`archet.lpf`, `archet_100.lpf`) from the prjtrellis database |
+| `hier_stat.py` | cells per module of a synthesis without flattening |
+| `wrap/` | blocks alone (inputs from a shift register, outputs folded into one pin) |
+
+## IO cells and their latencies
+
+`SB_IO` is emulated with the ECP5 IO registers. Latencies measured on an LFE5U-25F by the
+Amaranth and Glasgow projects (amaranth `vendor/_lattice.py`, "fix OE phase for ECP5 DDR
+buffer", tested on hardware; glasgow `gateware/iostream.py`: DDR t1 = 3, t2 = 1):
+
+- `ODDRX1F` drives D0/D1 two cycles later than an output register;
+- `IDDRX1F` presents the samples of a rising edge and of the next falling edge on the
+  following rising edge, one cycle later than the iCE40 cell.
+
+Every registered output with a registered (or no) enable, and every DDR output, goes
+through an `ODDRX1F` and leaves exactly three cycles later than on the iCE40, its enable
+delayed alike: the pins of one port keep their relative timing. A registered output with
+an unregistered enable (shield IOs, released by `armed` without a clock; FMC AD, NWAIT;
+target port directions) keeps the iCE40 latency (`OFS1P3DX`). Consequences:
+
+- the sample delay of the SWD engine grows by **8 half-cycles** (SWD_CFG [5:0]): 6 out,
+  2 in. The SWD and JTAG windows are those of the iCE40 shifted by 8 (`sim/sweep_swd.py`
+  through these cells);
+- a block read costs **8 more cycles per word** at 50 and 25 MHz (1,170 ns instead of
+  1,010 ns per word at 50 MHz: 3.42 MB/s instead of 3.96), nothing at 12.5 MHz.
+
+## Build
 
 ```
-yosys -p "read_verilog -DXC6S -DSPRAM_AW=12 -DSWO_AW=13 -DNR=4 port/ecp5/cells.v ../swo/swo_rx.v rtl/lib.v rtl/qspi_slave.v rtl/spram_fifo.v rtl/uplink.v rtl/swd_engine.v rtl/swo_path.v rtl/uart.v rtl/rawio.v rtl/regs.v rtl/archet_top.v; synth_ecp5 -top archet_top -json build/ecp5/archet.json"
-nextpnr-ecp5 --25k --package TQFP144 --speed 6 --json build/ecp5/archet.json --lpf port/ecp5/archet.lpf --seed 1
+. D:\oss-cad-suite\environment.ps1
+python gen_lpf.py                      # archet.lpf (FMC_CLK 66.7 MHz); --fmc 100 --out archet_100.lpf
+python build_ecp5.py gateware          # gateware_scope, gateware_la, gateware_fmc100, lzss, uart
 ```
 
-The `XC6S` define selects the clocks from a PLL (`xc6s_clocks`, provided here with an
-EHXPLLL) and the SPRAM depth parameter, as for the Spartan-6.
+Designs: `gateware` (FMC 66.7 MHz, compression, services), `gateware_scope` and
+`gateware_la` (the same with a capture), `gateware_fmc100` and `gateware_la_fmc100`
+(FMC_CLK at 100 MHz through the second PLL), `lzss` and `uart` (blocks alone).
 
-## Results (yosys 0.71, nextpnr-ecp5, OSS CAD Suite 2026-12-04, 4 rules)
+## Simulation
 
-| Resource | Used | Available (25F) | |
+`python sim/run.py BENCH --ecp5` replaces the iCE40 cell models by `cells.v` and
+`sim_prims.v`. `sim/regress.py` runs the SWD, SWO and raw IO benches both ways, and the
+ECP5 benches (`tb_fmc`, `tb_upstream`, `tb_lzss`, `tb_scope`, `tb_la`, `tb_top_ecp5`).
+
+## Clocks
+
+| Clock | Frequency | Source | Logic |
 |---|---|---|---|
-| Logic cells (TRELLIS_COMB) | 5,817 | 24,288 | 23 % |
-| Flip-flops | 3,313 | 24,288 | 13 % |
-| Block RAM (DP16KD) | 31 | 56 | 55 % |
-| IOs | 39 | 98 | |
-| PLL | 1 | 2 | |
+| `clk_s` | 137.5 MHz | PLL 1 | SWO sampling (DDR), logic analyser |
+| `clk_r` | 68.75 MHz | PLL 1 | SWO decoders, compressor and uplink ring |
+| `clk_e` | 50 MHz | PLL 1 | SWD engines |
+| `clk` | 25 MHz | PLL 1 | system |
+| `fclk` | 50 / 66.7 MHz (100 with `FMC_PLL`) | FMC_CLK pin (PLL 2 with `FMC_PLL`) | FMC slave |
+| `aclk` | 100 MHz | PLL 2 (`CAP_SCOPE`) | oscilloscope |
 
-The same design would take 48 % of the logic of a 12F and 31 of its 32 block RAMs.
+PLL 2 serves either the oscilloscope or the FMC at 100 MHz, not both.
 
-Maximum frequency over three seeds (worst), nextpnr timing, same-clock paths only:
+## Results
 
-| Clock | Target | Achieved |
-|---|---|---|
-| `qspi_clk` | 50 MHz | 92.0 MHz |
-| `clk` | 25 MHz | 90.6 MHz |
-| `clk_e` | 50 MHz | 100.0 MHz |
-| `clk_r` | 68.75 MHz | 124.4 MHz |
-| `clk_s` | 137.5 MHz | 509 MHz (not comparable: IDDRX1F hides the half-cycle path) |
-
-Not covered: crossings between the PLL clocks (nextpnr reports them without a
-constraint), IO timing, hold.
+See the capacity report of the work repository (`docs/cr-ecp5-capacite.md`); the figures
+come from `build_ecp5.py` (3 seeds) and `hier_stat.py`.

@@ -100,10 +100,13 @@ module afifo #(parameter DW = 8, parameter AW = 9, parameter COUNTS = 1, paramet
     sync2 #(AW + 1) s_rg (.clk(wclk), .d(rgray), .q(rgray_w));
     assign wfull = (wgray == {~rgray_w[AW:AW-1], rgray_w[AW-2:0]});
     generate if (AF > 0) begin : g_af
+        // two stages (Gray to binary, then the comparison): the margin AF covers them
         wire [AW:0] rbin_w;
+        reg  [AW:0] rbin_wq = 0;
         gray2bin #(AW + 1) g2b_w (.g(rgray_w), .b(rbin_w));
-        wire [AW:0] wused = wbin - rbin_w;
-        always @(posedge wclk) wafull <= wused + (we ? 1 : 0) > (1 << AW) - AF;
+        always @(posedge wclk) rbin_wq <= rbin_w;
+        wire [AW:0] wused = wbin - rbin_wq;
+        always @(posedge wclk) wafull <= wused > (1 << AW) - AF;
     end endgenerate
     wire flush_w;
     always @(posedge wclk) begin

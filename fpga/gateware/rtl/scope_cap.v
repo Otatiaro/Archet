@@ -135,7 +135,9 @@ module scope_cap #(
     reg           done_q = 1'b0, pend = 1'b0, rdone_t = 1'b0, rd_done_q = 1'b0;
     reg  [DA-1:0] rp = 0, tp_h = 0;
     reg  [DA:0]   left = 0;
-    reg  [15:0]   bq = 0;
+    reg  [15:0]   bq = 0;                   // the word of the stream
+    reg  [15:0]   mq = 0;                   // the sample read (block RAM output register)
+    reg           from_m = 1'b0;            // rdata is the sample
     sync2 #(1) s_d (.clk(clk), .d(done_t), .q(done_s));
     sync2 #(1) s_r (.clk(aclk), .d(rdone_t), .q(rd_done_a));
     always @(posedge aclk) rd_done_q <= rd_done_a;
@@ -154,8 +156,9 @@ module scope_cap #(
             pend <= 1'b1; left <= 1 << DA; rp <= tp - pre; tp_h <= tp;
         end
         if (pop) begin
+            from_m <= pend;
             if (pend) begin
-                bq <= buf_m[rp]; rp <= rp + 1'b1; left <= left - 1'b1;
+                rp <= rp + 1'b1; left <= left - 1'b1;
                 if (left == 1) begin pend <= 1'b0; rdone_t <= ~rdone_t; end
             end else if (!half) begin
                 bq <= sw[15:0]; half <= 1'b1;
@@ -165,7 +168,8 @@ module scope_cap #(
         end
         if (rst) begin pend <= 1'b0; half <= 1'b0; sw_v <= 1'b0; end
     end
-    assign rdata = bq;
+    always @(posedge clk) if (pop && pend) mq <= buf_m[rp];
+    assign rdata = from_m ? mq : bq;
     assign level = pend ? left : (sw_v ? (half ? 16'd1 : 16'd2) : 16'd0);
 
     always @* case (rd_addr[2:0])

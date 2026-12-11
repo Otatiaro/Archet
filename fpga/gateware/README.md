@@ -30,6 +30,12 @@ the iCE40UP5K, too small (the probe core alone, link + SWD + SWO, takes 94 % of 
 | `rtl/lib.v` | Synchronisers, Gray code, asynchronous and synchronous FIFOs |
 | `sim/` | Test benches, target models, OCTOSPI model, `run.py`, `regress.py`, `sweep_swd.py` (sample delay windows) |
 | `port/xc6s/` | Spartan-6 target: primitive mapping, UCF generated from the IO list (`gen_ucf.py`, timing in `timing.ucf`), yosys + ISE build, ISE image |
+| `port/ecp5/` | ECP5 study (LFE5U-25F, `ECP5` define): IO cells with their measured latencies and simulation models, open build flow, provisional pinout; [README](port/ecp5/README.md) |
+| `rtl/fmc_slave.v` | ECP5: FMC slave (synchronous multiplexed PSRAM mode, 16 bits, NWAIT): ring, downlink streams, registers, link registers |
+| `rtl/upstream.v` | ECP5: uplink blocks into chunks (compressed or raw), segments, ring in block RAM, IRQ |
+| `rtl/lzss_enc.v` | ECP5: LZSS compressor, heatshrink format, one byte per cycle (model: `sim/lzss_model.py`) |
+| `rtl/svc.v`, `rtl/i2c_master.v` | ECP5: shield services (UART, I2C, second SWD port, reset, presence), LED_STATUS and buzzer PWM, LED_PASS, GO |
+| `rtl/scope_cap.v`, `rtl/la_cap.v` | ECP5: captures on the shield IOs, oscilloscope (dual 8-bit ADC, 100 MS/s) or logic analyser (16 channels, 137.5 MS/s) |
 | `build.py` | iCE40 flow (yosys, nextpnr), kept for the capacity measurements |
 
 ## Clocks

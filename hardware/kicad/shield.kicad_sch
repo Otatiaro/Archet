@@ -30572,6 +30572,266 @@
 		)
 		(uuid "0ac8e672-4363-5374-a84e-718a4943d58f")
 	)
+	(global_label "SHIELD_UART_TX"
+		(shape output)
+		(at 127 289.56 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "071d7e92-1dd4-5988-bbc9-06e6e37b911f")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 127 289.56 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 139.7 285.75 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "6619031a-c306-5860-8af6-c2c640c131dd")
+		(property "Reference" "R250"
+			(at 142.24 284.48 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "4.7k"
+			(at 142.24 287.02 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 139.7 285.75 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 139.7 285.75 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Description" "UART idle high during configuration (no break on the shield)"
+			(at 139.7 285.75 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C25900"
+			(at 139.7 285.75 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "538a5301-33be-5a5e-a8f2-868b738b2c10")
+		)
+		(pin "2"
+			(uuid "68748dbf-3821-594c-b2c7-ab4e47b5da32")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/a50de6e4-a674-5212-922a-b242457c6848"
+					(reference "R250")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(global_label "+3V3_OUT"
+		(shape passive)
+		(at 147.32 279.4 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "59f0b535-45a3-5805-9543-4cd3dc9b176a")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 147.32 279.4 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(global_label "SHIELD_SWDIO"
+		(shape bidirectional)
+		(at 127 307.34 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "5abd9fa7-7497-5e5e-a7d8-7920cec9a553")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 127 307.34 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 139.7 303.53 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "17025e4e-da08-5d33-9c80-f079d39f5f85")
+		(property "Reference" "R251"
+			(at 142.24 302.26 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "4.7k"
+			(at 142.24 304.8 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 139.7 303.53 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 139.7 303.53 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Description" "SWDIO idle high during configuration (ADIv5)"
+			(at 139.7 303.53 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C25900"
+			(at 139.7 303.53 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "dc147525-81e0-5586-ad30-1b925b6f2b43")
+		)
+		(pin "2"
+			(uuid "4b2245f1-9e52-54b3-9b38-34fd53aaaa92")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/a50de6e4-a674-5212-922a-b242457c6848"
+					(reference "R251")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(global_label "+3V3_OUT"
+		(shape passive)
+		(at 147.32 297.18 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "959bf69f-2bc6-542e-8ed4-416e826d8bd2")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 147.32 297.18 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(text "UART TX and SWDIO idle high while the FPGA is\nunconfigured (150 µA pull-down: 2.6 V), on +3V3_OUT.\nSWCLK and SYNC_OUT stay low with no pull: no edge\n(SYNC_OUT low accepted, 11/12/2026)."
+		(exclude_from_sim no)
+		(at 106.68 320.04 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+				(bold no)
+			)
+			(justify left top)
+		)
+		(uuid "cb7efd9f-9307-5cec-9408-9a104a2c682b")
+	)
 	(symbol
 		(lib_id "Power_Protection:TPD4E05U06DQA")
 		(at 152.4 63.5 0)
@@ -35950,6 +36210,72 @@
 			(type default)
 		)
 		(uuid "bc928660-cc06-5017-a96d-c8875692f548")
+	)
+	(wire
+		(pts
+			(xy 127 289.56)
+			(xy 139.7 289.56)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2544538f-59f0-56f9-84fe-8ba3d5d99eba")
+	)
+	(wire
+		(pts
+			(xy 139.7 281.94)
+			(xy 139.7 279.4)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "40e96c64-6ddc-5ae7-a74c-22d738747f1d")
+	)
+	(wire
+		(pts
+			(xy 139.7 279.4)
+			(xy 147.32 279.4)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a1dec6f5-85ec-511a-910e-cc8e5f53ccb9")
+	)
+	(wire
+		(pts
+			(xy 127 307.34)
+			(xy 139.7 307.34)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0dc290dd-2c8d-5a97-b3ef-147716072ae2")
+	)
+	(wire
+		(pts
+			(xy 139.7 299.72)
+			(xy 139.7 297.18)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e58b7edb-a670-534d-8e49-446a4f2809db")
+	)
+	(wire
+		(pts
+			(xy 139.7 297.18)
+			(xy 147.32 297.18)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d49a8ede-8df2-5ce8-9334-f117c11007e1")
 	)
 	(wire
 		(pts

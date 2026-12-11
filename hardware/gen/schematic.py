@@ -2113,6 +2113,18 @@ def shield(prj):
            "presence 10 kΩ. The shield ties\nPRESENT_N to ground. SCL, SDA and RESET_N pulled to +3V3_OUT:\n"
            "no back-power into an unpowered shield.",
            xg - 20.32, 353.06)
+    # --- idle-high pull-ups on the probe side of the 33 Ω (FPGA unconfigured): UART TX, SWDIO ---
+    x0 = 127.0
+    for k, (net, r) in enumerate((("SHIELD_UART_TX", "R250"), ("SHIELD_SWDIO", "R251"))):
+        y = 289.56 + 17.78 * k
+        s.glabel(net, x0, y, 180, SHIELD_SHAPE.get(net, "bidirectional"), "pu")
+        s.w(net, (x0, y), (x0 + 12.7, y))
+        vpart(s, r, x0 + 12.7, y - 7.62)
+        px, py = s.P(r, 1)
+        s.w("+3V3_OUT", (px, py), (px, py - 2.54), (px + 7.62, py - 2.54))
+        s.glabel("+3V3_OUT", px + 7.62, py - 2.54, 0, "passive", f"pu-{r}")
+    s.text("UART TX and SWDIO idle high while the FPGA is\nunconfigured (150 µA pull-down: 2.6 V), on +3V3_OUT.\n"
+           "SWCLK and SYNC_OUT stay low with no pull: no edge\n(SYNC_OUT low accepted, 11/12/2026).", x0 - 20.32, 320.04)
 
     # --- ESD, flow-through at the headers: three columns of four arrays ---
     for k, u in enumerate(SHIELD_ESD):

@@ -899,6 +899,11 @@ c.R("R102", "2k", "+3V3_OUT", "SHIELD_SDA")
 c.R("R103", "4.7k", "+3V3_OUT", "SHIELD_RESET_N", note="Shield out of reset unless the FPGA (pin 121, open drain) "
     "pulls it low. 4.7 kΩ against the 150 µA configuration pull-down: 2.6 V (10 kΩ gave 1.8 V)")
 c.R("R104", "10k", "+3V3", "SHIELD_PRESENT_N", note="High with no shield; the shield ties it to ground")
+# Idle levels while the FPGA is unconfigured (weak pull-down, 150 µA max): UART idle high, SWDIO idle high (ADIv5).
+# 4.7 kΩ to +3V3_OUT on the probe side of the 33 Ω: 2.6 V, and nothing back-powers a shield whose rail is off.
+# SHIELD_SWCLK stays low with no pull; SYNC_OUT stays low with no pull (no edge, accepted 11/12/2026).
+c.R("R250", "4.7k", "+3V3_OUT", "SHIELD_UART_TX", note="UART idle high during configuration (no break on the shield)")
+c.R("R251", "4.7k", "+3V3_OUT", "SHIELD_SWDIO", note="SWDIO idle high during configuration (ADIv5)")
 ESD_LINES = [n + "_J" for n in SHIELD_IOS[:16] + SVC_SERIES] + ["SHIELD_SCL", "SHIELD_SDA", "SHIELD_RESET_N",
                                                                "SHIELD_PRESENT_N", None] + [n + "_J" for n in SHIELD_IOS[16:]]
 SHIELD_ESD = [f"U{31 + k}" for k in range(7)] + ["U56", "U57", "U58"]   # IO 16-25 on U56-U58

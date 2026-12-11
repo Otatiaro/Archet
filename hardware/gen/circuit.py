@@ -376,7 +376,7 @@ c.R("R175", "33", "PPS", "PPS_IN", note="PPS loopback PG8 -> PA0 (TIM5_CH1, AF2)
 c.R("R21", "22k", "BOOT0", "GND", note="BOOT0 low: boot from flash. GO held through R24 (1k): 3.16 V, "
     "ROM bootloader at reset")
 c.R("R24", "1k", "GO_BTN", "BOOT0", note="GO is also BOOT0: held at power-up or reset, it enters the ROM "
-    "bootloader (DFU on J2); once running, BOOT0 is ignored. GO_BTN is read by the FPGA (pin 52)")
+    "bootloader (DFU on J2); once running, BOOT0 is ignored. GO_BTN is read by the FPGA (pin 41)")
 
 # Programming with no probe (architecture.md, "Programming a board with no debug probe"): the ROM bootloader through
 # USB FS DFU (J2), GO held at reset. AN2606 rev 71 table 143 (STM32H72x/73x): USART1 PA9/PA10, USART2 PA2/PA3,
@@ -522,10 +522,14 @@ for ref, val, rail, pin in FPGA_DECOUPLING:
     c.C(ref, val, rail, "GND", fp=C0805 if val.startswith("10µ") else None, note=f"{what} pin {pin}, TN-02038 table 3.1")
 # Slave SPI configuration from the MCU (SPI3), TN-02039 tables 4.5, 4.6, 6.3; TN-02038 tables 6.1, 6.2
 c.R("R26", "33", "FPGA_CCLK", "FPGA_CCLK_IN", note="CCLK series termination. Layout: at the MCU pin (PC10, SPI3_SCK). "
-    "TN-02038 table 6.2 note 1: 22-80 Ω, near the TX side")
+    "TN-02038 table 6.2 note 1: 22-80 Ω, near the TX side. No CCLK pull-up: the 1 kΩ of TN-02039 table 4.5 note 6 is "
+    "for MCLK in master SPI (figure 6.1); in slave SPI CCLK is an input with a weak pull-up (table 6.3) and SN held "
+    "high by R184 makes the FPGA ignore it (decision of 11/12/2026)")
 c.R("R27", "1k", "FPGA_PROGRAMN", "GND", note="FPGA held in initialization (configuration cleared, IOs tristated) "
     "while the MCU pin is high-Z. PROGRAMN 'always has an active pull-up' (DS-02012 pin description), 150 µA at "
-    "most (table 3.7 IPU): 0.15 V across 1 kΩ, under VIL. TN-02038 table 6.2 recommends a 4.7 kΩ pull-up instead")
+    "most (table 3.7 IPU): 0.15 V across 1 kΩ, under VIL. TN-02038 table 6.2 gives a 4.7 kΩ pull-up, for a board "
+    "that boots on its own from a flash; here the MCU loads the bitstream, so the FPGA stays cleared until the MCU "
+    "drives PROGRAMN (decision of 11/12/2026)")
 c.R("R28", "4.7k", "+3V3", "FPGA_DONE", note="DONE: open drain with a weak pull-up (TN-02039 4.6.4); external 4.7 kΩ "
     "to VCCIO8, read by the MCU (PG5)")
 c.R("R182", "4.7k", "+3V3", "FPGA_INITN", note="INITN pull-up, TN-02038 table 6.2 (open drain, TN-02039 4.6.3)")
@@ -789,30 +793,28 @@ c.block("User interface, field bus: LEDs, buttons, buzzer, CAN FD / RS-485")
 # GO is active high (to +3V3, pull-down) since it also raises BOOT0 through R24; STOP is active low.
 BUTTON = ("Switch:SW_Push", "Archet:SW_Push_1P1T_XKB_TS-1187A", "C318884")
 for sw, r, cf, net, rail, pull, what in (
-        ("SW2", "R68", "C99", "GO_BTN", "+3V3", "4.7k", "GO (active high, FPGA pin 52): programs the target with the "
-         "stored image; held at reset, ROM bootloader (R24)"),
+        ("SW2", "R68", "C99", "GO_BTN", "+3V3", "10k", "GO (active high, FPGA pin 41, D4: no pull during "
+         "configuration): programs the target with the stored image; held at reset, ROM bootloader (R24)"),
         ("SW3", "R69", "C100", "STOP_BTN", "GND", "10k", "Emergency stop (active low, MCU PG7): target supply and "
          "outputs off")):
     high = rail == "+3V3"
     c.part(sw, BUTTON[0], net.split("_")[0], BUTTON[1], BUTTON[2], {1: rail, 2: net} if high else {1: net, 2: rail},
            f"TS-1187A-B-A-B, 5.1 x 5.1 mm. {what}")
-    c.R(r, pull, *((net, "GND") if high else ("+3V3", net)),
-        note=("GO_BTN sits on WRITEN (pin 52), pulled up during configuration (TN-02039 table 4.5), up to 150 µA "
-              "(DS-02012 table 3.7): 4.7 kΩ // (R24 + R21) holds 0.59 V, BOOT0 0.56 V (10 kΩ gave 1.05 V)") if high
-        else "")
-    c.C(cf, "100nF", net, "GND", note="Debounce, 0.47 ms" if high else "Debounce, 1 ms")
+    c.R(r, pull, *((net, "GND") if high else ("+3V3", net)))
+    c.C(cf, "100nF", net, "GND", note="Debounce, 1 ms")
 # LEDs: all active low through 1 kΩ (~1.3 mA, indicator brightness). D12 on the MCU; D10, D11, D13, D14 on bank 8
-# of the FPGA (D3, D4, D6, D7: no pull during configuration, TN-02039 p. 23), so they stay dark until DONE.
+# of the FPGA, dark until DONE: STATUS (50, CS1N) and PASS (52, WRITEN) are pulled up during configuration
+# (TN-02039 table 4.5), LINK (44, D6) and SPARE (45, D3) have no pull (TN-02039 p. 23).
 LED_Y = ("Device:LED", "KT-0805Y", "LED_SMD:LED_0805_2012Metric", "C2296")
 LED_G = ("Device:LED", "KT-0805G", "LED_SMD:LED_0805_2012Metric", "C2297")
 LED_R = ("Device:LED", "NCD0805R1", "LED_SMD:LED_0805_2012Metric", "C84256")
-for d, r, led, net, what in (("D10", "R70", LED_Y, "LED_STATUS", "STATUS (FPGA pin 44), yellow"),
-                             ("D11", "R71", LED_G, "LED_PASS", "PASS (FPGA pin 45), green"),
+for d, r, led, net, what in (("D10", "R70", LED_Y, "LED_STATUS", "STATUS (FPGA pin 50), yellow"),
+                             ("D11", "R71", LED_G, "LED_PASS", "PASS (FPGA pin 52), green"),
                              ("D12", "R72", LED_R, "LED_FAIL", "FAIL (PA10, TIM1_CH3), red; ROM pull-up keeps it off")):
     c.part(d, *led, {1: net, 2: net + "_A"}, what)
     c.R(r, "1k", "+3V3", net + "_A")
-for d, r, led, net, what in (("D13", "R186", LED_G, "LED_LINK", "LINK (FPGA pin 40), green"),
-                             ("D14", "R187", LED_Y, "LED_SPARE", "Spare (FPGA pin 41), yellow")):
+for d, r, led, net, what in (("D13", "R186", LED_G, "LED_LINK", "LINK (FPGA pin 44), green"),
+                             ("D14", "R187", LED_Y, "LED_SPARE", "Spare (FPGA pin 45), yellow")):
     c.part(d, *led, {1: net, 2: net + "_A"}, what)
     c.R(r, "1k", "+3V3", net + "_A")
 # Buzzer: MLT-8530 coil 16 Ω, 95 mA max at 5 Vo-p 2.7 kHz (datasheet), so ~53 Ω at resonance. 22 Ω in series
@@ -823,10 +825,9 @@ c.part("BZ1", "Device:Buzzer", "MLT-8530", "Archet:Buzzer_HNDZ_MLT-8530", "C9459
 c.R("R73", "22", "+5V", "BUZ_P", fp=R1206, note="Coil to ~3.6 Vo-p from +5V")
 c.part("D15", *SCHOTTKY[:3], SCHOTTKY[3], {1: "BUZ_P", 2: "BUZ_N"}, "Flyback across the coil")
 c.part("Q7", "Transistor_FET:2N7002", "2N7002", "Package_TO_SOT_SMD:SOT-23", "C8545",
-       {1: "BUZZER", 2: "GND", 3: "BUZ_N"}, "Low-side switch, PWM from the FPGA (pin 50)")
-c.R("R74", "1k", "BUZZER", "GND", note="Silent while the FPGA is unconfigured: pin 50 is CS1N, pulled up during "
-    "configuration (TN-02039 table 4.5), up to 150 µA (DS-02012 table 3.7): 0.15 V on the gate (10 kΩ gave 1.5 V, "
-    "above the 2N7002 1 V minimum threshold)")
+       {1: "BUZZER", 2: "GND", 3: "BUZ_N"}, "Low-side switch, PWM from the FPGA (pin 40)")
+c.R("R74", "10k", "BUZZER", "GND", note="Silent while the FPGA is unconfigured: pin 40 (D7) has no pull during "
+    "configuration (TN-02039 p. 23), the gate stays at 0 V")
 # Field bus: TCAN3413 (CAN FD) and THVD2450 (RS-485) share J9, the termination and the ESD; FIELD_SEL_485 picks one.
 c.part("U28", "Interface_CAN_LIN:TJA1051T-3", "TCAN3413DR", "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", "C22433320",
        {1: "FIELD_TX", 2: "GND", 3: "+3V3", 4: "CAN_RXD", 5: "+3V3", 6: "FIELD_L", 7: "FIELD_H",

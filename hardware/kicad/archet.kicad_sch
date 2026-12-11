@@ -13,7 +13,7 @@
 	)
 	(lib_symbols)
 	(sheet
-		(at 279.4 292.1)
+		(at 279.4 342.9)
 		(size 63.5 25.4)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -29,7 +29,7 @@
 		)
 		(uuid "abf657c3-085f-5a19-8843-645cd7576022")
 		(property "Sheetname" "Local bus"
-			(at 279.4 291.4 0)
+			(at 279.4 342.2 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -38,6 +38,132 @@
 			)
 		)
 		(property "Sheetfile" "local_bus.kicad_sch"
+			(at 279.4 368.9 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377"
+					(page "22")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 152.4 342.9)
+		(size 63.5 25.4)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "55452332-a74d-5847-a241-755f59a33b9f")
+		(property "Sheetname" "Shield supply"
+			(at 152.4 342.2 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "shield_supply.kicad_sch"
+			(at 152.4 368.9 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377"
+					(page "21")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 25.4 342.9)
+		(size 63.5 25.4)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "37bd5918-109b-56bc-b2d7-94e28cffac85")
+		(property "Sheetname" "Handler"
+			(at 25.4 342.2 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "handler.kicad_sch"
+			(at 25.4 368.9 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377"
+					(page "20")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 279.4 292.1)
+		(size 63.5 25.4)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "a50de6e4-a674-5212-922a-b242457c6848")
+		(property "Sheetname" "Shield"
+			(at 279.4 291.4 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "shield.kicad_sch"
 			(at 279.4 318.1 0)
 			(effects
 				(font
@@ -69,8 +195,8 @@
 		(fill
 			(color 0 0 0 0)
 		)
-		(uuid "55452332-a74d-5847-a241-755f59a33b9f")
-		(property "Sheetname" "Shield supply"
+		(uuid "dbf50f16-3a49-5f04-9cb3-b00ebfef5df0")
+		(property "Sheetname" "UI and field bus"
 			(at 152.4 291.4 0)
 			(effects
 				(font
@@ -79,7 +205,7 @@
 				(justify left bottom)
 			)
 		)
-		(property "Sheetfile" "shield_supply.kicad_sch"
+		(property "Sheetfile" "ui_field.kicad_sch"
 			(at 152.4 318.1 0)
 			(effects
 				(font
@@ -111,8 +237,8 @@
 		(fill
 			(color 0 0 0 0)
 		)
-		(uuid "4840e7f4-e728-5bdf-9e7d-cbdeaa2b81ad")
-		(property "Sheetname" "Pmod and handler"
+		(uuid "c6ed6be0-ec73-5e48-9bbb-b55da59c07c6")
+		(property "Sheetname" "Target supply"
 			(at 25.4 291.4 0)
 			(effects
 				(font
@@ -121,7 +247,7 @@
 				(justify left bottom)
 			)
 		)
-		(property "Sheetfile" "pmod_handler.kicad_sch"
+		(property "Sheetfile" "tgt_supply.kicad_sch"
 			(at 25.4 318.1 0)
 			(effects
 				(font
@@ -153,8 +279,8 @@
 		(fill
 			(color 0 0 0 0)
 		)
-		(uuid "a50de6e4-a674-5212-922a-b242457c6848")
-		(property "Sheetname" "Shield"
+		(uuid "73480f51-3b59-522d-a0bf-81f2ec177fba")
+		(property "Sheetname" "Target"
 			(at 279.4 240.6 0)
 			(effects
 				(font
@@ -163,7 +289,7 @@
 				(justify left bottom)
 			)
 		)
-		(property "Sheetfile" "shield.kicad_sch"
+		(property "Sheetfile" "target.kicad_sch"
 			(at 279.4 267.3 0)
 			(effects
 				(font
@@ -195,8 +321,8 @@
 		(fill
 			(color 0 0 0 0)
 		)
-		(uuid "dbf50f16-3a49-5f04-9cb3-b00ebfef5df0")
-		(property "Sheetname" "UI and field bus"
+		(uuid "99deac61-0509-5c95-bd43-a99fc4a0184c")
+		(property "Sheetname" "Core Ethernet PHY"
 			(at 152.4 240.6 0)
 			(effects
 				(font
@@ -205,7 +331,7 @@
 				(justify left bottom)
 			)
 		)
-		(property "Sheetfile" "ui_field.kicad_sch"
+		(property "Sheetfile" "core_ethernet.kicad_sch"
 			(at 152.4 267.3 0)
 			(effects
 				(font
@@ -237,8 +363,8 @@
 		(fill
 			(color 0 0 0 0)
 		)
-		(uuid "c6ed6be0-ec73-5e48-9bbb-b55da59c07c6")
-		(property "Sheetname" "Target supply"
+		(uuid "688d2ede-65a1-57ff-935a-bef249d25925")
+		(property "Sheetname" "Core USB HS PHY"
 			(at 25.4 240.6 0)
 			(effects
 				(font
@@ -247,7 +373,7 @@
 				(justify left bottom)
 			)
 		)
-		(property "Sheetfile" "tgt_supply.kicad_sch"
+		(property "Sheetfile" "core_usb_hs.kicad_sch"
 			(at 25.4 267.3 0)
 			(effects
 				(font
@@ -279,8 +405,8 @@
 		(fill
 			(color 0 0 0 0)
 		)
-		(uuid "73480f51-3b59-522d-a0bf-81f2ec177fba")
-		(property "Sheetname" "Target"
+		(uuid "53137324-7b06-5cab-bf7d-5ce066d5c816")
+		(property "Sheetname" "Core NAND"
 			(at 279.4 189.8 0)
 			(effects
 				(font
@@ -289,7 +415,7 @@
 				(justify left bottom)
 			)
 		)
-		(property "Sheetfile" "target.kicad_sch"
+		(property "Sheetfile" "core_nand.kicad_sch"
 			(at 279.4 216.5 0)
 			(effects
 				(font
@@ -321,8 +447,8 @@
 		(fill
 			(color 0 0 0 0)
 		)
-		(uuid "2cfffacd-908b-505d-9f15-9b4035a92679")
-		(property "Sheetname" "Ethernet"
+		(uuid "bb7faaf6-14f6-569b-92cd-23e5f195a34d")
+		(property "Sheetname" "Core FMC link"
 			(at 152.4 189.8 0)
 			(effects
 				(font
@@ -331,7 +457,7 @@
 				(justify left bottom)
 			)
 		)
-		(property "Sheetfile" "rmii.kicad_sch"
+		(property "Sheetfile" "core_fmc.kicad_sch"
 			(at 152.4 216.5 0)
 			(effects
 				(font
@@ -363,8 +489,8 @@
 		(fill
 			(color 0 0 0 0)
 		)
-		(uuid "be6a2f87-3f7c-5c26-8949-6690191db628")
-		(property "Sheetname" "USB HS"
+		(uuid "1d710fd0-5cc4-5fda-9555-ac3f8e522666")
+		(property "Sheetname" "Core FPGA"
 			(at 25.4 189.8 0)
 			(effects
 				(font
@@ -373,7 +499,7 @@
 				(justify left bottom)
 			)
 		)
-		(property "Sheetfile" "ulpi.kicad_sch"
+		(property "Sheetfile" "core_fpga.kicad_sch"
 			(at 25.4 216.5 0)
 			(effects
 				(font
@@ -405,8 +531,8 @@
 		(fill
 			(color 0 0 0 0)
 		)
-		(uuid "83b58830-c5a8-5b0f-967b-fc6b6f5a6688")
-		(property "Sheetname" "FPGA"
+		(uuid "5afc6470-61f8-5513-9811-da20e0b00006")
+		(property "Sheetname" "Core FPGA power"
 			(at 279.4 139 0)
 			(effects
 				(font
@@ -415,7 +541,7 @@
 				(justify left bottom)
 			)
 		)
-		(property "Sheetfile" "fpga.kicad_sch"
+		(property "Sheetfile" "core_fpga_power.kicad_sch"
 			(at 279.4 165.7 0)
 			(effects
 				(font
@@ -447,8 +573,8 @@
 		(fill
 			(color 0 0 0 0)
 		)
-		(uuid "39edc9fc-3dfd-56a0-a3cc-73de24f6514a")
-		(property "Sheetname" "MCU"
+		(uuid "886273c6-d479-56fd-b2e3-82c456acd30c")
+		(property "Sheetname" "Core MCU"
 			(at 152.4 139 0)
 			(effects
 				(font
@@ -457,7 +583,7 @@
 				(justify left bottom)
 			)
 		)
-		(property "Sheetfile" "mcu.kicad_sch"
+		(property "Sheetfile" "core_mcu.kicad_sch"
 			(at 152.4 165.7 0)
 			(effects
 				(font

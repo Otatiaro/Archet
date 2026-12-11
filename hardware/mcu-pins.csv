@@ -23,7 +23,7 @@ PG13,ETH_TXD0,RMII_TXD0,RMII,fixed
 PG14,ETH_TXD1,RMII_TXD1,RMII,fixed
 PG6,GPIO,ETH_PHY_RST,RMII,
 PC9,RCC_MCO_2,FPGA_REFCLK,FPGA,MCO2 from PLL2P; common time base
-PG8,ETH_PPS_OUT,PPS,FPGA,fixed; to iCE40 and looped back to PA0
+PG8,ETH_PPS_OUT,PPS,FPGA,fixed; to the FPGA (pin 76) and looped back to PA0
 PA0,TIM5_CH1,PPS_IN,FPGA,"PPS loopback: input capture of the PPS edge on TIM5 (TIM2_CH1 is BUS_LATCH on PA15; TIM2 phase reset uses ITR4 = ETH PPS, no wire)"
 PG3,GPIO,FPGA_IRQ,FPGA,EXTI
 PC10,SPI3_SCK,FPGA_CCLK,FPGA,"ECP5 sysCONFIG SPI slave clock (CCLK); dedicated SPI, not shared with the FMC"

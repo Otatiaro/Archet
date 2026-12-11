@@ -331,6 +331,25 @@
       },
       {
         "bus_width": 12,
+        "clearance": 0.15,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "FMC_50R",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 9,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.16,
+        "tuning_profile": "",
+        "via_diameter": 0.5,
+        "via_drill": 0.3,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 12,
         "clearance": 0.6,
         "diff_pair_gap": 0.25,
         "diff_pair_via_gap": 0.25,
@@ -484,7 +503,83 @@
       },
       {
         "netclass": "PWR_1A",
-        "pattern": "/FPGA/+1V2"
+        "pattern": "/Core FPGA power/+1V1"
+      },
+      {
+        "netclass": "PWR_1A",
+        "pattern": "/Core FPGA power/+2V5"
+      },
+      {
+        "netclass": "PWR_1A",
+        "pattern": "/Core FPGA power/B1V1_SW"
+      },
+      {
+        "netclass": "PWR_1A",
+        "pattern": "/Core FPGA power/B2V5_SW"
+      },
+      {
+        "netclass": "PWR_1A",
+        "pattern": "/Core FPGA power/FPGA_VCCAUX"
+      },
+      {
+        "netclass": "SE_50R",
+        "pattern": "/Core FPGA/FPGA_CCLK_IN"
+      },
+      {
+        "netclass": "PWR_1A",
+        "pattern": "/Core MCU/J6_VCC"
+      },
+      {
+        "netclass": "PWR_1A",
+        "pattern": "/Core MCU/VDDA"
+      },
+      {
+        "netclass": "PWR_1A",
+        "pattern": "/Core USB HS PHY/+1V8"
+      },
+      {
+        "netclass": "SE_50R",
+        "pattern": "/Core USB HS PHY/PHY_REFCLK"
+      },
+      {
+        "netclass": "SE_50R",
+        "pattern": "/Core USB HS PHY/ULPI_DIR_PHY"
+      },
+      {
+        "netclass": "SE_50R",
+        "pattern": "/Core USB HS PHY/ULPI_NXT_PHY"
+      },
+      {
+        "netclass": "HANDLER",
+        "pattern": "/Handler/HANDLER_IN0_EXT"
+      },
+      {
+        "netclass": "HANDLER",
+        "pattern": "/Handler/HANDLER_IN1_EXT"
+      },
+      {
+        "netclass": "HANDLER",
+        "pattern": "/Handler/HANDLER_IN_COM"
+      },
+      {
+        "netclass": "HANDLER",
+        "pattern": "/Handler/HANDLER_OUT0_EXT"
+      },
+      {
+        "netclass": "HANDLER",
+        "pattern": "/Handler/HANDLER_OUT1_EXT"
+      },
+      {
+        "netclass": "HANDLER",
+        "pattern": "/Handler/HANDLER_OUT2_EXT"
+      },
+      {
+        "netclass": "HANDLER",
+        "pattern": "/Handler/HANDLER_OUT3_EXT"
+      },
+      {
+        "netclass": "HANDLER",
+        "pattern": "/Handler/HANDLER_OUT_COM"
       },
       {
         "netclass": "PWR_1A",
@@ -497,50 +592,6 @@
       {
         "netclass": "PWR_1A",
         "pattern": "/Local bus/+VIN_BUS2"
-      },
-      {
-        "netclass": "PWR_1A",
-        "pattern": "/MCU/J6_VCC"
-      },
-      {
-        "netclass": "PWR_1A",
-        "pattern": "/MCU/VDDA"
-      },
-      {
-        "netclass": "PWR_1A",
-        "pattern": "/Pmod and handler/+3V3_PMOD"
-      },
-      {
-        "netclass": "HANDLER",
-        "pattern": "/Pmod and handler/HANDLER_IN0_EXT"
-      },
-      {
-        "netclass": "HANDLER",
-        "pattern": "/Pmod and handler/HANDLER_IN1_EXT"
-      },
-      {
-        "netclass": "HANDLER",
-        "pattern": "/Pmod and handler/HANDLER_IN_COM"
-      },
-      {
-        "netclass": "HANDLER",
-        "pattern": "/Pmod and handler/HANDLER_OUT0_EXT"
-      },
-      {
-        "netclass": "HANDLER",
-        "pattern": "/Pmod and handler/HANDLER_OUT1_EXT"
-      },
-      {
-        "netclass": "HANDLER",
-        "pattern": "/Pmod and handler/HANDLER_OUT2_EXT"
-      },
-      {
-        "netclass": "HANDLER",
-        "pattern": "/Pmod and handler/HANDLER_OUT3_EXT"
-      },
-      {
-        "netclass": "HANDLER",
-        "pattern": "/Pmod and handler/HANDLER_OUT_COM"
       },
       {
         "netclass": "POE",
@@ -601,14 +652,6 @@
       {
         "netclass": "FIELD",
         "pattern": "/UI and field bus/FIELD_L"
-      },
-      {
-        "netclass": "PWR_1A",
-        "pattern": "/USB HS/+1V8"
-      },
-      {
-        "netclass": "SE_50R",
-        "pattern": "/USB HS/PHY_REFCLK"
       },
       {
         "netclass": "USB_90R",
@@ -679,28 +722,104 @@
         "pattern": "FLASH_NCS"
       },
       {
-        "netclass": "SE_50R",
-        "pattern": "FPGA_QSPI_CLK"
+        "netclass": "FMC_50R",
+        "pattern": "FMC_AD0"
+      },
+      {
+        "netclass": "FMC_50R",
+        "pattern": "FMC_AD1"
+      },
+      {
+        "netclass": "FMC_50R",
+        "pattern": "FMC_AD10"
+      },
+      {
+        "netclass": "FMC_50R",
+        "pattern": "FMC_AD11"
+      },
+      {
+        "netclass": "FMC_50R",
+        "pattern": "FMC_AD12"
+      },
+      {
+        "netclass": "FMC_50R",
+        "pattern": "FMC_AD13"
+      },
+      {
+        "netclass": "FMC_50R",
+        "pattern": "FMC_AD14"
+      },
+      {
+        "netclass": "FMC_50R",
+        "pattern": "FMC_AD15"
+      },
+      {
+        "netclass": "FMC_50R",
+        "pattern": "FMC_AD2"
+      },
+      {
+        "netclass": "FMC_50R",
+        "pattern": "FMC_AD3"
+      },
+      {
+        "netclass": "FMC_50R",
+        "pattern": "FMC_AD4"
+      },
+      {
+        "netclass": "FMC_50R",
+        "pattern": "FMC_AD5"
+      },
+      {
+        "netclass": "FMC_50R",
+        "pattern": "FMC_AD6"
+      },
+      {
+        "netclass": "FMC_50R",
+        "pattern": "FMC_AD7"
+      },
+      {
+        "netclass": "FMC_50R",
+        "pattern": "FMC_AD8"
+      },
+      {
+        "netclass": "FMC_50R",
+        "pattern": "FMC_AD9"
+      },
+      {
+        "netclass": "FMC_50R",
+        "pattern": "FMC_CLK"
+      },
+      {
+        "netclass": "FMC_50R",
+        "pattern": "FMC_NE1"
+      },
+      {
+        "netclass": "FMC_50R",
+        "pattern": "FMC_NL"
+      },
+      {
+        "netclass": "FMC_50R",
+        "pattern": "FMC_NOE"
+      },
+      {
+        "netclass": "FMC_50R",
+        "pattern": "FMC_NWAIT"
+      },
+      {
+        "netclass": "FMC_50R",
+        "pattern": "FMC_NWE"
       },
       {
         "netclass": "SE_50R",
-        "pattern": "FPGA_QSPI_IO0"
+        "pattern": "FPGA_CCLK"
       },
       {
         "netclass": "SE_50R",
-        "pattern": "FPGA_QSPI_IO1"
+        "pattern": "FPGA_MISO"
       },
       {
         "netclass": "SE_50R",
-        "pattern": "FPGA_QSPI_IO2"
-      },
-      {
-        "netclass": "SE_50R",
-        "pattern": "FPGA_QSPI_IO3"
-      },
-      {
-        "netclass": "SE_50R",
-        "pattern": "FPGA_QSPI_NCS"
+        "pattern": "FPGA_MOSI"
       },
       {
         "netclass": "SE_50R",

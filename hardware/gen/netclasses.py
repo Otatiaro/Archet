@@ -97,11 +97,15 @@ CLASSES = {
     "USB_90R": (0.15, 0.155, 0.5, 0.3, 0.155, 0.15, "USB 2.0 HS/FS 90 Ω differential"),
     "ETH_100R": (0.15, 0.125, 0.5, 0.3, 0.125, 0.15, "100BASE-TX 100 Ω differential, PHY to magjack"),
     "SE_50R": (0.15, 0.16, 0.5, 0.3, None, None,
-               "50 Ω single-ended: ULPI 60 MHz, QSPI to the FPGA and the NAND, RMII and PHY clocks"),
+               "50 Ω single-ended: ULPI 60 MHz, QSPI NAND, RMII and PHY clocks, ECP5 slave SPI configuration"),
+    "FMC_50R": (0.15, 0.16, 0.5, 0.3, None, None,
+                "50 Ω single-ended: FMC 16-bit link MCU-FPGA, 66.7 MHz (100 MHz with the FPGA PLL); a class of its "
+                "own so the link can be routed and matched as one group"),
 }
 
-PWR_1A = ["+1V2", "+1V8", "+3V3", "+3V3_AUX", "+3V3_BUS", "+3V3_OUT", "+3V3_PMOD", "SH3V3_RAW", "+VIN_BUS1",
-          "+VIN_BUS2", "TGT_VCC", "TGT_VSUP", "TGT_VSUP_REG", "TGSUP_L1", "TGSUP_L2", "VDDA", "J6_VCC", "B3V3A_SW"]
+PWR_1A = ["+1V1", "+2V5", "FPGA_VCCAUX", "+1V8", "+3V3", "+3V3_AUX", "+3V3_BUS", "+3V3_OUT", "SH3V3_RAW",
+          "+VIN_BUS1", "+VIN_BUS2", "TGT_VCC", "TGT_VSUP", "TGT_VSUP_REG", "TGSUP_L1", "TGSUP_L2", "VDDA", "J6_VCC",
+          "B3V3A_SW", "B1V1_SW", "B2V5_SW"]
 PWR_3A = ["VIN_EXT", "VIN_EXT_P", "VSYS_OR", "VSYS", "VBUS_CONN", "VBUS_USB", "VBUS_HS_CONN", "VBUS_HS",
           "POE_12V", "VIN_BUS", "+5V", "+5V_OUT", "SH5V_RAW", "BUCK5_SW", "B3V3_SW", "BOOST_SW", "BOOST_ISNS"]
 FIELD = ["FIELD_H", "FIELD_L", "FIELD_TERM"]
@@ -113,13 +117,14 @@ HANDLER = ([f"HANDLER_IN{i}_EXT" for i in range(2)] + [f"HANDLER_IN{i}_LED" for 
 POE = ["POE_DA", "POE_DB", "POE_SA", "POE_SB", "POE_VP", "POE_VN", "POE_TYP2", "POE_OPTO_A"]
 USB_90R = ["USB_C_DP", "USB_C_DM", "USB_FS_DP", "USB_FS_DM", "HS_C_DP", "HS_C_DM", "USB_DP", "USB_DM"]
 ETH_100R = ["ETH_TXP", "ETH_TXN", "ETH_RXP", "ETH_RXN"]
-SE_50R = (["ULPI_CK", "ULPI_DIR", "ULPI_NXT", "ULPI_STP"] + [f"ULPI_D{i}" for i in range(8)]
-          + ["FPGA_QSPI_CLK", "FPGA_QSPI_NCS"] + [f"FPGA_QSPI_IO{i}" for i in range(4)]
+SE_50R = (["ULPI_CK", "ULPI_DIR", "ULPI_NXT", "ULPI_DIR_PHY", "ULPI_NXT_PHY", "ULPI_STP"]
+          + [f"ULPI_D{i}" for i in range(8)]
           + ["FLASH_CLK", "FLASH_NCS"] + [f"FLASH_IO{i}" for i in range(4)]
           + ["RMII_REF_CLK", "RMII_CRS_DV", "RMII_TX_EN", "RMII_TXD0", "RMII_TXD1", "RMII_RXD0", "RMII_RXD1",
-             "PHY_REFCLK", "FPGA_REFCLK"])
+             "PHY_REFCLK", "FPGA_REFCLK", "FPGA_CCLK", "FPGA_CCLK_IN", "FPGA_MOSI", "FPGA_MISO"])
+FMC_50R = (["FMC_CLK", "FMC_NE1", "FMC_NL", "FMC_NOE", "FMC_NWE", "FMC_NWAIT"] + [f"FMC_AD{i}" for i in range(16)])
 ASSIGN = {"PWR_1A": PWR_1A, "PWR_3A": PWR_3A, "FIELD": FIELD, "HANDLER": HANDLER, "POE": POE, "USB_90R": USB_90R,
-          "ETH_100R": ETH_100R, "SE_50R": SE_50R}
+          "ETH_100R": ETH_100R, "SE_50R": SE_50R, "FMC_50R": FMC_50R}
 
 # Footprints whose own pads sit closer than the PoE barrier: the manufacturer's geometry (magjack, PD module)
 BARRIER_PARTS = ["J3", "U6"]

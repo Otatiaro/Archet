@@ -83,14 +83,14 @@ def ecp5_tg144():
     b678 = (io(6, "L") + io(7, "R") + io(8, "R", ECP5_CONFIG_IO, 13)
             + vccio(((6, "L"), (7, "R")), 22))
     # slots spread so that each pulled pin can carry its resistor on the schematic
-    cfg = ([(str(p), pins[p][0], "bidirectional", "L", k) for k, p in zip((0, 1, 3, 4, 5), ECP5_CONFIG_IO)]
-           + [("54", "CCLK", "input", "L", 7), ("57", "PROGRAMN", "input", "L", 9)]
-           + [("55", "INITN", "bidirectional", "R", 0), ("56", "DONE", "bidirectional", "R", 1),
-              ("62", "CFG_0", "input", "R", 3), ("59", "CFG_1", "input", "R", 4), ("58", "CFG_2", "input", "R", 5),
-              ("61", "TDI", "input", "R", 8), ("64", "TMS", "input", "R", 9), ("60", "TDO", "output", "R", 10),
-              ("63", "TCK", "input", "R", 11)]
+    cfg = ([(str(p), pins[p][0], "bidirectional", "L", k) for k, p in zip((0, 1, 4, 6, 7), ECP5_CONFIG_IO)]
+           + [("54", "CCLK", "input", "L", 10), ("57", "PROGRAMN", "input", "L", 13)]
+           + [("55", "INITN", "bidirectional", "R", 0), ("56", "DONE", "bidirectional", "R", 2),
+              ("62", "CFG_0", "input", "R", 4), ("59", "CFG_1", "input", "R", 6), ("58", "CFG_2", "input", "R", 7),
+              ("61", "TDI", "input", "R", 11), ("64", "TMS", "input", "R", 13), ("60", "TDO", "output", "R", 15),
+              ("63", "TCK", "input", "R", 17)]
            + [("43", "VCCIO8", "power_in", "T", 1)])
-    units = [(16, 8, power), (22, 18, b01), (22, 20, b23), (22, 22, b678), (22, 14, cfg)]
+    units = [(16, 8, power), (22, 18, b01), (22, 20, b23), (22, 22, b678), (22, 19, cfg)]
     assert sum(len(u[2]) for u in units) == 144
     return symbol_banks("LFE5U-25F-6TG144", units, ref="U", footprint="Package_QFP:TQFP-144_20x20mm_P0.5mm",
                         datasheet="https://www.latticesemi.com/Products/FPGAandCPLD/ECP5",

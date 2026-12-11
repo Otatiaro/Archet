@@ -5145,8 +5145,8 @@
 		)
 		(symbol "LFE5U-25F-6TG144_5_1"
 			(rectangle
-				(start -27.94 17.78)
-				(end 27.94 -17.78)
+				(start -27.94 24.13)
+				(end 27.94 -24.13)
 				(stroke
 					(width 0.254)
 					(type default)
@@ -5156,7 +5156,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -30.48 15.24 0)
+				(at -30.48 21.59 0)
 				(length 2.54)
 				(name "PB11A/D1/MISO/IO1"
 					(effects
@@ -5174,7 +5174,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -30.48 12.7 0)
+				(at -30.48 19.05 0)
 				(length 2.54)
 				(name "PB11B/D0/MOSI/IO0"
 					(effects
@@ -5192,7 +5192,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -30.48 7.62 0)
+				(at -30.48 11.43 0)
 				(length 2.54)
 				(name "PB13A/SN/CSN"
 					(effects
@@ -5210,7 +5210,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -30.48 5.08 0)
+				(at -30.48 6.35 0)
 				(length 2.54)
 				(name "PB15A/HOLDN/DI/BUSY/CSSPIN/CEN"
 					(effects
@@ -5228,7 +5228,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at -30.48 2.54 0)
+				(at -30.48 3.81 0)
 				(length 2.54)
 				(name "PB15B/DOUT/CSON"
 					(effects
@@ -5246,7 +5246,7 @@
 				)
 			)
 			(pin input line
-				(at -30.48 -2.54 0)
+				(at -30.48 -3.81 0)
 				(length 2.54)
 				(name "CCLK"
 					(effects
@@ -5264,7 +5264,7 @@
 				)
 			)
 			(pin input line
-				(at -30.48 -7.62 0)
+				(at -30.48 -11.43 0)
 				(length 2.54)
 				(name "PROGRAMN"
 					(effects
@@ -5282,7 +5282,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at 30.48 15.24 180)
+				(at 30.48 21.59 180)
 				(length 2.54)
 				(name "INITN"
 					(effects
@@ -5300,7 +5300,7 @@
 				)
 			)
 			(pin bidirectional line
-				(at 30.48 12.7 180)
+				(at 30.48 16.51 180)
 				(length 2.54)
 				(name "DONE"
 					(effects
@@ -5318,7 +5318,7 @@
 				)
 			)
 			(pin input line
-				(at 30.48 7.62 180)
+				(at 30.48 11.43 180)
 				(length 2.54)
 				(name "CFG_0"
 					(effects
@@ -5336,7 +5336,7 @@
 				)
 			)
 			(pin input line
-				(at 30.48 5.08 180)
+				(at 30.48 6.35 180)
 				(length 2.54)
 				(name "CFG_1"
 					(effects
@@ -5354,7 +5354,7 @@
 				)
 			)
 			(pin input line
-				(at 30.48 2.54 180)
+				(at 30.48 3.81 180)
 				(length 2.54)
 				(name "CFG_2"
 					(effects
@@ -5372,7 +5372,7 @@
 				)
 			)
 			(pin input line
-				(at 30.48 -5.08 180)
+				(at 30.48 -6.35 180)
 				(length 2.54)
 				(name "TDI"
 					(effects
@@ -5390,7 +5390,7 @@
 				)
 			)
 			(pin input line
-				(at 30.48 -7.62 180)
+				(at 30.48 -11.43 180)
 				(length 2.54)
 				(name "TMS"
 					(effects
@@ -5408,7 +5408,7 @@
 				)
 			)
 			(pin output line
-				(at 30.48 -10.16 180)
+				(at 30.48 -16.51 180)
 				(length 2.54)
 				(name "TDO"
 					(effects
@@ -5426,7 +5426,7 @@
 				)
 			)
 			(pin input line
-				(at 30.48 -12.7 180)
+				(at 30.48 -21.59 180)
 				(length 2.54)
 				(name "TCK"
 					(effects
@@ -5444,7 +5444,7 @@
 				)
 			)
 			(pin power_in line
-				(at -22.86 20.32 270)
+				(at -22.86 26.67 270)
 				(length 2.54)
 				(name "VCCIO8"
 					(effects

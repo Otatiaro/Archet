@@ -223,15 +223,6 @@ def hsop8():
                        "${KICAD10_3DMODEL_DIR}/Package_SO.3dshapes/HSOP-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.1mm.step")
 
 
-def sg48():
-    """Lattice SG48 (iCE40UP5K), FPGA-DS-02053-8.8 section 31 p. 36: 7.0 BSC, e 0.50, b 0.15-0.30,
-    L 0.35-0.45, exposed pad D2 = E2 = 5.20 / 5.35 / 5.50. The KiCad EP5.3 land (leads 0.8 x 0.25) fits;
-    the EP5.6 used before was above the 5.50 maximum. No EP5.3 model in KiCad: the EP5.15 one has the same
-    body and leads."""
-    return _from_kicad("Package_DFN_QFN", "QFN-48-1EP_7x7mm_P0.5mm_EP5.3x5.3mm",
-                       "${KICAD10_3DMODEL_DIR}/Package_DFN_QFN.3dshapes/QFN-48-1EP_7x7mm_P0.5mm_EP5.15x5.15mm.step")
-
-
 def vqfn24():
     """LAN8742A-CZ, Microchip DS00001989 package drawing: 4.00 BSC, e 0.50, exposed pad D2 = E2 = 2.40 / 2.50 /
     2.60, recommended centre pad 2.60, contacts 0.30 x 0.85: the KiCad EP2.5 footprint is that land. The variant
@@ -558,7 +549,7 @@ def kf2edgr35_3d():
 
 
 FOOTPRINTS = [(kf2edgr35, kf2edgr35_3d), (dsj14, dsj14_3d), (mlt8530, mlt8530_3d), (ts1187a, ts1187a_3d), (msk12c02, msk12c02_3d), (dsg8, None),
-              (rrk16, rrk16_3d), (hsop8, None), (sg48, None), (vqfn24, None), (usbc, usbc_3d), (microb, microb_3d),
+              (rrk16, rrk16_3d), (hsop8, None), (vqfn24, None), (usbc, usbc_3d), (microb, microb_3d),
               (wson12, wson12_3d), (wson8x6, wson8x6_3d), (arjm11, arjm11_3d), (dp5700, dp5700_3d), (ftsh107, ftsh107_3d)]
 
 

@@ -10,8 +10,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "..", "lib")]
-from circuit import c, fpga_io, FPGA_DECOUPLING, VCCAUX_PINS, VCCINT_PINS, VCCO_PINS  # noqa: E402
-from circuit import SHIELD_IOS, SVC_SERIES, SHIELD_ESD, PMOD_ESD  # noqa: E402
+from circuit import c, fpga_io, FPGA_DECOUPLING, VCCIO_PINS, RESCUE, BUS_CS_MCU  # noqa: E402
+from circuit import SHIELD_IOS, SVC_SERIES, SHIELD_ESD  # noqa: E402
 import symbols  # noqa: E402
 import footprints  # noqa: E402
 from kicadgen.schematic import Project  # noqa: E402
@@ -22,9 +22,7 @@ KICAD = os.path.join(HERE, "..", "kicad")
 # ERC kinds tolerated while some sheets are still missing: none since all sheets are drawn.
 PENDING_ERC = ()
 # VCAP1 and VCAP2 are both LDO outputs ("power output"): ST ties them, each with its 2.2 µF (NUCLEO-H723ZG, AN5419).
-# SUSPEND is an input (UG380 table 5-1) that the KiCad symbol types "bidirectional": grounded as UG380 figure 2-3
-# note 10 requires, it meets the GND power flag.
-WAIVED_ERC = (("pin_to_pin", "VCAP"), ("pin_to_pin", "[SUSPEND,"))
+WAIVED_ERC = (("pin_to_pin", "VCAP"),)
 
 
 def vpart(s, ref, x, y_top, label_dx=2.54):
@@ -293,7 +291,7 @@ def usbc(prj):
             s.rail("GND", *s.P(ref, 2))
     s.text("To the MCU internal FS PHY (PA11 / PA12):\nROM DFU only. R22/R23: known level with J2 open.",
            ux + 38.1, yl - 15.24)
-    s.text("SYS_SCL / SYS_SDA: I2C5, pull-ups R63/R64 on the\ntarget supply sheet. PD_ALERT: PG0, MCU pull-up.",
+    s.text("SYS_SCL / SYS_SDA: I2C5, pull-ups R63/R64 on the\ntarget supply sheet. PD_ALERT: PC13, MCU pull-up.",
            20.32, uy + 50.8)
 
 
@@ -766,8 +764,9 @@ DEBUG_NETS = ("MCU_SWDIO", "MCU_SWCLK", "MCU_SWO", "CONSOLE_TX", "CONSOLE_RX")
 
 
 def mcu(prj):
-    s = prj.sheet("MCU", "mcu.kicad_sch", "MCU: STM32H723ZGT6, decoupling, HSE, debug connector", paper="A2")
-    s.text("MCU", 20.32, 17.78, 2.54, True)
+    s = prj.sheet("Core MCU", "core_mcu.kicad_sch", "Core: STM32H723ZGT6, decoupling, HSE, debug connector",
+                  paper="A2")
+    s.text("CORE: MCU", 20.32, 17.78, 2.54, True)
     s.text("STM32H723ZGT6, LQFP-144. Pin assignment: hardware/mcu-pins.csv (checked by pincheck.py); unlisted\n"
            "pins carry a no-connect flag. Layout: one 100 nF per VDD pin against the pin, VCAP capacitors\n"
            "against pins 71 and 106, crystal and load capacitors next to PH0/PH1 with a ground guard.",
@@ -821,8 +820,8 @@ def mcu(prj):
     s.glabel("PPS", lx, ly, 180, "bidirectional", "loop")
     s.w("PPS_IN", s.P("R175", 2), (lx + 25.4, ly))
     s.glabel("PPS_IN", lx + 25.4, ly, 0, "bidirectional", "loop")
-    s.text("PG8 (ETH_PPS_OUT) to PA0 (TIM2_ETR): TIM2 restarts on the PTP second,\n"
-           "LATCH follows it. R175 not fitted if TIM2 has an internal ETH PPS trigger.", lx, ly + 7.62)
+    s.text("PG8 (ETH_PPS_OUT) to PA0 (TIM5_CH1): input capture of the PTP second.\n"
+           "TIM2 (BUS_LATCH) is reset by ETH PPS internally (ITR4), no wire.", lx, ly + 7.62)
 
     # left column: NRST, BOOT0, VREF+, PDR_ON
     nx, ny = s.P("U11", "25")
@@ -881,12 +880,13 @@ def mcu(prj):
     s.text("TC2030 footprint, nothing to fit: J-Link through the\nSEGGER 6-pin Needle Adapter or a TC2030-CTX cable.",
            jx - 7.62, jy + 20.32)
 
-    # ROM bootloader: GO held at reset raises BOOT0 (R24 on the UI sheet); DFU on J2 (USB-C sheet), USART3 on J6
+    # ROM bootloader: GO held at reset raises BOOT0 (R24 on the UI sheet); DFU on J2 (USB-C sheet)
     s.text("Programming with no probe: ROM bootloader (AN2606)", 444.5, 162.56, 1.8, True)
     s.text("Hold GO at power-up or reset: R24 (1k, UI sheet) lifts BOOT0 to 3.16 V against R21.\n"
-           "DFU through the internal FS PHY on J2 (USB-C sheet), or USART3 through J6 below.", 444.5, 170.18)
+           "DFU through the internal FS PHY on J2 (USB-C sheet). AN2606 rev 71 table 143: USART3 on PD8/PD9\n"
+           "is now FMC_AD13/14, so J6 (UART8 console) is no bootloader port.", 444.5, 170.18)
 
-    # J6: FTDI cable pads (USART3 console and ROM bootloader). Cable on the left, flow to the right
+    # J6: FTDI cable pads (UART8 console). Cable on the left, flow to the right
     x6, y6 = 447.04, 205.74
     s.place("J6", x6, y6, mirror="y", ref_at=(x6 - 7.62, y6 - 10.16), val_at=(x6 - 7.62, y6 + 12.7))
     px = s.P("J6", 1)[0]
@@ -915,7 +915,7 @@ def mcu(prj):
     s.w("J6_RST", s.P("J6", 6), (467.36, ry), (467.36, ry + 5.08), s.P("D9", 1))
     s.w("NRST", s.P("D9", 2), (510.54, ry + 5.08))
     s.label("NRST", 510.54, ry + 5.08, 0, tag="j6")
-    s.text("J6: pads only, FTDI cable pinout (TTL-232R-5V or adapter with 5 V on VCC).\n"
+    s.text("J6: pads only, FTDI cable pinout (TTL-232R-5V or adapter with 5 V on VCC). Console UART8 PE0 / PE1.\n"
            "VCC powers the board (D8). RTS resets through D9: NRST is not 5 V tolerant.\n"
            "Pin 2 (CTS) is a BOOT0 test pad: an adapter driving CTS high enters the bootloader.", 444.5, 228.6)
 
@@ -931,6 +931,14 @@ def fpga_pad(s, tp, x, y, right=True):
     s.w(net, (x, y), (xt, y))
     s.label(net, x + (1.27 if right else -1.27), y, 0 if right else 180)
     s.place(tp, xt, y, rot=270 if right else 90, show_value=False, ref_at=(xt + 5.08 if right else xt - 10.16, y))
+
+
+def probe_pad(s, tp, x, y):
+    """Probe pad reached by a global label: label at (x, y), wire to the right, pad at its end."""
+    net = s.prj.parts[tp]["pins"]["1"]
+    s.glabel(net, x, y, 180, "passive", f"probe-{tp}")
+    s.w(net, (x, y), (x + 17.78, y))
+    s.place(tp, x + 17.78, y, rot=270, show_value=False, ref_at=(x + 22.86, y))
 
 
 def fpga_io_unit(s, unit, x, y, banks, skip=()):
@@ -964,145 +972,232 @@ def fpga_io_unit(s, unit, x, y, banks, skip=()):
             s.rail("GND", *s.P(ref, 2))
 
 
-def fpga(prj):
-    s = prj.sheet("FPGA", "fpga.kicad_sch", "FPGA: Spartan-6 XC6SLX9, 1.2 V core, configuration", paper="A2")
-    s.text("FPGA", 20.32, 17.78, 2.54, True)
-    s.text("Xilinx Spartan-6 XC6SLX9-2TQG144C. IO assignment: hardware/fpga-io-xc6s.csv (scripts/xc6s_io.py), "
-           "provisional until the board is placed.\nConfigured by the MCU in slave serial mode over SPI4 (CCLK, DIN), "
-           "bitstream in the MCU flash. All banks and VCCAUX at 3.3 V, VCCINT 1.2 V.\nDecoupling: UG393 table 2-1 "
-           "(TQG144, LX9); 4.7 µF taken by 10 µF 0805, 0.47 µF by 470 nF 0402. Layout: each capacitor against the "
-           "pin in its Decouple field.", 20.32, 25.4)
+def buck_row(s, u, l, cin, couts, rt, rb, out, tag, ux, uy):
+    """TLV62569 from +3V3 drawn as on the +3V3 sheet: input on the left, inductor, FB divider and output capacitors
+    on the output line. Returns (x after the last output capacitor, y of the output line)."""
+    yi = uy - 2.54
+    s.place(u, ux, uy, ref_at=(ux - 5.08, uy - 10.16), val_at=(ux - 5.08, uy - 7.62))
+    x0 = ux - 50.8
+    s.rail("+3V3", x0, yi)
+    s.w("+3V3", (x0, yi), s.P(u, 4))
+    xc = ux - 30.48
+    s.w("+3V3", (xc, yi), (xc, yi + 2.54))
+    vpart(s, cin, xc, yi + 2.54)
+    s.rail("GND", *s.P(cin, 2))
+    ex, ey = s.P(u, 1)
+    s.w("+3V3", (ex, ey), (ex - 5.08, ey), (ex - 5.08, yi))
+    s.rail("GND", *s.P(u, 2))
+    sx, sy = s.P(u, 3)
+    xl = ux + 30.48
+    s.place(l, xl, sy, rot=90, ref_at=(xl, sy - 7.62), val_at=(xl, sy - 5.08))
+    s.w(f"{tag}_SW", (sx, sy), s.P(l, 1))
+    lx, ly = s.P(l, 2)
+    xf = lx + 7.62
+    s.w(out, (xf, ly), (xf, ly + 2.54))
+    vpart(s, rt, xf, ly + 2.54)
+    vpart(s, rb, xf, ly + 10.16)
+    s.rail("GND", *s.P(rb, 2))
+    fx, fy = s.P(u, 5)
+    s.w(f"{tag}_FB", (fx, fy), (fx + 5.08, fy), (fx + 5.08, ly + 10.16), s.P(rt, 2))
+    x = xf + 20.32
+    for cout in couts:
+        s.w(out, (x, ly), (x, ly + 2.54))
+        vpart(s, cout, x, ly + 2.54)
+        s.rail("GND", *s.P(cout, 2))
+        x += CAP_PITCH
+    s.w(out, (lx, ly), (x, ly))
+    s.label(out, lx + 1.27, ly, 0)
+    return x, ly
 
-    # --- power unit: +3V3 -> ME6211 -> +1V2 -> VCCINT on the right; VCCAUX (+3V3) on the left ---
-    y12 = 60.96
-    s.place("U14", 101.6, y12 + 2.54, ref_at=(96.52, y12 - 7.62), val_at=(96.52, y12 - 5.08))
-    ix, iy = s.P("U14", 1)
-    s.w("+3V3", (60.96, iy), (ix, iy))
-    s.power("+3V3", 60.96, iy, 90)
-    vpart(s, "C51", 76.2, iy)
-    s.rail("GND", *s.P("C51", 2))
-    ex, ey = s.P("U14", 3)
-    s.w("+3V3", (ex, ey), (ex - 5.08, ey), (ex - 5.08, iy))
-    s.rail("GND", *s.P("U14", 2))
-    ox, oy = s.P("U14", 5)
-    vpart(s, "C52", ox + 5.08, oy)
-    s.rail("GND", *s.P("C52", 2))
-    s.text("VCCINT 1.2 V from +3V3 (DS162: no supply sequence,\nramp 0.2-50 ms). XPower: VCCINT 30 mA, VCCAUX 35 mA,\n"
-           "VCCO 4 mA; 0.06 W in U14 at 30 mA, 0.21 W at 100 mA.\nVCCAUX at 3.3 V: VCCO_2 is 3.3 V (UG380 figure 2-3 "
-           "note 9);\nthe UCF declares CONFIG VCCAUX = 3.3.", 20.32, 83.82)
-    x4, y4 = 297.18, 101.6
-    s.place("U13", x4, y4, unit=4, show_value=False, ref_at=(x4 - 5.08, y4 + 22.86))
+
+def fpga_power(prj):
+    s = prj.sheet("Core FPGA power", "core_fpga_power.kicad_sch",
+                  "Core: ECP5 supplies, +1V1 (VCC) and +2V5 (VCCAUX) bucks from +3V3, decoupling", paper="A2")
+    s.text("CORE: FPGA SUPPLIES", 20.32, 17.78, 2.54, True)
+    s.text("ECP5 LFE5U-25F: VCC 1.1 V, VCCAUX 2.5 V (mandatory), every VCCIO at 3.3 V (decoupled on the Core FPGA sheet).\n"
+           "Two TLV62569 from +3V3, as the +3V3 / +3V3_AUX bucks; 2 A each for 77 mA VCC and 16 mA VCCAUX static "
+           "(FPGA-DS-02012 table 3.8) plus the dynamic current of the gateware.\n"
+           "Sequencing (FPGA-TN-02038 section 4): VCCIO before or together with VCC and VCCAUX. Both bucks run from "
+           "the +3V3 that feeds every VCCIO, EN tied to VIN: they cannot start first.\n"
+           "Ramp (FPGA-DS-02012 table 3.3: monotonic, 0.01-10 V/ms): TLV62569DBV soft start 800 µs (SLVSDG1C): "
+           "1.4 V/ms on +1V1, 3.1 V/ms on +2V5. Not simulated.\n"
+           "Decoupling (FPGA-TN-02038 table 3.1): VCC 3 x 10 µF + 100 nF per pin; VCCAUX 120 Ω ferrite + 10 µF + "
+           "100 nF per pin. Layout: each capacitor against the pin in its Decouple field.", 20.32, 25.4)
+    xu, yu = 431.8, 213.36                                  # power unit: VCC left, VCCAUX right, GND below
+    s.place("U13", xu, yu, unit=1, show_value=True, ref_at=(xu - 20.32, yu - 15.24), val_at=(xu - 20.32, yu + 20.32))
     nets = prj.parts["U13"]["pins"]
-    xv, xi = x4 - 30.48, x4 + 30.48
-    yb = y4 - 27.94
-    for num in sorted({n for r, n in s.pins if r == "U13"}, key=int):
-        px, py = s.P("U13", num)
-        net = nets[num]
-        xb = xv if px < x4 else xi
-        s.w(net, (px, py), (xb, py))
-    for xb in (xv, xi):
-        gy = [s.P("U13", n)[1] for r, n in s.pins if r == "U13" and nets[n] == "GND" and (s.P("U13", n)[0] < x4) == (xb < x4)]
-        s.w("GND", (xb, min(gy)), (xb, max(gy)))
-        s.rail("GND", xb, max(gy))
-    vy = [s.P("U13", str(p))[1] for p in VCCAUX_PINS]
-    xa = xv - CAP_PITCH * 8 - 7.62
-    s.w("+3V3", (xv, max(vy)), (xv, yb), (xa, yb))
-    s.rail("+3V3", xa, yb)
-    aux = [ref for ref, _, _, pin in FPGA_DECOUPLING if pin in VCCAUX_PINS]
-    for k, ref in enumerate(aux, 1):
-        vpart(s, ref, xv - CAP_PITCH * k, yb)
-        s.rail("GND", *s.P(ref, 2))
-    iy = [s.P("U13", str(p))[1] for p in VCCINT_PINS]
-    vint = [ref for ref, _, _, pin in FPGA_DECOUPLING if pin in VCCINT_PINS]
-    s.w("+1V2", (ox, oy), (xi + CAP_PITCH * len(vint), oy))
-    s.label("+1V2", ox + 20.32, oy, 0)
-    s.w("+1V2", (xi, oy), (xi, max(iy)))
-    for k, ref in enumerate(vint, 1):
-        vpart(s, ref, xi + CAP_PITCH * k, oy)
-        s.rail("GND", *s.P(ref, 2))
-    s.text("VCCAUX: 7 x 4.7 µF + 0.47 µF", xa, yb + 15.24)
-    s.text("VCCINT: 3 x 4.7 µF + 0.47 µF", xi + 7.62, oy + 15.24)
+    xv, xa = xu - 33.02, xu + 33.02
+    pins = sorted({n for r, n in s.pins if r == "U13"}, key=int)
+    vcc = [n for n in pins if nets.get(n) == "+1V1"]
+    aux = [n for n in pins if nets.get(n) == "FPGA_VCCAUX"]
+    gnd = [n for n in pins if nets.get(n) == "GND"]
+    for n in vcc:
+        s.w("+1V1", s.P("U13", n), (xv, s.P("U13", n)[1]))
+    for n in aux:
+        s.w("FPGA_VCCAUX", s.P("U13", n), (xa, s.P("U13", n)[1]))
+    yg = s.P("U13", gnd[0])[1] + 2.54
+    for n in gnd:
+        px, py = s.P("U13", n)
+        s.w("GND", (px, py), (px, yg))
+    gx = sorted(s.P("U13", n)[0] for n in gnd)
+    s.w("GND", (gx[0], yg), (gx[-1], yg))
+    s.rail("GND", xu, yg)
 
-    # --- IO units: banks 0 / 1 and 2 / 3; VCCO buses above each bank ---
-    y0 = 215.9
-    caps = {b: [ref for ref, _, _, pin in FPGA_DECOUPLING if pin in ps] for b, ps in VCCO_PINS.items()}
-    x1, x2 = 127.0, 342.9
-    fpga_io_unit(s, 1, x1, y0, ((-1, VCCO_PINS[0], caps[0]), (1, VCCO_PINS[1], caps[1])))
-    fpga_io_unit(s, 2, x2, y0, ((-1, VCCO_PINS[2], caps[2]), (1, VCCO_PINS[3], caps[3])), skip=("SHIELD_OE_N",))
-    s.text("Bank 0 (left): shield IO 16-31, Pmod A. Bank 1 (right): target port, Pmod B.", x1 - 45.72, y0 + 53.34)
-    s.text("Bank 2 (left): MCU link, clocks, handler, configuration. Bank 3 (right): bus listeners,\n"
-           "shield IO 0-15, sync, LEDs. Spare IOs (SPARE_*): pads on the bottom side.", x2 - 45.72, y0 + 53.34)
-    # HSWAPEN high (bank 0): pull-up straight above the pin
-    hx, hy = s.P("U13", "144")
-    s.w("FPGA_HSWAPEN", (hx, hy), (hx - 17.78, hy))
-    s.label("FPGA_HSWAPEN", hx - 16.51, hy, 0)
-    vpart(s, "R185", hx - 17.78, hy - 7.62, label_dx=-7.62)
-    s.rail("+3V3", *s.P("R185", 1))
-    # bank 2 configuration: CCLK over the top through R26, M0 / M1 / INIT_B pull-ups in a column left of the labels
-    xp = x2 - 50.8
-    xcol, xg = xp - 40.64, xp - 53.34
-    cx, cy = s.P("U13", "70")
-    yc = y0 - 40.64
-    s.place("R26", xp - 30.48, yc, rot=90, ref_at=(xp - 27.94, yc - 2.54), val_at=(xp - 27.94, yc + 2.54))
-    s.w("FPGA_CCLK_IN", (cx, cy), (cx - 5.08, cy), (cx - 5.08, yc), s.P("R26", 2))
-    s.label("FPGA_CCLK_IN", xp - 24.13, yc, 0)
-    s.w("FPGA_CCLK", s.P("R26", 1), (xg, yc))
-    s.glabel("FPGA_CCLK", xg, yc, 180, "input")
-    for num, ref in (("69", "R183"), ("60", "R184"), ("39", "R182")):
-        px, py = s.P("U13", num)
-        net = nets[num]
-        s.w(net, (px, py), (xg if num == "39" else xcol, py))
-        vpart(s, ref, xcol, py - 7.62)
-        s.rail("+3V3", *s.P(ref, 1))
-    s.glabel("FPGA_INIT_B", xg, s.P("U13", "39")[1], 180, "bidirectional")
-    s.glabel("FPGA_DIN", *s.P("U13", "65"), 180, "input")
-    # SHIELD_OE_N (bank 3): pull-up beyond the labels, the shield stays disabled until the bitstream drives it
-    sx, sy = s.P("U13", "22")
+    # --- +2V5 row on top: buck, ferrite FB3, FPGA_VCCAUX line over the unit to the VCCAUX pins on the right ---
+    x, ly = buck_row(s, "U71", "L7", "C52", ("C172",), "R248", "R249", "+2V5", "B2V5", 101.6, 93.98)
+    xb = x + 10.16
+    s.place("FB3", xb, ly, rot=90, ref_at=(xb - 2.54, ly - 5.08), val_at=(xb - 2.54, ly - 2.54))
+    p1, p2 = sorted((s.P("FB3", 1), s.P("FB3", 2)))
+    s.w("+2V5", (x, ly), p1)
+    xc = p2[0] + 12.7
+    caps = [ref for ref, _, rail, _ in FPGA_DECOUPLING if rail == "FPGA_VCCAUX"]
+    s.w("FPGA_VCCAUX", p2, (xa, ly), (xa, max(s.P("U13", n)[1] for n in aux)))
+    s.label("FPGA_VCCAUX", p2[0] + 1.27, ly, 0)
+    s.power("PWR_FLAG", p2[0] + 5.08, ly, 0)
+    for k, ref in enumerate(caps):
+        s.w("FPGA_VCCAUX", (xc + CAP_PITCH * k, ly), (xc + CAP_PITCH * k, ly + 2.54))
+        vpart(s, ref, xc + CAP_PITCH * k, ly + 2.54)
+        s.rail("GND", *s.P(ref, 2))
+    s.text("FB3: BLM18PG121SN1D, 120 Ω at 100 MHz, 50 mΩ (TN-02038 section 3.2:\n120-240 Ω, ESR 0.025-0.10 Ω on "
+           "non-PLL rails). VCCAUX: 10 µF + 100 nF per pin.", xc, ly + 20.32)
+
+    # --- +1V1 row below: buck, VCC capacitors on the line, bus down to the VCC pins on the left ---
+    x, ly = buck_row(s, "U14", "L6", "C51", ("C170", "C171"), "R246", "R247", "+1V1", "B1V1", 101.6, 175.26)
+    caps = [ref for ref, _, rail, _ in FPGA_DECOUPLING if rail == "+1V1"]
+    for k, ref in enumerate(caps):
+        cx = x + 10.16 + CAP_PITCH * k
+        s.w("+1V1", (cx, ly), (cx, ly + 2.54))
+        vpart(s, ref, cx, ly + 2.54)
+        s.rail("GND", *s.P(ref, 2))
+    vy = [s.P("U13", n)[1] for n in vcc]
+    s.w("+1V1", (x, ly), (xv, ly), (xv, max(vy)))
+    s.power("PWR_FLAG", x + 2.54, ly, 0)
+    s.text("VCC: 3 x 10 µF + 100 nF per pin (6).\nOutput: 2 x 22 µF (TLV62569 table 4, 0.6-1.2 V).", x + 10.16, ly + 20.32)
+
+
+def fpga(prj):
+    s = prj.sheet("Core FPGA", "core_fpga.kicad_sch",
+                  "Core: ECP5 LFE5U-25F IO banks, slave SPI configuration, JTAG and rescue pads", paper="A2")
+    s.text("CORE: FPGA", 20.32, 17.78, 2.54, True)
+    s.text("Lattice ECP5 LFE5U-25F-6TG144C (grade C, first spin). IO assignment: hardware/fpga-io-ecp5.csv "
+           "(scripts/ecp5_io.py), provisional until the board is placed; the Swap / Swap_Pins fields of U13 let the "
+           "router exchange pins within a bank.\nEvery bank at 3.3 V (VCCIO 10 µF + 100 nF per pin, TN-02038 table "
+           "3.1). Supplies: Core FPGA power sheet. Configured by the MCU in slave SPI mode over SPI3.\n"
+           "Unconfigured FPGA: user IOs tristated with a weak pull-down, 30-150 µA (TN-02039 p. 23, DS-02012 table 3.7);"
+           " D[7:0] of bank 8 have no pull; CS1N, WRITEN, SN, HOLDN, DOUT are pulled up (TN-02039 table 4.5).",
+           20.32, 25.4)
+    caps = {b: [ref for ref, _, _, pin in FPGA_DECOUPLING if pin in ps] for b, ps in VCCIO_PINS.items()}
+    x1, x2, y0, y1 = 152.4, 381.0, 147.32, 325.12
+    fpga_io_unit(s, 2, x1, y0, ((-1, VCCIO_PINS[0], caps[0]), (1, VCCIO_PINS[1], caps[1])), skip=("SHIELD_OE_N",))
+    fpga_io_unit(s, 3, x2, y0, ((-1, VCCIO_PINS[2], caps[2]), (1, VCCIO_PINS[3], caps[3])))
+    fpga_io_unit(s, 4, x1, y1, ((-1, VCCIO_PINS[6], caps[6]), (1, VCCIO_PINS[7], caps[7])))
+    s.text("Bank 0 (left): target port. Bank 1 (right): target nRST / IO0 / RTCK / detect, shield services, sync.",
+           x1 - 76.2, y0 + 30.48)
+    s.text("Bank 2 (left): FMC (FMC_CLK on PCLKT2_0). Bank 3 (right): FMC_AD12-15, PLL reference,\n"
+           "MCU link, bus listeners, handler.", x2 - 76.2, y0 + 33.02)
+    s.text("Bank 6 (left): shield IO 0-14 (IO14 on the PLL 2 input). Bank 7 (right): shield IO 15-25,\n"
+           "spare IO on a pad. Bank 8 (right, below): handler OUT3, LEDs, buzzer, GO.", x1 - 76.2, y1 + 33.02)
+    # SHIELD_OE_N (bank 1): pull-up beyond the labels, the shield stays disabled until the bitstream drives it
+    sx, sy = s.P("U13", "127")
     s.w("SHIELD_OE_N", (sx, sy), (sx + 38.1, sy))
     vpart(s, "R29", sx + 33.02, sy - 7.62)
     s.rail("+3V3", *s.P("R29", 1))
     s.glabel("SHIELD_OE_N", sx + 38.1, sy, 0, "output")
+    s.text("R29 4.7 kΩ: 2.6 V against the 150 µA\nconfiguration pull-down (VIH 2.0 V).", sx + 5.08, sy + 5.08)
 
-    # --- configuration and JTAG unit ---
-    x3, y3 = 127.0, 320.04
-    s.place("U13", x3, y3, unit=3, show_value=False, ref_at=(x3 - 5.08, y3 + 20.32))
-    for tp, num in (("TP1", "110"), ("TP2", "106"), ("TP3", "107"), ("TP4", "109")):
-        px, py = s.P("U13", num)
-        fpga_pad(s, tp, px, py, True)
-    dx, dy = s.P("U13", "71")
-    s.w("FPGA_DONE", (dx, dy), (dx + 43.18, dy))
-    vpart(s, "R28", dx + 33.02, dy - 7.62)
-    s.rail("+3V3", *s.P("R28", 1))
-    s.glabel("FPGA_DONE", dx + 43.18, dy, 0, "output")
-    px, py = s.P("U13", "37")
-    s.w("FPGA_PROGRAM_B", (px, py), (dx + 43.18, py))
-    vpart(s, "R27", dx + 27.94, py)
+    # --- configuration and JTAG unit: each pulled pin wired to its resistor, label at the node, staircase columns ---
+    x3, y3 = 330.2, 325.12
+    s.place("U13", x3, y3, unit=5, show_value=False, ref_at=(x3 - 5.08, y3 + 2.54))
+    P = lambda n: s.P("U13", n)                                   # noqa: E731
+    xl = P("46")[0]
+    s.glabel("FPGA_MISO", *P("46"), 180, "output")
+    s.glabel("FPGA_MOSI", *P("47"), 180, "input")
+    cl = xl - 27.94                                               # left column, beyond the MISO / MOSI labels
+    px, py = P("48")
+    s.w("FPGA_SN", (px, py), (cl, py))
+    vpart(s, "R184", cl, py - 7.62, label_dx=-7.62)
+    s.rail("+3V3", *s.P("R184", 1))
+    s.glabel("FPGA_SN", cl, py, 180, "input")
+    px, py = P("49")                                              # HOLDN: horizontal pull-up
+    s.place("R185", px - 19.05, py, rot=90, ref_at=(px - 22.86, py + 2.54), val_at=(px - 17.78, py + 2.54))
+    s.w("FPGA_HOLDN", (px, py), s.P("R185", 2))
+    s.label("FPGA_HOLDN", px - 13.97, py, 0)
+    s.w("+3V3", s.P("R185", 1), (px - 25.4, py))
+    s.power("+3V3", px - 25.4, py, 90)
+    px, py = P("54")                                              # CCLK through R26 (layout: at the MCU pin)
+    s.place("R26", px - 24.13, py, rot=90, ref_at=(px - 27.94, py - 2.54), val_at=(px - 22.86, py - 2.54))
+    s.w("FPGA_CCLK_IN", (px, py), s.P("R26", 2))
+    s.label("FPGA_CCLK_IN", px - 17.78, py, 0)
+    s.w("FPGA_CCLK", s.P("R26", 1), (cl - 7.62, py))
+    s.glabel("FPGA_CCLK", cl - 7.62, py, 180, "input")
+    px, py = P("57")
+    s.w("FPGA_PROGRAMN", (px, py), (cl, py))
+    vpart(s, "R27", cl, py, label_dx=-7.62)
     s.rail("GND", *s.P("R27", 2))
-    s.glabel("FPGA_PROGRAM_B", dx + 43.18, py, 0, "input")
-    ux, uy = s.P("U13", "73")
-    s.w("GND", (ux, uy), (ux + 5.08, uy))
-    s.rail("GND", ux + 5.08, uy)
-    s.text("Slave serial (UG380 figure 2-3): M[1:0] = 11 through R183 / R184 (2.4 kΩ or direct, UG380 ch. 1).\n"
-           "HSWAPEN high (R185): no IO pull-up, every IO high-Z until DONE (table 5-2).\n"
-           "PROGRAM_B: R27 holds the FPGA cleared while the MCU pin is high-Z; the internal pull-up sources\n"
-           "up to 500 µA (DS162), 0.5 V across 1 kΩ. MCU drives it low >= 500 ns (TPROGRAM), then waits\n"
-           "for INIT_B high before clocking data. DONE: 330 Ω, INIT_B: 4.7 kΩ (open drain, UG380 v2.2).\n"
-           "SUSPEND grounded (note 10). CMPCS_B open. DOUT, CSO_B and MOSI toggle during configuration\n"
-           "(note 6): left open, never reused. JTAG on TP1-TP4: pads to solder a wire, no connector.\n"
-           "CCLK: R26 (33 Ω), drawn on this sheet, sits at the MCU pin PE12 as a series termination;\n"
-           "UG380 recommends a Thevenin parallel termination instead (figure 2-3 note 3).",
-           x3 + 101.6, y3 - 15.24)
+    s.glabel("FPGA_PROGRAMN", cl, py, 180, "input")
+    # right side: INITN, DONE, CFG_0 pull-ups; CFG_1, CFG_2 to ground; JTAG pulls and pads
+    xr = P("55")[0]
+    col = [xr + 12.7 + 30.48 * k for k in range(4)]
+    for num, ref, k, shape in (("55", "R182", 0, "bidirectional"), ("56", "R28", 1, "output"), ("62", "R183", 2, None)):
+        px, py = P(num)
+        net = prj.parts["U13"]["pins"][num]
+        s.w(net, (px, py), (col[k], py))
+        vpart(s, ref, col[k], py - 7.62)
+        s.rail("+3V3", *s.P(ref, 1))
+        if shape:
+            s.glabel(net, col[k], py, 0, shape)
+    for num in ("59", "58"):
+        px, py = P(num)
+        s.w("GND", (px, py), (px + 5.08, py))
+        s.power("GND", px + 5.08, py, 90, show=False)
+    pads = {s.prj.parts[r]["pins"]["1"]: r for r in s.prj.parts if r.startswith("TP")}
+    for num, ref, k in (("61", "R241", 0), ("64", "R242", 1), ("60", "R243", 2), ("63", "R240", 3)):
+        px, py = P(num)
+        net = prj.parts["U13"]["pins"][num]
+        s.w(net, (px, py), (col[k], py))
+        if ref == "R240":                                         # TCK: pull-down
+            vpart(s, ref, col[k], py)
+            s.rail("GND", *s.P(ref, 2))
+        else:
+            vpart(s, ref, col[k], py - 7.62)
+            s.rail("+3V3", *s.P(ref, 1))
+        fpga_pad(s, pads[net], col[k], py)
+    tx, ty = col[3] + 17.78, P("63")[1] + 7.62                    # ground pad beside the JTAG pads
+    s.place("TP5", tx, ty, rot=270, show_value=False, ref_at=(tx + 5.08, ty))
+    gx, gy = s.P("TP5", 1)
+    s.w("GND", (gx, gy), (gx - 5.08, gy))
+    s.power("GND", gx - 5.08, gy, 0)
+    # VCCIO8 (configuration bank): bus up and right, capacitors above the right-hand pulls
+    vx, vy = P("43")
+    yv = vy - 35.56
+    c8 = [ref for ref, _, _, pin in FPGA_DECOUPLING if pin == 43]
+    s.w("+3V3", (vx, vy), (vx, yv), (x3 + 25.4 + CAP_PITCH * len(c8), yv))
+    s.rail("+3V3", x3 + 25.4 + CAP_PITCH * len(c8), yv)
+    for k, ref in enumerate(c8):
+        vpart(s, ref, x3 + 25.4 + CAP_PITCH * k, yv)
+        s.rail("GND", *s.P(ref, 2))
+    s.text("Slave SPI (FPGA-TN-02039 v2.6): CFGMDN[2:0] = 001 (table 4.6): CFG_0 high through R183 (4.7 kΩ, 4.6.1),\n"
+           "CFG_1 and CFG_2 grounded (< 500 Ω for a 0; TN-02038 table 6.2: 0 = GND). SN 4.7 kΩ pull-up (table 6.3 note 1);\n"
+           "HOLDN 10 kΩ pull-up (no value published). INITN 4.7 kΩ (TN-02038 table 6.2), DONE 4.7 kΩ (open drain, 4.6.4).\n"
+           "DOUT (pin 51) drives high from power-up (4.7.2): left open, never reused; MISO, MOSI, SN, HOLDN never reused.\n"
+           "CCLK: R26 33 Ω series at the MCU pin PC10 (TN-02038 table 6.2 note 1: 22-80 Ω, near the TX side). No CCLK\n"
+           "pull-up: the 1 kΩ of TN-02039 table 4.5 note 6 is for MCLK in master SPI (figure 6.1); in slave SPI CCLK is an\n"
+           "input with a weak pull-up (table 6.3) and SN, held high by R184, makes the FPGA ignore it. 60 MHz max (DS-02012).\n"
+           "PROGRAMN: R27 1 kΩ to ground keeps the FPGA cleared until the MCU drives it (internal pull-up 150 µA max:\n"
+           "0.15 V). TN-02038 table 6.2 gives a 4.7 kΩ pull-up, for a board that boots on its own from a flash.\n"
+           "JTAG (TN-02038 table 6.1): TDI, TMS, TDO 4.7 kΩ to VCCIO8, TCK 4.7 kΩ to ground; pads TP1-TP4 and a ground\n"
+           "pad TP5, bottom side: solder a wire, no connector.", x3 - 101.6, y3 + 40.64)
 
 
 ULPI_SHAPE = {"1": "output", "31": "output", "2": "output", "29": "input", "27": "input"}
 
 
 def ulpi(prj):
-    s = prj.sheet("USB HS", "ulpi.kicad_sch", "USB HS: USB3320C ULPI PHY, 24 MHz crystal, 1.8 V LDO")
-    s.text("USB HS PHY", 20.32, 17.78, 2.54, True)
+    s = prj.sheet("Core USB HS PHY", "core_usb_hs.kicad_sch", "Core: USB3320C ULPI PHY, 24 MHz crystal, 1.8 V LDO")
+    s.text("CORE: USB HS PHY", 20.32, 17.78, 2.54, True)
     s.text("USB3320C ULPI transceiver for the OTG_HS controller (480 Mbit/s); D+/D- come from the USB-C connector "
            "after the ESD array.\nR33 holds RESETB low: PHY suspended, ULPI outputs high-Z, so CLKOUT stays off PA5 "
-           "(SPI1_SCK of the ROM bootloader)\nuntil the firmware drives ULPI_RST (PD10) high. "
+           "(SPI1_SCK of the ROM bootloader)\nuntil the firmware drives ULPI_RST (PA8) high. "
            "REFSEL[2:0] = 111: 24 MHz crystal.", 20.32, 25.4)
     ux, uy = 190.5, 127
     s.place("U15", ux, uy, ref_at=(ux - 20.32, uy + 27.94), val_at=(ux - 20.32, uy + 30.48))
@@ -1159,8 +1254,21 @@ def ulpi(prj):
         if not net.startswith("ULPI_"):
             continue
         px, py = s.P("U15", pin)
-        s.w(net, (px, py), (xl, py))
+        if net.endswith("_PHY"):                     # DIR / NXT: series resistor at the PHY pin (first spin rescue)
+            r = "R244" if pin == "31" else "R245"
+            s.place(r, px + 7.62, py, rot=90, show_ref=True, show_value=False, ref_at=(px + 5.08, py - 1.27))
+            s.w(net, (px, py), s.P(r, 1))
+            net = net[:-4]
+            s.w(net, s.P(r, 2), (xl, py))
+        else:
+            s.w(net, (px, py), (xl, py))
         s.glabel(net, xl, py, 0, ULPI_SHAPE.get(pin, "bidirectional"))
+    s.text("R244 / R245 (100 Ω, provisional): series on DIR / NXT at the PHY,\nvalue to be set with the answer of ST "
+           "(PC2_C / PC3_C, 1 mA).", xl - 50.8, s.P("U15", "1")[1] - 12.7)
+    pads = {s.prj.parts[r]["pins"]["1"]: r for r in s.prj.parts if r.startswith("TP")}
+    for k, net in enumerate(n for n in RESCUE if n.startswith("ULPI_")):
+        probe_pad(s, pads[net], xl + 38.1, s.P("U15", "1")[1] + 5.08 * k)
+    s.text("Probe pads (bottom side): ULPI timing at the MCU.", xl + 30.48, s.P("U15", "1")[1] - 7.62)
     px, py = s.P("U15", "27")
     vpart(s, "R33", xl - 10.16, py)
     s.rail("GND", *s.P("R33", 2))
@@ -1211,9 +1319,9 @@ RMII_SHAPE = {"7": "output", "8": "output", "11": "output", "12": "bidirectional
 
 
 def rmii(prj):
-    s = prj.sheet("Ethernet", "rmii.kicad_sch",
-                  "Ethernet: LAN8742A RMII PHY, 25 MHz crystal, line termination, RJ45 LEDs")
-    s.text("Ethernet PHY", 20.32, 17.78, 2.54, True)
+    s = prj.sheet("Core Ethernet PHY", "core_ethernet.kicad_sch",
+                  "Core: LAN8742A RMII PHY, 25 MHz crystal, line termination, RJ45 LEDs")
+    s.text("CORE: ETHERNET PHY", 20.32, 17.78, 2.54, True)
     s.text("LAN8742A 10/100 PHY on the RMII of the MCU. REF_CLK Out mode: the PHY makes the 50 MHz REF_CLK from its "
            "own 25 MHz crystal\nand drives PA1 (nINTSEL low through R41); its nINT output is then lost, the link is "
            "polled over MDIO.\nR42 holds the PHY in reset until the firmware drives ETH_PHY_RST (PG6) high; the "
@@ -1347,13 +1455,14 @@ def target(prj):
                   "Target: STDC14 and ESP-Prog connectors, translators, ESD")
     s.text("Target interface", 20.32, 17.78, 2.54, True)
     s.text("FPGA signals (3.3 V) on the left, translated to TGT_VCC, the logic rail the target returns on T_VCC.\n"
-           "With TGT_VCC at 0 V the translators are high-Z on both sides. FPGA unconfigured: HSWAPEN high, its IOs "
-           "high-Z, so the\n1 kΩ pull-downs set every DIR to B to A (port not driven) and keep Q5 / Q6 off. nRST "
+           "With TGT_VCC at 0 V the translators are high-Z on both sides. FPGA unconfigured: its IOs "
+           "tristated (weak pull-down),\nso the 1 kΩ pull-downs set every DIR to B to A (port not driven) and keep Q5 / Q6 off. nRST "
            "and IO0 open drain, as on the ESP-Prog.\nPort release (TGT_OUT_DIR, TGT_UART_DIR low): U19 / U21 then "
            "drive their A side, so the gateware sets the FPGA pins\nhigh-Z before dropping DIR. TDO: same wire as "
            "SWO, TGT_SWO_3V3 reaches two FPGA pins.", 20.32, 25.4)
     xg, xu, xe = 63.5, 101.6, 154.94
-    s.quiet.update({"TGT_SWDIO_B", "TGT_SWCLK_B", "TGT_TDI_B", "TGT_UART_TX_B", "TGT_DIR_BUF"})
+    # SWDIO / SWCLK / TDI keep a label between translator and series resistor: it carries their Frequency
+    s.quiet.update({"TGT_UART_TX_B", "TGT_DIR_BUF"})
 
     def line(net, pin, u, xe_net=None, r=None):
         """FPGA glabel to translator A, or translator B through the series R to a connector label."""
@@ -1379,7 +1488,7 @@ def target(prj):
         s.w("TGT_VCC", (ex, ey), (ex, ey + 2.54 if below else ey - 2.54))
         s.glabel("TGT_VCC", ex, ey + 2.54 if below else ey - 2.54, 270 if below else 90, "passive", r)
 
-    # --- SWDIO: U18, direction from the iCE40 ---
+    # --- SWDIO: U18, direction from the FPGA ---
     s.place("U18", xu, 66.04, ref_at=(xu + 3.81, 78.74), val_at=(xu + 3.81, 81.28))
     xlate_power(s, "U18", "C79", "C80", 55.88)
     s.power("PWR_FLAG", s.P("U18", "6")[0] + 5.08, 55.88 - 7.62, 0)   # TGT_VCC: the target's rail, J7 pin 3
@@ -1725,13 +1834,28 @@ def tgt_supply(prj):
     s.text("Address 0x45 (A1 = A0 = VS)", xi - 7.62, yn + 22.86)
 
 
-def ui_field(prj):
-    s = prj.sheet("UI and field bus", "ui_field.kicad_sch", "UI, standalone flash, CAN FD / RS-485 field bus")
-    s.quiet.update({"LED_STATUS_A", "LED_PASS_A", "LED_FAIL_A", "LED_LINK_A", "LED_SPARE_A", "FIELD_TERM"})
-    s.text("USER INTERFACE, STANDALONE FLASH, FIELD BUS", 20.32, 17.78, 2.54, True)
-    s.text("Standalone programming: image in U27 (SPI NAND, also records traces), GO starts it, PASS / FAIL / buzzer report it, STOP cuts the target.\n"
-           "Field bus on J9: CAN FD (U28) or RS-485 (U29), picked by FIELD_SEL_485 (low = CAN, also the reset state).",
+def fmc_link(prj):
+    s = prj.sheet("Core FMC link", "core_fmc.kicad_sch", "Core: MCU to FPGA link, FMC 16-bit multiplexed, probe pads")
+    s.text("CORE: MCU-FPGA LINK", 20.32, 17.78, 2.54, True)
+    s.text("FMC bank 1, synchronous multiplexed PSRAM mode, 16 bits (DS13313, RM0468): FMC_AD0-15, FMC_NL (address valid),\n"
+           "FMC_NE1, FMC_NOE, FMC_NWE, FMC_NWAIT (kept, Thomas 11/12/2026), FMC_CLK continuous to PCLKT2_0 (pin 90):\n"
+           "50 / 66.7 MHz without PLL, 100 MHz with PLL 2. Point to point, no part: the nets join the Core MCU and Core\n"
+           "FPGA sheets by their global labels. Layout: this link is the reusable part of the routing (keep it compact).\n"
+           "Also between MCU and FPGA: FPGA_REFCLK (MCO2, 50 MHz, PLL 1 input pin 69), PPS, FPGA_IRQ, and the slave SPI\n"
+           "configuration (FPGA_CCLK, FPGA_MOSI, FPGA_MISO, FPGA_SN, FPGA_PROGRAMN, FPGA_INITN, FPGA_DONE).",
            20.32, 25.4)
+    pads = {s.prj.parts[r]["pins"]["1"]: r for r in s.prj.parts if r.startswith("TP")}
+    for k, net in enumerate(n for n in RESCUE if n.startswith("FMC_")):
+        probe_pad(s, pads[net], 76.2, 76.2 + 7.62 * k)
+    s.text("Probe pads, first spin (bottom side): FMC_CLK, NE1, NWAIT\nand one data bit, timing measured at the MCU.",
+           50.8, 66.04)
+
+
+def nand(prj):
+    s = prj.sheet("Core NAND", "core_nand.kicad_sch", "Core: W25N02KV SPI NAND on OCTOSPI1")
+    s.text("CORE: NAND FLASH", 20.32, 17.78, 2.54, True)
+    s.text("256 MB SPI NAND on OCTOSPI1: standalone images, SWD / SWO trace records, FPGA bitstream (provisional choice:\n"
+           "two copies with a CRC). Read through the page buffer, no memory mapping.", 20.32, 25.4)
 
     # --- QSPI flash: every signal on the left; IO2 / IO3 step down so their pull-ups cross nothing ---
     ux, uy, xg = 106.68, 78.74, 63.5
@@ -1759,6 +1883,15 @@ def ui_field(prj):
     s.rail("GND", *s.P("U27", 4))
     s.rail("GND", *s.P("U27", 9))
     s.text("R65: deselected until OCTOSPI1 runs.\nR66 / R67: /WP and /HOLD off in SPI mode.", 40.64, 124.46)
+
+
+def ui_field(prj):
+    s = prj.sheet("UI and field bus", "ui_field.kicad_sch", "UI, CAN FD / RS-485 field bus")
+    s.quiet.update({"LED_STATUS_A", "LED_PASS_A", "LED_FAIL_A", "LED_LINK_A", "LED_SPARE_A", "FIELD_TERM"})
+    s.text("USER INTERFACE, FIELD BUS", 20.32, 17.78, 2.54, True)
+    s.text("Standalone programming: image in the NAND (Core NAND sheet), GO starts it, PASS / FAIL / buzzer report it, STOP cuts the target.\n"
+           "Field bus on J9: CAN FD (U28) or RS-485 (U29), picked by FIELD_SEL_485 (low = CAN, also the reset state).",
+           20.32, 25.4)
 
     # --- buttons: 10k, 100 nF debounce, level out to the MCU on the right. GO: switch to +3V3 (above the
     # line), pull-down, and R24 to BOOT0; STOP: switch to GND (below the line), pull-up ---
@@ -1800,8 +1933,8 @@ def ui_field(prj):
             s.w("+3V3", s.P(d, 2), (xb, y))
     s.w("+3V3", (xb, rows[0]), (xb, rows[-1]))
     s.rail("+3V3", xb, rows[0])
-    s.text("D10-D12: MCU, D13 / D14: FPGA IOs (no current sink on\nthe Spartan-6). All active low, 1 kΩ, ~1.3 mA.",
-           40.64, 266.7)
+    s.text("D12: MCU (PA10). D10, D11, D13, D14: FPGA bank 8 (pins 50, 52,\n44, 45), dark until DONE. All active low, "
+           "1 kΩ, ~1.3 mA.\nGO_BTN: FPGA pin 41, and BOOT0 through R24.", 40.64, 266.7)
 
     # --- buzzer: +5V through R73, coil and flyback diode, low-side MOSFET ---
     s.text("Buzzer", 160.02, 45.72, 1.524, True)
@@ -1823,7 +1956,7 @@ def ui_field(prj):
     s.glabel("BUZZER", 160.02, gy, 180, "input")
     vpart(s, "R74", 170.18, gy)
     s.rail("GND", *s.P("R74", 2))
-    s.text("TIM17_CH1 (PB9) PWM sets the tone;\nnever left high (R73 sized for the tone).", 160.02, 101.6)
+    s.text("FPGA PWM (pin 40) sets the tone;\nnever left high (R73 sized for the tone).", 160.02, 101.6)
 
     # --- field bus: CAN FD and RS-485 transceivers on one H / L pair, termination, ESD, J9 ---
     s.text("Field bus", 236.22, 45.72, 1.524, True)
@@ -1937,8 +2070,8 @@ def shield(prj):
     s = prj.sheet("Shield", "shield.kicad_sch", "Shield headers: J_SHIELD_IO, J_SHIELD_SVC, series resistors, ESD",
                   paper="A2")
     s.text("Shield headers", 20.32, 17.78, 2.54, True)
-    s.text("FPGA and MCU signals on the left, 33 Ω at the header on every line the probe can drive (_J: header\n"
-           "side). I²C4, reset (open drain) and presence go straight, with their pull-ups. ESD on all 43 lines.\n"
+    s.text("FPGA signals on the left, 33 Ω at the header on every line the probe can drive (_J: header\n"
+           "side). I²C, reset (open drain) and presence go straight, with their pull-ups. ESD on all 37 lines.\n"
            "Pinout: hardware/connectors.csv. +3V3_OUT and +5V_OUT: shield power sheet.", 20.32, 25.4)
     parts = prj.parts
     direct = ("SHIELD_SCL", "SHIELD_SDA", "SHIELD_RESET_N", "SHIELD_PRESENT_N")
@@ -1955,13 +2088,13 @@ def shield(prj):
     by_net = {parts[r]["pins"]["1"]: r for r in parts if parts[r]["value"] == "33"}
     for k, net in enumerate(SHIELD_IOS + SVC_SERIES):
         r = by_net[net]
-        y = 50.8 + 5.08 * k + (10.16 if k >= 32 else 0)
+        y = 50.8 + 5.08 * k + (10.16 if k >= len(SHIELD_IOS) else 0)
         s.place(r, xr, y, rot=90, ref_at=(xr - 2.54, y - 2.54), val_at=(xr + 2.54, y - 2.54))
         s.w(net, (xg, y), s.P(r, 1))
         s.glabel(net, xg, y, 180, SHIELD_SHAPE.get(net, "bidirectional"))
         s.w(net + "_J", s.P(r, 2), (xl, y))
         s.label(net + "_J", xl, y, 0)
-    s.text("Series 33 Ω at the header: IO 0-15 R78-R93, IO 16-31 R197-R212,\nservices R94-R100.", xg - 20.32, 40.64)
+    s.text("Series 33 Ω at the header: IO 0-15 R78-R93, IO 16-25 R197-R206,\nservices R94-R100.", xg - 20.32, 40.64)
 
     # --- direct lines with their pull-ups ---
     for k, (net, r) in enumerate(zip(direct, ("R101", "R102", "R103", "R104"))):
@@ -1976,8 +2109,9 @@ def shield(prj):
             px, py = s.P(r, 1)
             s.w("+3V3_OUT", (px, py), (px, py - 2.54), (px + 7.62, py - 2.54))
             s.glabel("+3V3_OUT", px + 7.62, py - 2.54, 0, "passive", f"pu-{r}")
-    s.text("I2C4 pull-ups 2 kΩ (as I2C5); reset and presence 10 kΩ.\nThe shield ties PRESENT_N to ground.\n"
-           "SCL, SDA and RESET_N pulled to +3V3_OUT: no back-power into an unpowered shield.",
+    s.text("I2C pull-ups 2 kΩ (as I2C5); RESET_N 4.7 kΩ (beats the 150 µA\nconfiguration pull-down: 2.6 V); "
+           "presence 10 kΩ. The shield ties\nPRESENT_N to ground. SCL, SDA and RESET_N pulled to +3V3_OUT:\n"
+           "no back-power into an unpowered shield.",
            xg - 20.32, 353.06)
 
     # --- ESD, flow-through at the headers: three columns of four arrays ---
@@ -2037,103 +2171,23 @@ def shield(prj):
                 s.w(net, (px, py), (qx, py))
                 end(net, qx, py, 0, j)
 
-    header("J10", 457.2, 114.3, 50)
+    header("J10", 457.2, 114.3, 40)
     header("J11", 457.2, 243.84, 34)
-    s.text("J10 J_SHIELD_IO, IDC 2 x 25 (LAIL-SI-2.54-2X25P-ZC):\nground, IO, IO, ground... on the ribbon "
-           "(pins 1, 4, ..., 49, 50\ngrounded): every IO has a ground beside it.\n"
-           "2 x 25 against the 2 x 17 of the Bornier bus: a ribbon cannot\ngo to the wrong header.", 419.1, 157.48)
+    s.text("J10 J_SHIELD_IO, IDC 2 x 20 (LAIL-SI-2.54-2X20P-ZC), 26 IOs:\nground, IO, IO, ground... on the ribbon "
+           "(pins 1, 4, ..., 37, 40\ngrounded): every IO has a ground beside it.\n"
+           "2 x 20 against the 2 x 17 of the Bornier bus: a ribbon cannot\ngo to the wrong header.", 419.1, 157.48)
     s.text("J11 J_SHIELD_SVC: services, then +3V3_OUT,\n+5V_OUT (0.5 A per pin), VIN_EXT into the probe.",
            434.34, 271.78)
 
 
-def pmod_handler(prj):
-    s = prj.sheet("Pmod and handler", "pmod_handler.kicad_sch", "Pmod ports, +3V3_PMOD switch, isolated handler port")
+def handler(prj):
+    s = prj.sheet("Handler", "handler.kicad_sch", "Isolated handler port: two inputs, four outputs, optocouplers")
     parts = prj.parts
     s.quiet.update({f"HANDLER_IN{i}_LED" for i in range(2)} | {f"HANDLER_OUT{i}_LED" for i in range(4)})
-    s.text("Pmod ports and handler", 20.32, 17.78, 2.54, True)
-    s.text("Pmod: Digilent Pmod Interface Specification 1.2.0. Host I/O with ESD diodes and 200 Ω series resistors\n"
-           "(here 220 Ω, the next palette value); ~100 mA per module, +3V3_PMOD switched for both ports.",
-           20.32, 25.4)
-
-    # --- Pmod IO: FPGA label, 220 Ω, header-side label ---
-    xg, xr, xl = 45.72, 66.04, 86.36
-    for k, port in enumerate("AB"):
-        for i in range(8):
-            net = f"PMOD_{port}{i}"
-            r = next(r for r in parts if parts[r]["pins"].get("1") == net and parts[r]["value"] == "220")
-            y = 50.8 + 5.08 * (i + 9 * k)
-            s.place(r, xr, y, rot=90, ref_at=(xr - 2.54, y - 2.54), val_at=(xr + 2.54, y - 2.54))
-            s.w(net, (xg, y), s.P(r, 1))
-            s.glabel(net, xg, y, 180, "bidirectional")
-            s.w(net + "_J", s.P(r, 2), (xl, y))
-            s.label(net + "_J", xl, y, 0)
-    # --- ESD ---
-    for k, u in enumerate(PMOD_ESD["A"] + PMOD_ESD["B"]):
-        ex, ey = 152.4, 55.88 + 33.02 * k
-        s.place(u, ex, ey, ref_at=(ex + 6.35, ey + 12.7), val_at=(ex + 6.35, ey + 15.24))
-        for pin in ("1", "2", "4", "5"):
-            net = parts[u]["pins"][pin]
-            px, py = s.P(u, pin)
-            qx = px - 5.08 if px < ex else px + 5.08
-            s.w(net, (px, py), (qx, py))
-            s.label(net, qx, py, 180 if qx < px else 0, u)
-        s.rail("GND", *s.P(u, "3"))
-    # --- headers ---
-    for j, y in (("J13", 71.12), ("J14", 121.92)):
-        x = 233.68
-        s.place(j, x, y, ref_at=(x, y - 10.16), val_at=(x, y - 7.62))
-        for p, net in parts[j]["pins"].items():
-            px, py = s.P(j, p)
-            left = px < x
-            ex = px - 5.08 if left else px + 5.08
-            if net == "GND":
-                s.w("GND", (px, py), (px - 2.54 if left else px + 2.54, py))
-                s.power("GND", px - 2.54 if left else px + 2.54, py, 270 if left else 90, show=False)
-            else:
-                s.w(net, (px, py), (ex, py))
-                s.label(net, ex, py, 180 if left else 0, f"{j}-{p}")
-    s.text("Symbol pins = footprint pads (PinSocket 2x06 horizontal). Pmod numbering:\n"
-           "pin k (1-6) on pad 13 - 2k, pin 6 + k on pad 14 - 2k: IO0-3 = pads 11, 9, 7, 5;\n"
-           "GND = 3; VCC = 1; IO4-7 = pads 12, 10, 8, 6; GND = 4; VCC = 2 (Pmod spec fig. 5).\n"
-           "CJT A2541HWR-2x6P, right angle, 5.0 mm above the board.", 205.74, 142.24)
-
-    # --- +3V3_PMOD: TPS2553, as +3V3_BUS ---
-    ux, uy, x0 = 86.36, 213.36, 40.64
-    s.place("U70", ux, uy, ref_at=(ux - 10.16, uy - 8.89), val_at=(ux - 10.16, uy + 10.16))
-    ix, iy = s.P("U70", 1)
-    yr = iy - 10.16
-    s.w("+3V3", (ix, iy), (ix - 5.08, iy), (ix - 5.08, yr), (x0 + 12.7, yr))
-    s.rail("+3V3", x0 + 12.7, yr)
-    s.w("+3V3", (ix - 15.24, yr), (ix - 15.24, yr + 2.54))
-    vpart(s, "C160", ix - 15.24, yr + 2.54)
-    s.rail("GND", *s.P("C160", 2))
-    ex, ey = s.P("U70", 3)
-    s.glabel("PMOD_EN", x0, ey, 180, "input")
-    s.w("PMOD_EN", (x0, ey), (ex, ey))
-    s.w("PMOD_EN", (x0 + 10.16, ey), (x0 + 10.16, ey + 2.54))
-    vpart(s, "R238", x0 + 10.16, ey + 2.54)
-    s.rail("GND", *s.P("R238", 2))
-    s.rail("GND", *s.P("U70", 2))
-    lx, ly = s.P("U70", 5)
-    s.w("U70_ILIM", (lx, ly), (lx + 5.08, ly), (lx + 5.08, ly + 2.54))
-    vpart(s, "R237", lx + 5.08, ly + 2.54)
-    s.rail("GND", *s.P("R237", 2))
-    fx, fy = s.P("U70", 4)                           # FAULT: open drain, pull-up, to the FPGA
-    s.quiet.add("U70_ILIM")
-    s.w("PMOD_FLT_N", (fx, fy), (fx + 63.5, fy))
-    s.glabel("PMOD_FLT_N", fx + 63.5, fy, 0, "output")
-    vpart(s, "R239", fx + 53.34, fy - 7.62)
-    s.rail("+3V3", *s.P("R239", 1))
-    ox, oy = s.P("U70", 6)                            # output up and over, clear of the FAULT line
-    yo = oy - 10.16
-    s.w("+3V3_PMOD", (ox, oy), (ox + 5.08, oy), (ox + 5.08, yo), (ox + 38.1, yo))
-    s.label("+3V3_PMOD", ox + 38.1, yo, 0)
-    vpart(s, "C161", ox + 20.32, yo)
-    s.rail("GND", *s.P("C161", 2))
-    s.text("+3V3_PMOD: TPS2553, RILIM 47 kΩ: 504-614 mA (datasheet eq. 1) for 2 x ~100 mA.\n"
-           "PMOD_EN (FPGA P134), 10 kΩ pull-down: Pmod power off until the FPGA is configured.\n"
-           "PMOD_FLT_N (FPGA P66): FAULT is an active-low open drain (TPS2553 datasheet), 10 kΩ pull-up.",
-           x0 - 20.32, 236.22)
+    s.text("Handler port", 20.32, 17.78, 2.54, True)
+    s.text("Test handler or machine interface: two isolated 5-24 V inputs, four isolated open-collector outputs, all on "
+           "FPGA IOs\n(HANDLER_IN0-1 bank 3, HANDLER_OUT0-2 bank 3, HANDLER_OUT3 bank 8). The Pmod ports are gone "
+           "(decision of 11/12/2026).", 20.32, 25.4)
 
     # --- handler: two inputs, four outputs, all through LTV-817S ---
     xg2, xc = 266.7, 320.04
@@ -2334,6 +2388,17 @@ def local_bus(prj):
     y0, pitch = 50.8, 5.08
     for k, sig in enumerate(rows):
         y = y0 + pitch * k
+        if sig.startswith("CS") and int(sig[2:]) >= BUS_CS_MCU:
+            # not wired to the MCU: pull-up on the ribbon side only, module deselected
+            net = f"RB_{sig}"
+            pull = next(r for r in on(net, "R"))
+            s.place(pull, 80.01, y, rot=270, show_ref=False, show_value=False)    # pin 1 (RB_) on the right
+            px, py = s.P(pull, 2)
+            s.w("+3V3_BUS", (px, py), (px - 2.54, py))
+            s.label("+3V3_BUS", px - 2.54, py, 180, tag=f"pu-{sig}")
+            s.w(net, s.P(pull, 1), (93.98, y))
+            s.label(net, 93.98, y)
+            continue
         net = f"BUS_{sig}"
         shape = "output" if sig in ("MISO", "IRQ") else "bidirectional" if sig == "SDA" else "input"
         end = 76.2 if sig in series else 50.8
@@ -2358,11 +2423,13 @@ def local_bus(prj):
                 s.w(net, (76.2, y), s.P(r2[0], 1))
                 s.w(f"RB_{sig}", s.P(r1, 2), s.P(r2[0], 2))
             s.label(f"RB_{sig}", 93.98, y)
-    s.text("Pull-ups 10 kΩ to +3V3_BUS on CS0-CS11, LATCH, OE, IRQ (R135-R148, R168);\n"
+    s.text("CS0-CS5 from the MCU. CS6-CS11 not wired to the MCU (decision of 11/12/2026, decoder later):\n"
+           "R141-R146 hold them high on the ribbon side, modules deselected.\n"
+           "Pull-ups 10 kΩ to +3V3_BUS on CS0-CS11, LATCH, OE, IRQ (R135-R148, R168);\n"
            "2 kΩ on SDA, SCL (R172-R173): no back-power into the modules with the rail off.\n"
            "Pull-downs 100 kΩ on SCK, MOSI, MISO (R169-R171): SPI mode 0 idle;\n"
            " MISO tri-stated with no module selected.\n"
-           "Series 49.9 Ω R149-R164; SCK, MOSI, LATCH: second 49.9 Ω in parallel\n"
+           "Series 49.9 Ω R149-R154 (CS0-CS5), R161-R164; SCK, MOSI, LATCH: second 49.9 Ω in parallel\n"
            "(R165-R167), 25 Ω for the multipoint edges.", 20.32, y0 + pitch * len(rows) + 2.54)
 
     # --- ESD, flow-through at the header ---
@@ -2504,15 +2571,19 @@ def main():
     buck5(prj)
     boost(prj)
     buck3v3(prj)
+    # reusable core (docs/architecture.md): MCU, FPGA and its supplies, the link, NAND, USB HS and Ethernet PHYs
     mcu(prj)
+    fpga_power(prj)
     fpga(prj)
+    fmc_link(prj)
+    nand(prj)
     ulpi(prj)
     rmii(prj)
     target(prj)
     tgt_supply(prj)
     ui_field(prj)
     shield(prj)
-    pmod_handler(prj)
+    handler(prj)
     shield_supply(prj)
     local_bus(prj)
     footprints.write()

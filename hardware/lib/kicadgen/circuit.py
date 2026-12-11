@@ -26,6 +26,7 @@ class Circuit:
         self.palette = palette
         self.r_fp, self.c_fp = r_fp, c_fp
         self.parts = []
+        self.freq = {}          # net -> "25MHz": Frequency property of its labels (routing order for the router)
         self._block = "?"
         self._group = None
 
@@ -49,7 +50,19 @@ class Circuit:
         self.parts.append(dict(ref=ref, sym=sym, value=value, fp=fp, lcsc=lcsc,
                                pins={str(k): v for k, v in (pins or {}).items()},
                                block=self._block, group=self._group, also=also, note=note, dnp=dnp, bare=bare,
-                               decouple=""))
+                               decouple="", fields={}))
+
+    def fields(self, ref, fields):
+        """Extra symbol fields {name: value}, hidden; KiCad copies them onto the footprint (Update PCB)."""
+        self.by_ref()[ref]["fields"].update(fields)
+
+    def frequency(self, table):
+        """table: {net: "25MHz"}, written as the Frequency property of every label of the net."""
+        nets = self.nets()
+        unknown = sorted(set(table) - set(nets))
+        if unknown:
+            raise ValueError(f"Frequency on unknown nets {unknown}")
+        self.freq.update(table)
 
     def decouple(self, table):
         """table: {capacitor: "REF:pin"}, the pin each capacitor serves (written as the Decouple field, read

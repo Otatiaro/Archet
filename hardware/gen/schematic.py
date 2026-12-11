@@ -924,29 +924,20 @@ FPGA_SHAPE = {"in": "input", "out": "output", "io": "bidirectional"}
 CAP_PITCH = 15.24                                    # room for a "10µF 25V" value between two capacitors
 
 
-def fpga_pad(s, tp, x, y, right):
-    """Test pad on a pin end, pad circle outward. Right: 17.78 mm wire carrying the net label. Left (spare IOs, between
-    global labels): the pad value names the net, written on the pad row, clear of the neighbouring labels."""
+def fpga_pad(s, tp, x, y, right=True):
+    """Test pad on a pin or wire end, pad circle outward: a 17.78 mm wire carrying the net label, then the pad."""
     xt = x + 17.78 if right else x - 17.78
     net = s.prj.parts[tp]["pins"]["1"]
     s.w(net, (x, y), (xt, y))
-    if right:
-        s.label(net, x, y, 0)
-        s.place(tp, xt, y, rot=270, show_value=False, ref_at=(xt + 5.08, y))
-    elif any(net in p["pins"].values() for r, p in s.prj.parts.items() if r not in ("U13", tp)):
-        # spare IO also used on another sheet (SPARE_0_0: provisional PMOD_EN): global label over the wire
-        s.glabel(net, x, y, 180, "bidirectional")
-        s.place(tp, xt, y, rot=90, show_value=False, ref_at=(xt - 5.08, y))
-    else:
-        s.quiet.add(net)
-        s.place(tp, xt, y, rot=90, ref_at=(xt - 5.08, y), val_at=(xt - 10.16, y))
+    s.label(net, x + (1.27 if right else -1.27), y, 0 if right else 180)
+    s.place(tp, xt, y, rot=270 if right else 90, show_value=False, ref_at=(xt + 5.08 if right else xt - 10.16, y))
 
 
 def fpga_io_unit(s, unit, x, y, banks, skip=()):
     """One IO unit of U13 (two banks, left and right): a global label per IO pin, spare IOs on pads, and per bank
-    a VCCO bus above the body with its capacitors hanging outward. banks: ((side -1|1, VCCO pins, caps), ...)."""
+    a VCCIO bus above the body with its capacitors hanging outward. banks: ((side -1|1, VCCIO pins, caps), ...)."""
     before = set(s.pins)
-    s.place("U13", x, y, unit=unit, show_value=unit == 1, ref_at=(x - 5.08, y + 45.72), val_at=(x - 5.08, y + 48.26))
+    s.place("U13", x, y, unit=unit, show_value=False, ref_at=(x - 5.08, y + 2.54))
     io = fpga_io()
     pads = {s.prj.parts[r]["pins"]["1"]: r for r in s.prj.parts if r.startswith("TP")}
     for ref, num in sorted(set(s.pins) - before):
@@ -954,11 +945,12 @@ def fpga_io_unit(s, unit, x, y, banks, skip=()):
             continue
         net, d = io[num]
         px, py = s.P("U13", num)
-        if net in pads:
+        if net in pads and net.startswith("SPARE_"):
             fpga_pad(s, pads[net], px, py, px > x)
         else:
             s.glabel(net, px, py, 180 if px < x else 0, FPGA_SHAPE[d])
-    yv = y - 63.5
+    ytop = min(s.P("U13", p)[1] for _, pins, _ in banks for p in pins)
+    yv = ytop - 15.24
     for side, pins, caps in banks:
         for p in pins:
             px, py = s.P("U13", p)

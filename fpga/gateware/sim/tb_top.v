@@ -35,7 +35,7 @@ module tb_top;
     always #10 if (refclk_run) refclk = ~refclk;
 `ifdef ECP5
     // ECP5: FMC at 66.7 MHz, board and clock-to-out of the FPGA as tb_fmc.v
-    localparam NSH = 24;
+    localparam NSH = 26;
     localparam [5:0] SDLY_IO = 8;           // sample delay of the SWD engine (port/ecp5/cells.v)
     wire fmc_clk_m, f_ne_m, f_nl_m, f_noe_m, f_nwe_m, f_e, nwait_m;
     wire [15:0] f_o, ad_m;

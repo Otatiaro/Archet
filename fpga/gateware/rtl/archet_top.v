@@ -36,7 +36,7 @@
 `ifdef ECP5
 `define PLL4
 `ifndef NSH
-`define NSH 24
+`define NSH 26
 `endif
 `else
 `define NSH 32

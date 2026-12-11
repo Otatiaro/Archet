@@ -1,0 +1,99 @@
+signal,port,group,bank,need,pin,function,dir,to,note
+TGT_SWCLK_3V3,tgt_swclk,target,0,,133,,out,J_TARGET,"SWCLK / TCK, DDR cell"
+TGT_SWDIO_3V3,tgt_swdio,target,0,,134,,io,J_TARGET,"SWDIO / TMS, DDR cells"
+TGT_SWDIO_DIR,tgt_swdio_dir,target,0,,135,,out,J_TARGET,SWDIO translator direction
+TGT_TDI_3V3,tgt_tdi,target,0,,136,,out,J_TARGET,
+TGT_TDO_3V3,tgt_tdo,target,0,,139,,in,J_TARGET,"same net as SWO, engine clock"
+TGT_SWO_3V3,tgt_swo,target,0,,140,,in,J_TARGET,"SWO, DDR cell at 137.5 MHz"
+TGT_OUT_DIR,tgt_out_dir,target,0,,141,,out,J_TARGET,SWCLK / TDI translator direction: releases the port
+TGT_UART_TX_3V3,tgt_uart_tx,target,0,,142,,out,J_TARGET,
+TGT_UART_RX_3V3,tgt_uart_rx,target,0,,143,,in,J_TARGET,
+TGT_UART_DIR,tgt_uart_dir,target,0,,128,PCLKT0_0,out,J_TARGET,UART TX translator direction
+TGT_IO0_3V3,tgt_io0,target_slow,1,,110,,out,J_TARGET,2N7002
+TGT_NRST_3V3,tgt_nrst,target_slow,1,,111,,out,J_TARGET,2N7002
+TGT_NRST_IN,tgt_nrst_in,target_slow,1,,112,,in,J_TARGET,nRST read back
+TGT_RTCK_3V3,tgt_rtck,target_slow,1,,113,,in,J_TARGET,STDC14 pin 9
+TGT_DETECT_N,tgt_detect_n,target_slow,1,,114,,in,J_TARGET,STDC14 pin 11 GNDDetect: low when a target is seated
+SHIELD_UART_TX,shield_uart_tx,shield_svc,1,,115,,out,J_SHIELD_SVC,"shield UART, 33 Ohm"
+SHIELD_UART_RX,shield_uart_rx,shield_svc,1,,116,,in,J_SHIELD_SVC,"shield UART, 33 Ohm"
+SHIELD_SDA,shield_sda,shield_svc,1,,117,,io,J_SHIELD_SVC,"I2C, open drain"
+SHIELD_SCL,shield_scl,shield_svc,1,,118,,io,J_SHIELD_SVC,"I2C, open drain"
+SHIELD_SWCLK,shield_swclk,shield_svc,1,,119,,out,J_SHIELD_SVC,"second SWD port, 33 Ohm"
+SHIELD_SWDIO,shield_swdio,shield_svc,1,,120,,io,J_SHIELD_SVC,"second SWD port, 33 Ohm"
+SHIELD_RESET_N,shield_reset_n,shield_svc,1,,121,,out,J_SHIELD_SVC,"open drain, pulled up on +3V3_OUT"
+SHIELD_PRESENT_N,shield_present_n,shield_svc,1,,124,,in,J_SHIELD_SVC,"pulled up, grounded by the shield"
+SYNC_IN,sync_in,shield_sync,1,,125,,in,J_SHIELD_SVC,33 Ohm; data sampled by the system clock
+SYNC_OUT,sync_out,shield_sync,1,,126,,out,J_SHIELD_SVC,33 Ohm
+SHIELD_OE_N,shield_oe_n,shield_sync,1,,127,,out,J_SHIELD_SVC,active low: external pull-up beats the configuration pull-down (150 uA max)
+FMC_CLK,fmc_clk,fmc_clk,2,pclk,90,PCLKT2_0,in,PD3,"FMC_CLK 50 / 66.7 MHz, PLL 2 for 100 MHz (FMC_PLL)"
+FMC_NE1,fmc_ne,fmc_ctl,2,,92,,in,PC7,
+FMC_NL,fmc_nl,fmc_ctl,2,,93,,in,PB7,
+FMC_NOE,fmc_noe,fmc_ctl,2,,97,,in,PD4,
+FMC_NWE,fmc_nwe,fmc_ctl,2,,99,,in,PD5,
+FMC_NWAIT,fmc_nwait,fmc_ctl,2,,102,,out,PC6,
+FMC_AD0,fmc_ad[0],fmc_ad,2,,103,,io,PD14,
+FMC_AD1,fmc_ad[1],fmc_ad,2,,104,,io,PD15,
+FMC_AD2,fmc_ad[2],fmc_ad,2,,105,,io,PD0,
+FMC_AD3,fmc_ad[3],fmc_ad,2,,106,,io,PD1,
+FMC_AD4,fmc_ad[4],fmc_ad,2,,107,,io,PE7,
+FMC_AD5,fmc_ad[5],fmc_ad,2,,88,PCLKC2_0,io,PE8,
+FMC_AD6,fmc_ad[6],fmc_ad,2,,89,PCLKC2_1,io,PE9,
+FMC_AD7,fmc_ad[7],fmc_ad,2,,91,PCLKT2_1,io,PE10,
+FMC_AD8,fmc_ad[8],fmc_ad,2,,94,GR_PCLK2_0,io,PE11,
+FMC_AD9,fmc_ad[9],fmc_ad,2,,95,GR_PCLK2_1,io,PE12,
+FMC_AD10,fmc_ad[10],fmc_ad,2,,98,VREF1_2,io,PE13,
+FMC_AD11,fmc_ad[11],fmc_ad,2,,108,S0_IN,io,PE14,
+FPGA_REFCLK,refclk,mcu_clk,3,pll,69,LRC_GPLL0T_IN,in,PC9,"50 MHz from MCO2, PLL 1 input"
+FMC_AD12,fmc_ad[12],fmc_ad,3,,67,,io,PE15,
+FMC_AD13,fmc_ad[13],fmc_ad,3,,71,,io,PD8,
+FMC_AD14,fmc_ad[14],fmc_ad,3,,72,,io,PD9,
+FMC_AD15,fmc_ad[15],fmc_ad,3,,73,,io,PD10,
+FPGA_IRQ,fpga_irq,mcu_link,3,,74,,out,MCU,
+PPS,pps,mcu_link,3,,76,,in,PG8,PTP second
+FIELD_RX,field_rx,listen,3,,77,,in,field bus,"listen only, timestamped"
+FIELD_TX,field_tx,listen,3,,78,,in,field bus,"listen only, timestamped"
+RS485_DE,rs485_de,listen,3,,80,,in,field bus,"listen only, timestamped"
+HANDLER_IN0,handler_in[0],handler_in,3,,81,,in,J_HANDLER,"optocoupler output, 5-24 V input"
+HANDLER_IN1,handler_in[1],handler_in,3,,82,,in,J_HANDLER,"optocoupler output, 5-24 V input"
+HANDLER_OUT0,handler_out[0],handler_out,3,,84,,out,J_HANDLER,"optocoupler LED, open-collector output"
+HANDLER_OUT1,handler_out[1],handler_out,3,,68,LRC_GPLL0C_IN,out,J_HANDLER,"optocoupler LED, open-collector output"
+HANDLER_OUT2,handler_out[2],handler_out,3,,79,VREF1_3,out,J_HANDLER,"optocoupler LED, open-collector output"
+SHIELD_IO0,shield_io[0],shield_io_b6,6,,18,,io,J_SHIELD_IO,"33 Ohm series, ESD"
+SHIELD_IO1,shield_io[1],shield_io_b6,6,,22,,io,J_SHIELD_IO,"33 Ohm series, ESD"
+SHIELD_IO2,shield_io[2],shield_io_b6,6,,23,,io,J_SHIELD_IO,"33 Ohm series, ESD"
+SHIELD_IO3,shield_io[3],shield_io_b6,6,,24,,io,J_SHIELD_IO,"33 Ohm series, ESD"
+SHIELD_IO4,shield_io[4],shield_io_b6,6,,25,,io,J_SHIELD_IO,"33 Ohm series, ESD"
+SHIELD_IO5,shield_io[5],shield_io_b6,6,,26,,io,J_SHIELD_IO,"33 Ohm series, ESD"
+SHIELD_IO6,shield_io[6],shield_io_b6,6,,27,,io,J_SHIELD_IO,"33 Ohm series, ESD"
+SHIELD_IO7,shield_io[7],shield_io_b6,6,,28,,io,J_SHIELD_IO,"33 Ohm series, ESD"
+SHIELD_IO8,shield_io[8],shield_io_b6,6,,30,,io,J_SHIELD_IO,"33 Ohm series, ESD"
+SHIELD_IO9,shield_io[9],shield_io_b6,6,,31,,io,J_SHIELD_IO,"33 Ohm series, ESD"
+SHIELD_IO10,shield_io[10],shield_io_b6,6,,33,,io,J_SHIELD_IO,"33 Ohm series, ESD"
+SHIELD_IO11,shield_io[11],shield_io_b6,6,,34,,io,J_SHIELD_IO,"33 Ohm series, ESD"
+SHIELD_IO12,shield_io[12],shield_io_b6,6,,35,,io,J_SHIELD_IO,"33 Ohm series, ESD"
+SHIELD_IO13,shield_io[13],shield_io_b6,6,,19,VREF1_6,io,J_SHIELD_IO,"33 Ohm series, ESD"
+SHIELD_IO14,shield_io[14],shield_io_b6,6,pll,37,LLC_GPLL0T_IN,io,J_SHIELD_IO,"33 Ohm series, ESD; PLL 2 input: shield oscilloscope clock, through the PLL only (TN-02200 table B.1)"
+SHIELD_IO15,shield_io[15],shield_io_b7,7,,1,,io,J_SHIELD_IO,"33 Ohm series, ESD"
+SHIELD_IO16,shield_io[16],shield_io_b7,7,,2,,io,J_SHIELD_IO,"33 Ohm series, ESD"
+SHIELD_IO17,shield_io[17],shield_io_b7,7,,3,,io,J_SHIELD_IO,"33 Ohm series, ESD"
+SHIELD_IO18,shield_io[18],shield_io_b7,7,,4,,io,J_SHIELD_IO,"33 Ohm series, ESD"
+SHIELD_IO19,shield_io[19],shield_io_b7,7,,5,,io,J_SHIELD_IO,"33 Ohm series, ESD"
+SHIELD_IO20,shield_io[20],shield_io_b7,7,,6,,io,J_SHIELD_IO,"33 Ohm series, ESD"
+SHIELD_IO21,shield_io[21],shield_io_b7,7,,7,,io,J_SHIELD_IO,"33 Ohm series, ESD"
+SHIELD_IO22,shield_io[22],shield_io_b7,7,,10,,io,J_SHIELD_IO,"33 Ohm series, ESD"
+SHIELD_IO23,shield_io[23],shield_io_b7,7,,12,,io,J_SHIELD_IO,"33 Ohm series, ESD"
+SHIELD_IO24,shield_io[24],shield_io_b7,7,,13,,io,J_SHIELD_IO,"33 Ohm series, ESD"
+SHIELD_IO25,shield_io[25],shield_io_b7,7,,11,VREF1_7,io,J_SHIELD_IO,"33 Ohm series, ESD"
+SPARE_7_0,,spare,7,,14,PCLKC7_0,io,"test point, bottom side",
+HANDLER_OUT3,handler_out[3],handler_out,8,,39,D5/MISO2/IO5,out,J_HANDLER,optocoupler LED
+LED_LINK,led_link,ui,8,,40,D7/IO7,out,front panel,"active low, 1 kOhm"
+LED_SPARE,led_spare,ui,8,,41,D4/MOSI2/IO4,out,front panel,"active low, 1 kOhm"
+LED_STATUS,led_status,ui,8,,44,D6/IO6,out,front panel,"active low, 1 kOhm, PWM"
+LED_PASS,led_pass,ui,8,,45,D3/IO3,out,front panel,"active low, 1 kOhm"
+BUZZER,buzzer,ui,8,,50,CS1N,out,front panel,"2N7002 gate, pulled down, PWM"
+GO_BTN,go,ui,8,,52,WRITEN,in,front panel,"GO button, also BOOT0 through R24"
+CFG_MISO,,config,8,fixed,46,D1/MISO/IO1,,,"SPI slave configuration: MISO (D1), read back by the MCU: never reused"
+CFG_MOSI,,config,8,fixed,47,D0/MOSI/IO0,,,"SPI slave configuration: MOSI (D0), bitstream from the MCU: never reused"
+CFG_SN,,config,8,fixed,48,SN/CSN,,,"SPI slave configuration: chip select (SN), 4.7 kOhm pull-up: never reused"
+CFG_HOLDN,,config,8,fixed,49,HOLDN/DI/BUSY/CSSPIN/CEN,,,"SPI slave configuration: HOLDN, pulled high: never reused"
+CFG_DOUT,,config,8,fixed,51,DOUT/CSON,,,DOUT/CSON: drives high from power-up (TN-02039 4.7.2): never reused

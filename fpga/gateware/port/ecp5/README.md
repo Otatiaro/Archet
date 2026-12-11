@@ -70,7 +70,22 @@ ECP5 benches (`tb_fmc`, `tb_upstream`, `tb_lzss`, `tb_scope`, `tb_la`, `tb_top_e
 
 PLL 2 serves either the oscilloscope or the FMC at 100 MHz, not both.
 
-## Results
+## Results (yosys 0.71, nextpnr-ecp5, OSS CAD Suite 2026-12-04, 3 seeds, provisional pinout)
 
-See the capacity report of the work repository (`docs/cr-ecp5-capacite.md`); the figures
-come from `build_ecp5.py` (3 seeds) and `hier_stat.py`.
+| Design | Logic cells | Flip-flops | Block RAM | PLL | IOs | Clocks (worst-best of 3 seeds, constraint) |
+|---|---|---|---|---|---|---|
+| `gateware` | 11,849 (48 %) | 6,496 | 50/56 | 1/2 | 90/98 | all met; `clk_r` 69.6-72.9 (68.75), FMC 107.7-109.9 (66.7) |
+| `gateware_scope` | 12,570 (52 %) | 6,808 | 54/56 | 2/2 | 90/98 | all met; ADC clock 106.8-116.2 (100) |
+| `gateware_la` | 12,310 (51 %) | 6,747 | 54/56 | 1/2 | 90/98 | all met; `clk_s` 139.2-155.4 (137.5) |
+| `gateware_fmc100` | 11,745 (48 %) | 6,496 | 50/56 | 2/2 | 90/98 | all met; FMC 111.4-116.2 (100) |
+| `gateware_la_fmc100` | 12,174 (50 %) | 6,747 | 54/56 | 2/2 | 90/98 | `clk_r` 68.5 on one seed (68.75), others met |
+
+Blocks alone: compressor 69.2-73.7 MHz (68.75), 2,104 cells, 752 flip-flops, 7 block RAMs;
+UART 145.8-154.1 MHz (137.5), 210 cells. The logic is half used; the block RAM and the
+PLLs are the limits of the 25F.
+
+FMC timing at the pins (DS13313 tables 68-69: data and NWAIT setup 3 ns, NWAIT hold 2.5
+ns; ECP5 -6 clock-to-out 6.8 ns without PLL, 4.1 with; 0.5 ns of board each way), checked
+by `sim/tb_fmc.v`: met at 50 and 66.7 MHz without PLL and at 100 MHz with it, violated at
+100 MHz without. NWAIT leaves on the rising edge; its hold relies on the minimum
+clock-to-out of the FPGA, which Lattice does not specify.

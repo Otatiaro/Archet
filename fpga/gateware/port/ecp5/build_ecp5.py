@@ -17,7 +17,8 @@ RTL = os.path.join(GW, "rtl")
 WRAP = os.path.join(HERE, "wrap")
 
 GATEWARE = ["lib.v", "fmc_slave.v", "spram_fifo.v", "uplink.v", "upstream.v", "lzss_enc.v",
-            "swd_engine.v", "swo_path.v", "uart.v", "dsp_cnt.v", "rawio.v", "regs.v", "archet_top.v"]
+            "swd_engine.v", "swo_path.v", "uart.v", "dsp_cnt.v", "rawio.v", "regs.v",
+            "i2c_master.v", "svc.v", "archet_top.v"]
 DESIGNS = {
     # name: (top, sources (rtl/ unless a path), defines, LPF)
     "gateware": ("archet_top", [os.path.join(GW, "..", "swo", "swo_rx.v")] + GATEWARE,

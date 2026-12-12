@@ -1,13 +1,41 @@
 # Gateware checks, free tools only: every test bench (iverilog), then the ECP5 build of the
 # full gateware (yosys synth_ecp5, nextpnr-ecp5, one seed). The build fails the job on a
 # synthesis error; placement and timing are printed in the log, not checked.
+# Pin files: the FPGA pin list (fpga_pins.py, prjtrellis database of the suite) and both LPFs
+# (gen_lpf.py, from the pin list and the committed pull table) are regenerated and must match the
+# commit; then the pin-swap test runs (U13 and U11). No KiCad: the netlist part of that test is
+# skipped here and runs where KiCad 10 is installed.
 name: gateware
 
 on:
   push:
-    paths: ["fpga/**", ".github/workflows/gateware.yml"]
+    paths:
+      - "fpga/**"
+      - ".github/workflows/gateware.yml"
+      - "hardware/fpga-io-ecp5.csv"
+      - "hardware/fpga-pulls.csv"
+      - "hardware/mcu-pins.csv"
+      - "hardware/gen/fpga_pins.py"
+      - "hardware/gen/swaps.py"
+      - "hardware/gen/symbols.py"
+      - "hardware/gen/test_fpga_pins.py"
+      - "hardware/kicad/core_mcu.kicad_sch"
+      - "hardware/kicad/core_fpga.kicad_sch"
+      - "hardware/lib/kicadgen/**"
   pull_request:
-    paths: ["fpga/**", ".github/workflows/gateware.yml"]
+    paths:
+      - "fpga/**"
+      - ".github/workflows/gateware.yml"
+      - "hardware/fpga-io-ecp5.csv"
+      - "hardware/fpga-pulls.csv"
+      - "hardware/mcu-pins.csv"
+      - "hardware/gen/fpga_pins.py"
+      - "hardware/gen/swaps.py"
+      - "hardware/gen/symbols.py"
+      - "hardware/gen/test_fpga_pins.py"
+      - "hardware/kicad/core_mcu.kicad_sch"
+      - "hardware/kicad/core_fpga.kicad_sch"
+      - "hardware/lib/kicadgen/**"
   workflow_dispatch:
 
 permissions:
@@ -23,6 +51,14 @@ jobs:
         with:
           version: "2026-12-04"
           github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Pin list and LPFs up to date
+        run: |
+          python3 hardware/gen/fpga_pins.py
+          python3 fpga/gateware/port/ecp5/gen_lpf.py
+          python3 fpga/gateware/port/ecp5/gen_lpf.py --fmc 100 --out fpga/gateware/port/ecp5/archet_100.lpf
+          git diff --exit-code
+      - name: Pin-swap test (FPGA and MCU, no KiCad)
+        run: python3 hardware/gen/test_fpga_pins.py
       - name: Test benches
         run: python3 fpga/gateware/sim/regress.py
       - name: ECP5 build (yosys, nextpnr)

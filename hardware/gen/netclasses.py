@@ -104,9 +104,9 @@ CLASSES = {
 }
 
 PWR_1A = ["+1V1", "+2V5", "FPGA_VCCAUX", "+1V8", "+3V3", "+3V3_AUX", "+3V3_BUS", "+3V3_OUT", "SH3V3_RAW",
-          "+VIN_BUS1", "+VIN_BUS2", "TGT_VCC", "TGT_VSUP", "TGT_VSUP_REG", "TGSUP_L1", "TGSUP_L2", "VDDA", "J6_VCC",
+          "+VIN_BUS1", "+VIN_BUS2", "TGT_VCC", "TGT_VSUP", "TGT_VSUP_REG", "TGSUP_L1", "TGSUP_L2", "VDDA",
           "B3V3A_SW", "B1V1_SW", "B2V5_SW"]
-PWR_3A = ["VIN_EXT", "VIN_EXT_P", "VSYS_OR", "VSYS", "VBUS_CONN", "VBUS_USB", "VBUS_HS_CONN", "VBUS_HS",
+PWR_3A = ["VIN_EXT", "VIN_EXT_P", "VIN_EXT_SH", "VSYS_OR", "VSYS", "VBUS_CONN", "VBUS_USB", "VBUS_HS_CONN", "VBUS_HS",
           "POE_12V", "VIN_BUS", "+5V", "+5V_OUT", "SH5V_RAW", "BUCK5_SW", "B3V3_SW", "BOOST_SW", "BOOST_ISNS"]
 FIELD = ["FIELD_H", "FIELD_L", "FIELD_TERM"]
 # Machine side of the handler optocouplers: connector lines, commons, and the input LED anodes (between the 4.7 kΩ

@@ -47,6 +47,7 @@ PALETTE = {
     ("R", "49.9", R0402): "C25120",        # 1 %: Ethernet line termination
     ("R", "33", R0402): "C25105",          # series termination: target lines, shield lines, ECP5 CCLK, FMC_CLK, REFCLK
     ("R", "499", R0402): "C4125",          # ext, 1 %: LAN8742A crystal series RS (DS00001989A tables 5-16/5-17)
+    ("R", "2.2k", R0402): "C25879",        # handler input LED shunts: activation threshold ~3.3 V
     ("C", "470pF", C0402): "C1537",        # preferred, X7R: LAN8742A VDDCR (datasheet 1 µF // 470 pF)
     ("R", "150k", R0402): "C25755",        # preferred: TPS63020 FB top
     ("R", "18k", R0402): "C25762",         # preferred: TPS63020 FB bottom
@@ -77,6 +78,13 @@ NMOS = ("Transistor_FET:CSD18543Q3A", "CSD18543Q3A", "Package_SON:VSON-8_3.3x3.3
 # 2.37 A gate sink: the LM74700 figures sim/oring.py was built on. 0.41 $ against 2.61 $ (2026-11-27).
 IDEAL = ("Power_Management:LM74700", "MX74700T", "Package_TO_SOT_SMD:SOT-23-6", "C22468156")
 SCHOTTKY = ("Device:D_Schottky", "1N5819WS", "Diode_SMD:D_SOD-323", "C191023")  # pin 1 = cathode
+# 4-channel flow-through ESD array (VRWM 5.5 V): target, console, shield and ribbon lines
+ESD = ("Power_Protection:TPD4E05U06DQA", "TPD4E05U06DQAR", "Package_SON:USON-10_2.5x1.0mm_P0.5mm", "C138714")
+# Logic-level N-MOS for every small switch the gate rating allows (decision of Thomas, 12/12/2026: "MOSFET logique,
+# qu'on essaye de placer partout ou c'est possible pour ne pas augmenter la BOM"). AO3400A (AOS rev 3): VDS 30 V,
+# VGS ±12 V, VGS(th) 0.65-1.45 V, RDS(on) < 48 mΩ at VGS 2.5 V, Ciss 630 pF, Coss 75 pF; same SOT-23 G-S-D pinout as
+# the 2N7002. JLCPCB basic.
+LOGIC_NMOS = ("Transistor_FET:AO3400A", "AO3400A", "Package_TO_SOT_SMD:SOT-23", "C20917")
 
 
 def ideal_diode(n, src, ctl, fet, cap, cin, note, out="VSYS_OR"):
@@ -102,10 +110,12 @@ def sense(rt, rb, cf, net, out):
 
 # --------------------------------------------------------------------------------------------
 c.block("Source OR-ing: VIN_EXT, USB-C VBUS, PoE 12 V into VSYS")
-c.part("J1", "Connector:Screw_Terminal_01x02", "VIN_EXT",
-       "Connector_Phoenix_MC:PhoenixContact_MC_1,5_2-G-3.81_1x02_P3.81mm_Horizontal", "C441182",
-       {1: "VIN_EXT", 2: "GND"}, "KF2EDGR-3.81-2P pluggable header, 8 A (plug KF2EDGK-3.81-2P, C440858); "
-       "pole 1 +10.8-24 V, pole 2 0 V")
+# Pluggable terminals: one family, Kefa KF2EDGR-3.5 (header) / KF2EDGK-3.5 (plug), 3.5 mm, at the board edge (decision
+# of Thomas, 12/12/2026): J1, J6, J9, J15. Kefa drawings KF2EDGR-3.5 and KF2EDGK-3.5 rev. A: 300 V, 8 A (UL, use
+# group B; 7 A IEC), AWG 28-16.
+c.part("J1", "Connector:Screw_Terminal_01x02", "VIN_EXT", "Archet:KF2EDGR-3.5-2P", "C441171",
+       {1: "VIN_EXT", 2: "GND"}, "KF2EDGR-3.5-2P pluggable header, 8 A UL (plug KF2EDGK-3.5-2P, C440847); "
+       "pole 1 +10.8-24 V, pole 2 0 V; ~3 A worst case (F1)")
 c.part("F1", "Device:Fuse", "5A 63V", "Fuse:Fuse_1206_3216Metric", "C2980745", {1: "VIN_EXT", 2: "VIN_EXT_P"},
        "12H1500C fast acting, 50 A breaking; worst case ~3 A at 10.8 V (probe, target, 11.5 W shield, VIN_BUS)")
 c.part("D1", "Device:D_TVS", "SMBJ24CA", SMB, "C78416", {1: "GND", 2: "VIN_EXT_P"},
@@ -311,7 +321,8 @@ c.R("R121", "22k", "BOOST_UVLO", "GND", note="Boost off while the MCU pin is hig
 c.part("Q9", "Transistor_FET:2N7002", "2N7002", "Package_TO_SOT_SMD:SOT-23", "C8545",
        {1: "BOOST_INH", 2: "GND", 3: "BOOST_UVLO"},
        "VIN_EXT present: UVLO held low in hardware, whatever BOOST_EN says (a 12 V VIN_EXT must not be "
-       "boosted to 24 V)")
+       "boosted to 24 V). Stays a 2N7002 (VGS ±20 V): the gate reaches ±12.4 V at the TVS clamp (R122 / R123), "
+       "above the ±12 V of the AO3400A")
 c.R("R122", "100k", "VIN_EXT_P", "BOOST_INH", note="Gate 3.45 V at 10.8 V, 12.4 V at the 38.9 V TVS clamp")
 c.R("R123", "47k", "BOOST_INH", "GND")
 sense("R124", "R125", "C125", "VIN_BUS", "VIN_BUS_SENSE")
@@ -382,19 +393,23 @@ c.R("R24", "1k", "GO_BTN", "BOOT0", note="GO is also BOOT0: held at power-up or 
 # Programming with no probe (architecture.md, "Programming a board with no debug probe"): the ROM bootloader through
 # USB FS DFU (J2), GO held at reset. AN2606 rev 71 table 143 (STM32H72x/73x): USART1 PA9/PA10, USART2 PA2/PA3,
 # USART3 PB10/PB11 or PD8/PD9, I2C1-3, SPI1/3/4, FDCAN1, DFU on PA11/PA12. PD8/PD9 now carry FMC_AD13/14: J6 is the
-# UART8 console only, no bootloader port; the DFU on J2 (PA11/PA12) stays.
-c.part("J6", "Connector_Generic:Conn_01x06", "Console (FTDI)",
-       "Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Vertical", "",
-       {1: "GND", 2: "BOOT0", 3: "J6_VCC", 4: "CONSOLE_RX", 5: "CONSOLE_TX", 6: "J6_RST"},
-       "Pads only, FTDI cable pinout: 1 GND, 2 CTS (BOOT0 test pad), 3 VCC 5 V, 4 TXD, 5 RXD, 6 RTS. "
-       "Console UART8 PE0 (RX) / PE1 (TX), FT pins: 5 V cables accepted while the board is powered only (DS13313 "
-       "table 9: 5 V tolerance needs VDD on). Not a ROM bootloader port (AN2606)", bare=True)
-c.part("D8", *SCHOTTKY[:3], SCHOTTKY[3], {1: "VSYS", 2: "J6_VCC"},
-       "J6 VCC powers the whole board (150-250 mA in the bootloader); blocks VSYS from the cable")
-c.R("R177", "1k", "GND", "J6_VCC", note="Sinks the D8 reverse leakage (VSYS up to 24 V, hot) with J6 open: "
-    "the VCC pad stays near 0 V")
-c.part("D9", *SCHOTTKY[:3], SCHOTTKY[3], {1: "J6_RST", 2: "NRST"},
-       "RTS low pulls NRST low; RTS high (5 V on a 5 V cable) is blocked: NRST is not 5 V tolerant")
+# UART8 console only, no bootloader port (no UART reaches the ROM bootloader in F-cs6); the DFU on J2 (PA11/PA12)
+# and SWD on J4 stay.
+# J6: a plain console (GND, RXD, TXD) treated as an external port (decision of Thomas, 12/12/2026: it may also go to
+# the target or other devices of a HIL bench): pluggable 3.5 mm terminal at the board edge, 100 Ω series and ESD
+# on each line. The FTDI pads (BOOT0, VCC, RTS) and D8, R177, D9 are gone.
+c.part("J6", "Connector:Screw_Terminal_01x03", "CONSOLE GND/RX/TX", "Archet:KF2EDGR-3.5-3P", "C441172",
+       {1: "GND", 2: "CONSOLE_RX_J", 3: "CONSOLE_TX_J"},
+       "KF2EDGR-3.5-3P pluggable header (plug KF2EDGK-3.5-3P, C440848): 1 GND, 2 RXD (into the probe, UART8 RX "
+       "PE0), 3 TXD (UART8 TX PE1), 3.3 V levels. Same family and pole count as J9 (FIELD H/L/GND): silkscreen "
+       "'CONSOLE' against 'FIELD'. PE0 / PE1 are FT pins: a 5 V device is accepted while the probe is powered only "
+       "(DS13313 table 9: FT inputs up to VDD + 4 V with VDD on); probe off, the 100 Ω limits the current a 5 V "
+       "TXD pushes into PE0")
+for r, net in (("R270", "CONSOLE_RX"), ("R271", "CONSOLE_TX")):
+    c.R(r, "100", net + "_J", net, note="Series 100 Ω of the console port at the terminal: limits the current of a "
+        "short, a 5 V or a wrong plug into PE0 / PE1" if r == "R270" else "")
+c.part("U72", *ESD, {1: "CONSOLE_RX_J", 2: "CONSOLE_TX_J", 3: "GND", 8: "GND"},
+       "Console ESD at J6, flow-through, channels 3 and 4 free; VRWM 5.5 V")
 c.C("C48", "100nF", "NRST", "GND", note="NRST filter, datasheet 100 nF; internal pull-up")
 c.part("Y1", "Device:Crystal_GND24", "25MHz", "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm", "C9006",
        {1: "HSE_IN", 3: "HSE_OUT", 2: "GND", 4: "GND"},
@@ -419,8 +434,10 @@ c.block("FPGA power: +1V1 (VCC) and +2V5 (VCCAUX) TLV62569 bucks from +3V3, ECP5
 # Ramp: the 800 µs soft start gives 1.1 V / 0.8 ms = 1.4 V/ms and 2.5 V / 0.8 ms = 3.1 V/ms, inside 0.01-10 V/ms.
 # Not simulated; while +3V3 itself rises (its own 800 µs soft start) the 2.5 V converter may track it at 100 % duty.
 for u, l, cin, couts, rt, rb, out, tag, top, bottom, vout in (
-        ("U14", "L6", "C51", ("C170", "C171"), "R246", "R247", "+1V1", "B1V1", "100k", "120k", "0.6 V x (1 + 100/120) = 1.100 V"),
-        ("U71", "L7", "C52", ("C172",), "R248", "R249", "+2V5", "B2V5", "150k", "47k", "0.6 V x (1 + 150/47) = 2.515 V")):
+        ("U14", "L6", "C51", ("C170",), "R246", "R247", "+1V1", "B1V1", "100k", "120k", "0.6 V x (1 + 100/120) = 1.100 V"),
+        ("U71", "L7", "C52", ("C172",), "R248", "R249", "+2V5", "B2V5", "150k", "47k",
+         "0.6 V x (1 + 150/47) = 2.515 V; worst case with VFB 0.588-0.612 V (datasheet 6.5) and 1 % resistors "
+         "2.43-2.60 V, inside the 2.375-2.625 V of VCCAUX (DS-02012 table 3.2)")):
     c.part(u, "Regulator_Switching:TLV62569DBV", "TLV62569DBVR", "Package_TO_SOT_SMD:SOT-23-5", "C141836",
            {4: "+3V3", 1: "+3V3", 3: f"{tag}_SW", 5: f"{tag}_FB", 2: "GND"},
            f"ECP5 {'VCC (core)' if out == '+1V1' else 'VCCAUX'} {out[1:].replace('V', '.')} V: EN tied to VIN, "
@@ -430,11 +447,14 @@ for u, l, cin, couts, rt, rb, out, tag, top, bottom, vout in (
     c.C(cin, "10µF 25V", "+3V3", "GND", fp=C0805, note="Input, datasheet 4.7 µF minimum")
     c.part(l, "Device:L", "2.2µH", "Inductor_SMD:L_Changjiang_FXL0420", "C167206", {1: f"{tag}_SW", 2: out},
            "FXL0420-2R2-M, as L2/L3. Datasheet table 4: 2.2 µH with " + ("2 x 22 µF for 0.6-1.2 V" if out == "+1V1"
-                                                                       else "10-22 µF above 1.8 V"))
+                                                                       else "10, 22 or 2 x 22 µF above 1.8 V"))
     for k, cout in enumerate(couts):
         c.C(cout, "22µF 25V", out, "GND", fp=C1206,
-            note="Output, X5R, datasheet table 4 (" + ("2 x 22 µF, standard pair below 1.2 V)" if out == "+1V1"
-                                                      else "22 µF, within 10-47 µF)") if k == 0 else "")
+            note="Output, X5R. " + ("Datasheet table 4 validates 2 x 22 µF below 1.2 V; here 22 µF at the inductor "
+                                    "plus the 3 x 10 µF + 6 x 100 nF of the VCC pins (30.6 µF): 52.6 µF nominal, close "
+                                    "to the validated point (decision of Thomas, 12/12/2026: C171 removed)"
+                                    if out == "+1V1" else "Datasheet table 4: 22 µF, within 10-47 µF")
+            if k == 0 else "")
     c.R(rt, top, out, f"{tag}_FB", note="Feedback top")
     c.R(rb, bottom, f"{tag}_FB", "GND", note=f"Feedback bottom: {vout}; R2 under 200 kΩ (datasheet 8.2.2.2)")
 c.part("FB3", "Device:FerriteBead_Small", "120Ω@100MHz", "Inductor_SMD:L_0603_1608Metric", "C14709",
@@ -527,11 +547,10 @@ for ref, val, rail, pin in FPGA_DECOUPLING:
     c.C(ref, val, rail, "GND", fp=C0805 if val.startswith("10µ") else None, note=f"{what} pin {pin}, TN-02038 table 3.1")
 # Slave SPI configuration from the MCU (SPI3), TN-02039 tables 4.5, 4.6, 6.3; TN-02038 tables 6.1, 6.2
 c.R("R26", "33", "FPGA_CCLK", "FPGA_CCLK_IN", note="CCLK series termination. Layout: at the MCU pin (PC10, SPI3_SCK). "
-    "TN-02038 table 6.2 note 1: 22-80 Ω, near the TX side. No CCLK pull-up (decision of 11/12/2026), against TN-02038 "
-    "v2.1 table 6.2 (MCLK/CCLK: 510 Ω-1 kΩ pull-up to VCCIO8) and figure 6.2 (SRAM via SPI from a host, 1 kΩ on "
-    "CCLK), and TN-02039 table 4.5 note 6: in slave SPI the MCU drives CCLK push-pull (SPI3_SCK) whenever SN is low; "
-    "with the MCU pin high-Z, R184 holds SN high and the FPGA ignores CCLK (TN-02039 table 6.3 note 1); a 1 kΩ "
-    "pull-up would draw 3.3 mA from PC10 at its SPI mode 0 idle low")
+    "TN-02038 table 6.2 note 1: 22-80 Ω, near the TX side. Pull-up R267 on the FPGA side")
+c.R("R267", "1k", "+3V3", "FPGA_CCLK_IN", note="CCLK pull-up 1 kΩ to VCCIO8, as TN-02038 v2.1 figure 6.2 (SRAM via "
+    "SPI from a host) and table 6.2 (MCLK/CCLK: 510 Ω-1 kΩ pull-up) (decision of Thomas, 12/12/2026). CCLK high "
+    "while the MCU pin is high-Z; 3.3 mA from PC10 while SCK sits low (SPI mode 0 idle)")
 c.R("R27", "1k", "FPGA_PROGRAMN", "GND", note="FPGA held in initialization (configuration cleared, IOs tristated) "
     "while the MCU pin is high-Z. PROGRAMN 'always has an active pull-up' (DS-02012 pin description), 150 µA at "
     "most (table 3.7 IPU): 0.15 V across 1 kΩ, under VIL. TN-02038 table 6.2 gives a 4.7 kΩ pull-up, for a board "
@@ -581,18 +600,18 @@ for ref, net, val, note in PADS:
 for r, net, pin in (("R261", "FMC_CLK", "PD3"), ("R262", "FPGA_REFCLK", "PC9")):
     c.R(r, "33", net, net + "_IN", note=f"Series termination of the MCU-driven clock. Layout: at the MCU pin ({pin}); "
         f"{net} stays on the MCU pin, {net}_IN runs to the FPGA")
-c.R("R259", "4.7k", "+3V3", "FMC_NWAIT", note="NWAIT inactive (high, WAITPOL = 0) while the FPGA is unconfigured "
-    "(150 µA pull-down: 2.6 V): an FMC access before DONE does not stall the bus (RM0468, synchronous WAITEN). "
-    "LPF PULLMODE=NONE")
+c.R("R259", "4.7k", "+3V3", "FMC_NWAIT", note="NWAIT inactive (high) while the FPGA is unconfigured (150 µA "
+    "pull-down: 2.6 V): an FMC access before DONE does not stall the bus (RM0468, synchronous WAITEN). Firmware "
+    "rule: WAITPOL = 0 (NWAIT active low) in FMC_BCR1, which this pull-up assumes. LPF PULLMODE=NONE")
 
 # --------------------------------------------------------------------------------------------
-c.block("USB HS: USB3320C ULPI PHY, 24 MHz crystal, 1.8 V LDO")
+c.block("USB HS: USB3320C ULPI PHY, 24 MHz oscillator, 1.8 V LDO")
 # Microchip DS00001792F. Device mode, ULPI output clock mode (figure 8-1), 3.3 V supply on VBAT and VDD33
 # (figure 5-7), VDDIO 3.3 V. ~47 mA in HS: 11 mA (3.3 V) + 30 mA (1.8 V) + 6 mA (VDDIO).
 c.part("U15", "Archet:USB3320C-EZK", "USB3320C-EZK-TR", "Package_DFN_QFN:QFN-32-1EP_5x5mm_P0.5mm_EP3.3x3.3mm",
        "C132156",
        {22: "PHY_VBUS", 18: "USB_DP", 19: "USB_DM", 23: "+3V3",
-        26: "PHY_REFCLK", 25: "PHY_XO", 24: "PHY_RBIAS", 8: "+3V3", 11: "+3V3", 14: "+3V3",
+        26: "PHY_REFCLK", 24: "PHY_RBIAS", 8: "+3V3", 11: "+3V3", 14: "+3V3",
         1: "ULPI_CK", 31: "ULPI_DIR_PHY", 2: "ULPI_NXT_PHY", 29: "ULPI_STP",
         3: "ULPI_D0", 4: "ULPI_D1", 5: "ULPI_D2", 6: "ULPI_D3", 7: "ULPI_D4", 9: "ULPI_D5", 10: "ULPI_D6",
         13: "ULPI_D7", 27: "ULPI_RST",
@@ -624,12 +643,19 @@ c.R("R260", "47k", "ULPI_CK", "GND", note="Output clock mode strap: CLKOUT is re
 for r, net in (("R244", "ULPI_DIR"), ("R245", "ULPI_NXT")):
     c.R(r, "100", net + "_PHY", net, note="Series resistor at the PHY pin, provisional value: to be set with the "
         "answer of ST (PC2_C / PC3_C, 1 mA). 100 Ω x ~7 pF: ~0.7 ns of the 7.7 ns margin" if r == "R244" else "")
-c.part("Y2", "Device:Crystal_GND24", "24MHz", "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm", "C70590",
-       {1: "PHY_REFCLK", 3: "PHY_XO", 2: "GND", 4: "GND"},
-       "X322524MOB4SI: CL 12 pF, ±10 ppm (USB HS budget ±500 ppm). No basic 24 MHz crystal at JLCPCB")
-c.R("R32", "1M", "PHY_REFCLK", "PHY_XO", note="Across the crystal, as in figure 8-3")
-c.C("C68", "15pF", "PHY_REFCLK", "GND", note="Load: 2 x (12 pF - ~4.5 pF pin + stray) = 15 pF")
-c.C("C69", "15pF", "PHY_XO", "GND", note="Load, second")
+# Reference: a 24 MHz 3.3 V CMOS oscillator on REFCLK instead of a crystal (decision of Thomas, 12/12/2026), XO open.
+# DS00001792F: pin 25 XO "When using an external clock on REFCLK, this pin should be floated"; 5.4.2: REFCLK "can be
+# driven with a square wave from 0V to as high as 3.6V"; digital IO characteristics (section 4): REFCLK VIH
+# 0.68 x VDD18 to VDD33; table 4-3
+# duty 20-80 %, ±500 ppm; 5.4.4: REFCLK may run while RESETB is low. REFSEL[2:0] = 111 (24 MHz) unchanged.
+# No 24 MHz oscillator in the JLCPCB basic or preferred libraries: YXC YSO110TR, the most stocked (extended).
+c.part("X1", "Oscillator:ASE-xxxMHz", "24MHz", "Archet:Oscillator_SMD_YXC_YSO110TR-4Pin_3.2x2.5mm", "C5203548",
+       {1: "+3V3", 2: "GND", 3: "PHY_REFCLK", 4: "+3V3"},
+       "YXC OT2EL4C4JI-111OLP-24M (YSO110TR series, datasheet rev. YXC): 1.8-3.3 V, CMOS, VOH >= 90 % VDD, duty "
+       "45-55 %, ±10 ppm (USB HS budget ±500 ppm), 5 mA max at 3.3 V, start-up 3 ms max; pin 1 tri-state, enabled "
+       "high or open: tied to +3V3. Pinout 1 OE, 2 GND, 3 OUT, 4 VDD; footprint from the YXC recommended land "
+       "pattern (footprints.py)")
+c.C("C173", "100nF", "+3V3", "GND", note="X1 VDD: 0.01-0.1 µF required (YSO110TR note 1), against pin 4")
 
 # --------------------------------------------------------------------------------------------
 c.block("Ethernet: LAN8742A RMII PHY, 25 MHz crystal, line termination, RJ45 LEDs")
@@ -744,18 +770,21 @@ c.C("C87", "100nF", "+3V3", "GND", note="U22")
 c.R("R52", "1k", "TGT_DIR_BUF", "TGT_DIR_OUT", note="Limits back-feed into an unpowered target to 3 mA")
 # nRST (ESP32 EN) and IO0: open drain, as on the ESP-Prog, so the target keeps them free outside programming
 for q, r, net in (("Q5", "R53", "TGT_NRST"), ("Q6", "R54", "TGT_IO0")):
-    c.part(q, "Transistor_FET:2N7002", "2N7002", "Package_TO_SOT_SMD:SOT-23", "C8545",
-           {1: net + "_3V3", 2: "GND", 3: net}, "Gate high = line pulled low")
+    c.part(q, *LOGIC_NMOS, {1: net + "_3V3", 2: "GND", 3: net},
+           "Gate high = line pulled low. AO3400A: VDS 30 V against a 5.5 V target rail, fully on from the 3.3 V FPGA "
+           "pin (< 48 mΩ at 2.5 V); gate charge 6 nC at 4.5 V (less at 3.3 V): ~0.5 µs edges from an 8 mA FPGA pin, "
+           "and Coss 75 pF on nRST / IO0, harmless on these slow lines")
     c.R(r, "1k", net + "_3V3", "GND", note="Line released while the FPGA is unconfigured (IOs tristated): gate "
         "held low")
 # Target seated: STDC14 pin 11 (GNDDetect) is grounded by the target cable
 c.R("R191", "10k", "+3V3", "TGT_DETECT", note="High with no target")
-c.R("R192", "1k", "TGT_DETECT", "TGT_DETECT_N", note="Series resistor to the FPGA input; low = target seated")
+c.R("R192", "1k", "TGT_DETECT", "TGT_DETECT_N", note="Series resistor to the FPGA pin; low = target seated. The pin "
+    "is bidirectional (decision of Thomas, 12/12/2026): driven low on firmware request, 3.3 x 1k / 11k = 0.3 V on "
+    "STDC14 pin 11 against R191")
 # Target VCC sense: PF11 (ADC1_INP2); 200 kΩ also discharges TGT_VCC when no target is connected
 c.R("R55", "100k", "TGT_VCC", "VTREF_SENSE", note="5.5 V -> 2.75 V")
 c.R("R56", "100k", "VTREF_SENSE", "GND")
 c.C("C88", "100nF", "VTREF_SENSE", "GND", note="ADC sampling reservoir")
-ESD = ("Power_Protection:TPD4E05U06DQA", "TPD4E05U06DQAR", "Package_SON:USON-10_2.5x1.0mm_P0.5mm", "C138714")
 c.part("U23", *ESD, {1: "TGT_SWDIO", 2: "TGT_SWCLK", 4: "TGT_SWO", 5: "TGT_TDI", 3: "GND", 8: "GND"},
        "ESD at the connectors, flow-through")
 c.part("U24", *ESD, {1: "TGT_NRST", 2: "TGT_IO0", 4: "TGT_UART_TX", 5: "TGT_UART_RX", 3: "GND", 8: "GND"})
@@ -864,8 +893,8 @@ c.part("BZ1", "Device:Buzzer", "MLT-8530", "Archet:Buzzer_HNDZ_MLT-8530", "C9459
        "Passive magnetic transducer, 2.7 kHz resonance, 8.5 x 8.5 mm")
 c.R("R73", "22", "+5V", "BUZ_P", fp=R1206, note="Coil to ~3.6 Vo-p from +5V")
 c.part("D15", *SCHOTTKY[:3], SCHOTTKY[3], {1: "BUZ_P", 2: "BUZ_N"}, "Flyback across the coil")
-c.part("Q7", "Transistor_FET:2N7002", "2N7002", "Package_TO_SOT_SMD:SOT-23", "C8545",
-       {1: "BUZZER", 2: "GND", 3: "BUZ_N"}, "Low-side switch, PWM from the FPGA (pin 40)")
+c.part("Q7", *LOGIC_NMOS, {1: "BUZZER", 2: "GND", 3: "BUZ_N"},
+       "Low-side switch, PWM from the FPGA (pin 40). AO3400A: 5 V, 125 mA at most (coil held on), < 48 mΩ at 2.5 V")
 c.R("R74", "10k", "BUZZER", "GND", note="Silent while the FPGA is unconfigured: pin 40 (D7) has no pull during "
     "configuration (TN-02039 p. 23), the gate stays at 0 V")
 # Field bus: TCAN3413 (CAN FD) and THVD2450 (RS-485) share J9, the termination and the ESD; FIELD_SEL_485 picks one.
@@ -897,9 +926,10 @@ c.part("SW4", "Switch:SW_SPDT", "TERM", "Archet:SW_SPDT_Shouhan_MSK12C02", "C431
        {1: "FIELD_L", 2: "FIELD_TERM"}, "MSK-12C02 slide switch: termination on in position 1-2")
 c.part("D16", "Power_Protection:NUP2105L", "NUP2105LT1G", "Package_TO_SOT_SMD:SOT-23", "C14486",
        {1: "FIELD_H", 2: "FIELD_L", 3: "GND"}, "Bus ESD, 24 V working: covers CAN and RS-485 common mode")
-c.part("J9", "Connector:Screw_Terminal_01x03", "FIELD H/L/GND",
-       "Connector_Phoenix_MC:PhoenixContact_MC_1,5_3-G-3.81_1x03_P3.81mm_Horizontal", "C441183",
-       {1: "FIELD_H", 2: "FIELD_L", 3: "GND"}, "KF2EDGR-3.81-3P, pluggable (plug KF2EDGK-3.81-3P, C440859)")
+c.part("J9", "Connector:Screw_Terminal_01x03", "FIELD H/L/GND", "Archet:KF2EDGR-3.5-3P", "C441172",
+       {1: "FIELD_H", 2: "FIELD_L", 3: "GND"}, "KF2EDGR-3.5-3P pluggable header (plug KF2EDGK-3.5-3P, C440848), the "
+       "3.5 mm family of J1, J6, J15. Same pole count as J6 (CONSOLE GND/RX/TX): silkscreen 'FIELD' against "
+       "'CONSOLE', ground on pin 3 here, pin 1 there")
 
 # --------------------------------------------------------------------------------------------
 c.block("Shield connectors: J_SHIELD_IO, J_SHIELD_SVC, 33 Ω series, ESD, pull-ups")
@@ -927,12 +957,17 @@ c.part("J10", IDC40[0], "SHIELD IO", IDC40[1], IDC40[2], io_pins,
 SVC = {2: "SYNC_IN_J", 4: "SYNC_OUT_J", 6: "SHIELD_OE_N_J", 8: "SHIELD_SCL_J", 10: "SHIELD_SDA_J",
        12: "SHIELD_SWCLK_J", 14: "SHIELD_SWDIO_J", 16: "SHIELD_UART_TX_J", 18: "SHIELD_UART_RX_J", 20: "SHIELD_RESET_N_J",
        22: "SHIELD_PRESENT_N_J", 23: "+3V3_OUT", 24: "+3V3_OUT", 27: "+5V_OUT", 28: "+5V_OUT", 29: "+5V_OUT",
-       30: "+5V_OUT", 33: "VIN_EXT_P", 34: "VIN_EXT_P"}
+       30: "+5V_OUT", 33: "VIN_EXT_SH", 34: "VIN_EXT_SH"}
 SVC.update({p: "GND" for p in list(range(1, 22, 2)) + [25, 26, 31, 32]})
 c.part("J11", IDC34[0], "SHIELD SVC", IDC34[1], IDC34[2], SVC,
        "Shrouded IDC 2 x 17, keyed. Services, then +3V3_OUT, +5V_OUT and VIN_EXT, rail groups split by grounds. "
-       "VIN_EXT pins behind F1 and D1, both ways: a shield feeding the probe meets the TVS, and a shield drawing "
-       "from J1 is fused")
+       "VIN_EXT pins behind F2, then F1 and D1, both ways: a shield feeding the probe meets F2 and the TVS, and a "
+       "shield drawing from J1 meets F2 and F1")
+c.part("F2", "Device:Fuse", "2A 63V", "Fuse:Fuse_1206_3216Metric", "C182310", {1: "VIN_EXT_P", 2: "VIN_EXT_SH"},
+       "J11 VIN_EXT pins (decision of Thomas, 12/12/2026: fuse or PTC ~2 A). 12H1200C, the family of F1 (12H "
+       "datasheet): 2 A, 63 V DC, 50 A breaking at 63 V; 100 % carried 4 h min, 250 % opens in 5 s max, 300 % in "
+       "0.1-3 s. Holds the ~1.3 A of the shield budget (65 %), opens on a ribbon short whichever side feeds it. "
+       "No 1206 PTC rated for 24 V at JLCPCB (1206 PPTCs stop at 16 V), hence a one-shot fuse")
 for r, n in enumerate(SHIELD_IOS[:16] + SVC_SERIES, 78):      # R78-R100
     c.R(f"R{r}", "33", n, n + "_J", note="Series termination at the header" if r == 78 else "")
 for r, n in enumerate(SHIELD_IOS[16:], 197):                   # R197-R206
@@ -978,8 +1013,15 @@ for i, (u, rin, d, rpu) in enumerate((("U64", "R229", "D22", "R231"), ("U65", "R
         note="IF 0.84 mA at 5 V, 4.9 mA at 24 V: 111 mW, under half the 250 mW rating (163 mW at 28.8 V)")
     c.part(d, *SCHOTTKY[:3], SCHOTTKY[3], {1: n + "_LED", 2: "HANDLER_IN_COM"},
            "Antiparallel on the LED: a reversed input meets the diode, not the 6 V LED reverse rating")
-    c.R(rpu, "47k", "+3V3", n, note="70 µA to sink; typical opto current at 5 V input ~0.59 mA (CTR ~70 % at "
-        "0.84 mA, typical curve; no guaranteed minimum at this current)")
+    c.R(rpu, "47k", "+3V3", n, note="70 µA to sink when the input is active")
+    c.R(("R268", "R269")[i], "2.2k", n + "_LED", "HANDLER_IN_COM", note=(
+        "LED shunt: raises the activation threshold to ~3.3 V (decision of Thomas, 12/12/2026: 'cibler 3.3V plutôt "
+        "que 5V'). LTV-817S datasheet: VF ~1.0 V at 1 mA (fig. 4, 25 °C), ~0.9 V extrapolated at 0.1 mA; CTR 75 % "
+        "at 1 mA on the typical curve (fig. 5), ~60 % taken below (rank C guarantees >= 200 % at 5 mA where the "
+        "curve shows 118 %: the curve is the pessimistic side). Active = IC > 70 µA (47 kΩ), so IF ~0.12 mA: "
+        "threshold VF + (IF + VF / 2.2k) x 4.7k = 0.9 + 0.53 x 4.7 = 3.4 V typical; below ~2.7 V the LED gets "
+        "< 10 µA (inactive). 5 V input: 0.86 mA in R229, 0.44 mA in the shunt, 0.42 mA in the LED, IC ~0.27 mA "
+        "(3.9 x the 70 µA). 24 V: 4.9 mA, 4.4 mA in the LED. 0.5 mW in the shunt") if i == 0 else "")
 for i, (u, r) in enumerate(zip(("U66", "U67", "U68", "U69"), ("R233", "R234", "R235", "R236"))):
     n = f"HANDLER_OUT{i}"
     c.part(u, *OPTO, {1: n + "_LED", 2: "GND", 4: n + "_EXT", 3: "HANDLER_OUT_COM"},
@@ -1119,10 +1161,10 @@ c.decouple({
     "C43": "U11:71", "C44": "U11:106", "C45": "U11:33", "C46": "U11:32", "C47": "U11:95",
     # FPGA (FPGA_DECOUPLING: the pin each capacitor serves) and its 1.1 V / 2.5 V bucks
     **{ref: f"U13:{pin}" for ref, _, _, pin in FPGA_DECOUPLING},
-    "C51": "U14:4", "C52": "U71:4", "C170": "L6:2", "C171": "L6:2", "C172": "L7:2",
+    "C51": "U14:4", "C52": "U71:4", "C170": "L6:2", "C172": "L7:2",
     # USB3320C and its 1.8 V LDO
     "C61": "U16:1", "C62": "U16:5", "C63": "U15:28", "C64": "U15:30", "C65": "U15:20", "C66": "U15:21",
-    "C67": "U15:32",
+    "C67": "U15:32", "C173": "X1:4",
     # LAN8742A, magjack centre tap
     "C72": "U17:6", "C73": "U17:6", "C74": "U17:9", "C75": "U17:19", "C76": "U17:1", "C77": "U17:1",
     "C78": "J3:5",
@@ -1208,6 +1250,6 @@ for nets, f in (
           "TGT_TDI_3V3", "TGT_TDI_B", "TGT_TDI", "TGT_SWO_3V3", "TGT_SWO"], "50MHz"),
         ([n + s for n in SHIELD_IOS for s in ("", "_J")], "137.5MHz"),
         (["HSE_IN", "HSE_OUT", "ETH_XTAL1", "ETH_XTAL2", "ETH_XTAL2_Y"], "25MHz"),
-        (["PHY_REFCLK", "PHY_XO"], "24MHz")):
+        (["PHY_REFCLK"], "24MHz")):
     FREQ.update({n: f for n in nets})
 c.frequency(FREQ)

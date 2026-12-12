@@ -105,12 +105,12 @@ J_SHIELD_SVC,29,+5V_OUT,"2 A eFuse ceiling, 0.5 A per pin"
 J_SHIELD_SVC,30,+5V_OUT,"2 A eFuse ceiling, 0.5 A per pin"
 J_SHIELD_SVC,31,GND,
 J_SHIELD_SVC,32,GND,
-J_SHIELD_SVC,33,VIN_EXT_P,"10.8-24 V both ways, behind F1 and D1: from the shield supply into the probe ideal diode U1, or from J1 to the shield through F1; ~1.3 A max"
-J_SHIELD_SVC,34,VIN_EXT_P,as pin 33
-J_HANDLER,1,HANDLER_IN0_EXT,"5-24 V input to IN_COM, 4.7 kohm 1206 + optocoupler LED, isolated"
-J_HANDLER,2,HANDLER_IN1_EXT,"5-24 V input to IN_COM, 4.7 kohm 1206 + optocoupler LED, isolated"
+J_SHIELD_SVC,33,VIN_EXT_SH,"10.8-24 V both ways through F2 (2 A, 63 V), then F1 and D1: from the shield supply into the probe ideal diode U1, or from J1 to the shield; ~1.3 A max"
+J_SHIELD_SVC,34,VIN_EXT_SH,as pin 33
+J_HANDLER,1,HANDLER_IN0_EXT,"input to IN_COM, active from ~3.4 V typ (inactive below ~2.7 V), up to 24 V: 4.7 kohm 1206 + optocoupler LED shunted by 2.2 kohm, isolated"
+J_HANDLER,2,HANDLER_IN1_EXT,"as pin 1"
 J_HANDLER,3,HANDLER_IN_COM,"input common, isolated"
-J_HANDLER,4,HANDLER_OUT0_EXT,"open collector to OUT_COM, 35 V max, >= 10 mA, isolated"
+J_HANDLER,4,HANDLER_OUT0_EXT,"open collector to OUT_COM, 35 V max, >= 10 mA, isolated; resistive loads or PLC inputs, no inductive load, no reverse polarity"
 J_HANDLER,5,HANDLER_OUT1_EXT,"open collector to OUT_COM, 35 V max, >= 10 mA, isolated"
 J_HANDLER,6,HANDLER_OUT2_EXT,"open collector to OUT_COM, 35 V max, >= 10 mA, isolated"
 J_HANDLER,7,HANDLER_OUT3_EXT,"open collector to OUT_COM, 35 V max, >= 10 mA, isolated"
@@ -137,10 +137,7 @@ J_PROG,5,TGT_UART_TX,"ESP_RXD: target RX, probe output"
 J_PROG,6,TGT_IO0,"ESP_IO0 / BOOT, open drain, 2N7002"
 J_FIELD,1,FIELD_H,"CAN_H / RS-485 A, NUP2105L ESD, 120 ohm termination by switch"
 J_FIELD,2,FIELD_L,CAN_L / RS-485 B
-J_FIELD,3,GND,"signal ground, pluggable 3.81 mm"
-J_CONSOLE,1,GND,
-J_CONSOLE,2,BOOT0,CTS of the FTDI cable: BOOT0 test pad
-J_CONSOLE,3,J6_VCC,"5 V from the cable, powers the board through D8"
-J_CONSOLE,4,CONSOLE_RX,"TXD of the cable: UART8 RX (PE0), FT pin: 5 V tolerant only with VDD on (DS13313 table 9)"
-J_CONSOLE,5,CONSOLE_TX,RXD of the cable: UART8 TX (PE1); not a ROM bootloader port (AN2606)
-J_CONSOLE,6,J6_RST,RTS of the cable: pulls NRST low through D9
+J_FIELD,3,GND,"signal ground; J9, KF2EDGR-3.5-3P pluggable 3.5 mm, silkscreen FIELD (same family and pole count as J_CONSOLE)"
+J_CONSOLE,1,GND,"J6, KF2EDGR-3.5-3P pluggable 3.5 mm at the board edge, silkscreen CONSOLE (same family and pole count as J_FIELD); an external port (PC adapter, target, HIL devices)"
+J_CONSOLE,2,CONSOLE_RX,"RXD into the probe: UART8 RX (PE0) through 100 ohm (R270), ESD (U72); FT pin: 5 V accepted while the probe is powered (DS13313 table 9)"
+J_CONSOLE,3,CONSOLE_TX,"TXD from the probe: UART8 TX (PE1) through 100 ohm (R271), ESD (U72); not a ROM bootloader port (AN2606)"

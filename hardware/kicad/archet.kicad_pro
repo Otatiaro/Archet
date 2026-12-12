@@ -527,10 +527,6 @@
       },
       {
         "netclass": "PWR_1A",
-        "pattern": "/Core MCU/J6_VCC"
-      },
-      {
-        "netclass": "PWR_1A",
         "pattern": "/Core MCU/VDDA"
       },
       {
@@ -632,6 +628,10 @@
       {
         "netclass": "PWR_3A",
         "pattern": "/Shield supply/SH5V_RAW"
+      },
+      {
+        "netclass": "PWR_3A",
+        "pattern": "/Shield/VIN_EXT_SH"
       },
       {
         "netclass": "PWR_1A",

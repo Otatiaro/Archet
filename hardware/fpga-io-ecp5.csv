@@ -9,11 +9,11 @@ TGT_OUT_DIR,tgt_out_dir,target,0,,141,,out,NONE,,J_TARGET,SWCLK / TDI translator
 TGT_UART_TX_3V3,tgt_uart_tx,target,0,,142,,out,,,J_TARGET,
 TGT_UART_RX_3V3,tgt_uart_rx,target,0,,143,,in,NONE,,J_TARGET,
 TGT_UART_DIR,tgt_uart_dir,target,0,,128,PCLKT0_0,out,NONE,,J_TARGET,UART TX translator direction
-TGT_IO0_3V3,tgt_io0,target_slow,1,,110,,out,NONE,,J_TARGET,2N7002
-TGT_NRST_3V3,tgt_nrst,target_slow,1,,111,,out,NONE,,J_TARGET,2N7002
+TGT_IO0_3V3,tgt_io0,target_slow,1,,110,,out,NONE,,J_TARGET,AO3400A gate
+TGT_NRST_3V3,tgt_nrst,target_slow,1,,111,,out,NONE,,J_TARGET,AO3400A gate
 TGT_NRST_IN,tgt_nrst_in,target_slow,1,,112,,in,NONE,,J_TARGET,nRST read back
 TGT_RTCK_3V3,tgt_rtck,target_slow,1,,113,,in,NONE,,J_TARGET,STDC14 pin 9
-TGT_DETECT_N,tgt_detect_n,target_slow,1,,114,,in,NONE,,J_TARGET,STDC14 pin 11 GNDDetect: low when a target is seated
+TGT_DETECT_N,tgt_detect_n,target_slow,1,,114,,io,NONE,,J_TARGET,"STDC14 pin 11 GNDDetect: low when a target is seated; driven low on firmware request, 0.3 V through R192 against R191"
 SHIELD_UART_TX,shield_uart_tx,shield_svc,1,,115,,out,NONE,,J_SHIELD_SVC,"shield UART, 33 Ohm"
 SHIELD_UART_RX,shield_uart_rx,shield_svc,1,,116,,in,UP,,J_SHIELD_SVC,"shield UART, 33 Ohm"
 SHIELD_SDA,shield_sda,shield_svc,1,,117,,io,NONE,,J_SHIELD_SVC,"I2C, open drain"
@@ -86,7 +86,7 @@ SHIELD_IO24,shield_io[24],shield_io_b7,7,,13,,io,,,J_SHIELD_IO,"33 Ohm series, E
 SHIELD_IO25,shield_io[25],shield_io_b7,7,,11,VREF1_7,io,,,J_SHIELD_IO,"33 Ohm series, ESD"
 SPARE_7_0,,spare,7,,14,PCLKC7_0,io,,,"test point, bottom side",
 HANDLER_OUT3,handler_out[3],handler_out,8,,39,D5/MISO2/IO5,out,,12,J_HANDLER,optocoupler LED
-BUZZER,buzzer,ui,8,,40,D7/IO7,out,NONE,,front panel,"2N7002 gate, pulled down, PWM"
+BUZZER,buzzer,ui,8,,40,D7/IO7,out,NONE,,front panel,"AO3400A gate, pulled down, PWM"
 GO_BTN,go,ui,8,,41,D4/MOSI2/IO4,in,NONE,,front panel,"GO button, also BOOT0 through R24"
 LED_LINK,led_link,ui,8,,44,D6/IO6,out,,,front panel,"active low, 1 kOhm"
 LED_SPARE,led_spare,ui,8,,45,D3/IO3,out,,,front panel,"active low, 1 kOhm"

@@ -20,6 +20,8 @@ on:
       - "hardware/gen/symbols.py"
       - "hardware/gen/test_fpga_pins.py"
       - "hardware/kicad/core_mcu.kicad_sch"
+      - "hardware/kicad/core_fpga.kicad_sch"
+      - "hardware/lib/kicadgen/**"
   pull_request:
     paths:
       - "fpga/**"
@@ -32,6 +34,8 @@ on:
       - "hardware/gen/symbols.py"
       - "hardware/gen/test_fpga_pins.py"
       - "hardware/kicad/core_mcu.kicad_sch"
+      - "hardware/kicad/core_fpga.kicad_sch"
+      - "hardware/lib/kicadgen/**"
   workflow_dispatch:
 
 permissions:

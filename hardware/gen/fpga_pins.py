@@ -9,8 +9,9 @@ Two things are kept apart:
   is checked (bank, clock input, reserved pins, duplicates), never moved. Only a signal new to the CSV gets a pin
   proposed. The router may later exchange equivalent pins: its table (<board>.swaps.tsv, format "pin-swaps 1",
   written by Cordeau) is applied to the CSV with --swaps; the schematic and the LPF are then regenerated from it.
-  The same table carries the exchanges of the MCU (U11, BUS_CS*): --swaps applies them to hardware/mcu-pins.csv
-  (swaps.py, shared with this file), then pincheck.py checks that list.
+  Each exchange is checked against the Swap / Swap_Pins fields of U13 on the committed sheet (swaps.py), then the
+  result goes through the pin rules again (assign) before anything is written. The same table carries the exchanges
+  of the MCU (U11, BUS_CS*): --swaps applies them to hardware/mcu-pins.csv, then pincheck.py checks that list.
 
 Package data: the prjtrellis database of the OSS CAD Suite (iodb.json, TQFP144 column), cross-checked against the
 pin table of the U13 symbol (symbols.py, from Lattice FPGA-SC-02033 rev 2.0). The database is found through
@@ -254,17 +255,18 @@ def assign(io, previous):
     return got, errors, notes
 
 
-def apply_swaps(rows, pins, groups):
-    """Rows of U13 of a pin-swap table (swaps.read) applied to {signal: pin}: swaps.exchange, plus the bank of each
-    new pin checked against the package."""
-    new, errors = swaps.exchange(rows, {s: str(p) for s, p in pins.items()}, net_at_pin, groups.get)
-    new = {s: int(p) for s, p in new.items()}
-    bank = {s.name: s.bank for s in INTENT}
-    io = package()
-    for s, p in new.items():
-        if p != pins[s] and p not in {q for q, _ in io[bank[s]]}:
-            errors.append(f"{s}: pin {p} is not in bank {bank[s]}")
-    return new, errors
+def apply_swaps(rows, pins, sheet=swaps.FPGA_SHEET):
+    """Rows of U13 of a pin-swap table (swaps.read) applied to {signal: pin}, checked as the MCU is: the pins and
+    classes against the Swap_Pins of U13 on the sheet, the groups from its Swap patterns (the router's rules). The
+    bank, clock and reserved-pin rules are checked afterwards by assign() on the result (main)."""
+    patterns, classes = swaps.part_fields(sheet, REFERENCE)
+    errors = swaps.precheck(rows, REFERENCE, classes)
+    if errors:
+        return dict(pins), errors
+    group = swaps.pattern_group(patterns)
+    new, errors = swaps.exchange(rows, {s: str(p) for s, p in pins.items()}, net_at_pin,
+                                 lambda s: group(net_at_pin(s)))
+    return {s: int(p) for s, p in new.items()}, errors
 
 
 def rows_for(io, got):
@@ -295,6 +297,8 @@ def main(argv=None):
     ap.add_argument("--swaps", help="Cordeau pin-swap table (<board>.swaps.tsv) to apply: U13 rows to --csv, U11 "
                                     "rows to --mcu-csv")
     ap.add_argument("--mcu-csv", default=swaps.MCU_CSV, help="MCU pin list (default: hardware/mcu-pins.csv)")
+    ap.add_argument("--fpga-sheet", default=swaps.FPGA_SHEET, help="sheet carrying the Swap fields of U13 (tests)")
+    ap.add_argument("--mcu-sheet", default=swaps.MCU_SHEET, help="sheet carrying U11 and its fields (tests)")
     a = ap.parse_args(argv)
     io = package()
     previous = {r["signal"]: int(r["pin"]) for r in read_csv(a.csv) if r["port"]}
@@ -302,16 +306,23 @@ def main(argv=None):
     mcu_rows = None
     if a.swaps and not errors:
         table = swaps.read(a.swaps)
-        groups = {s.name: s.group for s in INTENT}
-        got, errors = apply_swaps(table.get(REFERENCE, []), got, groups)
+        errors = [f"{r}: no part with a Swap field of that reference on this board" for r in sorted(table)
+                  if r not in (REFERENCE, swaps.MCU_REF)]
+        got, fpga_errors = apply_swaps(table.get(REFERENCE, []), got, a.fpga_sheet)
+        errors += [f"{REFERENCE}: {e}" for e in fpga_errors]
+        if not fpga_errors:                          # the result meets the pin rules (bank, clock, reserved, twice)
+            errors += [f"{REFERENCE}: after the swaps, {e}" for e in assign(io, got)[1]]
         moved = sorted(s for s in got if got[s] != previous.get(s))
+        mcu_moved = []
         if table.get(swaps.MCU_REF):
-            mcu_rows, mcu_moved, mcu_errors = swaps.apply_mcu(table[swaps.MCU_REF], a.mcu_csv)
+            mcu_rows, mcu_moved, mcu_errors = swaps.apply_mcu(table[swaps.MCU_REF], a.mcu_csv, a.mcu_sheet)
             errors += [f"{swaps.MCU_REF}: {e}" for e in mcu_errors]
-            notes.append(f"{swaps.MCU_REF} swaps: {len(mcu_moved)} nets moved"
-                         + (f" ({', '.join(mcu_moved)})" if mcu_moved else ""))
         if not errors:
-            notes.append(f"swaps applied: {len(moved)} signals moved" + (f" ({', '.join(moved)})" if moved else ""))
+            notes.append(f"{REFERENCE} swaps applied: {len(moved)} signals moved"
+                         + (f" ({', '.join(moved)})" if moved else ""))
+            if mcu_rows is not None:
+                notes.append(f"{swaps.MCU_REF} swaps applied: {len(mcu_moved)} nets moved"
+                             + (f" ({', '.join(mcu_moved)})" if mcu_moved else ""))
     for n in notes:
         print(n)
     for bank in sorted(io):

@@ -121,8 +121,8 @@ SE_50R = (["ULPI_CK", "ULPI_DIR", "ULPI_NXT", "ULPI_DIR_PHY", "ULPI_NXT_PHY", "U
           + [f"ULPI_D{i}" for i in range(8)]
           + ["FLASH_CLK", "FLASH_NCS"] + [f"FLASH_IO{i}" for i in range(4)]
           + ["RMII_REF_CLK", "RMII_CRS_DV", "RMII_TX_EN", "RMII_TXD0", "RMII_TXD1", "RMII_RXD0", "RMII_RXD1",
-             "PHY_REFCLK", "FPGA_REFCLK", "FPGA_CCLK", "FPGA_CCLK_IN", "FPGA_MOSI", "FPGA_MISO"])
-FMC_50R = (["FMC_CLK", "FMC_NE1", "FMC_NL", "FMC_NOE", "FMC_NWE", "FMC_NWAIT"] + [f"FMC_AD{i}" for i in range(16)])
+             "PHY_REFCLK", "FPGA_REFCLK", "FPGA_REFCLK_IN", "FPGA_CCLK", "FPGA_CCLK_IN", "FPGA_MOSI", "FPGA_MISO"])
+FMC_50R = (["FMC_CLK", "FMC_CLK_IN", "FMC_NE1", "FMC_NL", "FMC_NOE", "FMC_NWE", "FMC_NWAIT"] + [f"FMC_AD{i}" for i in range(16)])
 ASSIGN = {"PWR_1A": PWR_1A, "PWR_3A": PWR_3A, "FIELD": FIELD, "HANDLER": HANDLER, "POE": POE, "USB_90R": USB_90R,
           "ETH_100R": ETH_100R, "SE_50R": SE_50R, "FMC_50R": FMC_50R}
 

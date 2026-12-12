@@ -27612,7 +27612,7 @@
 			)
 		)
 	)
-	(global_label "FPGA_REFCLK"
+	(global_label "FPGA_REFCLK_IN"
 		(shape input)
 		(at 411.48 129.54 0)
 		(fields_autoplaced yes)
@@ -27622,7 +27622,7 @@
 			)
 			(justify left)
 		)
-		(uuid "5ea83bb1-6cea-5443-b4b8-0999059d148f")
+		(uuid "429ae302-f83c-5ac6-99e1-9b0d65d8515b")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 411.48 129.54 0)
 			(effects
@@ -27981,7 +27981,7 @@
 			)
 		)
 	)
-	(global_label "FMC_CLK"
+	(global_label "FMC_CLK_IN"
 		(shape input)
 		(at 350.52 129.54 180)
 		(fields_autoplaced yes)
@@ -27991,7 +27991,7 @@
 			)
 			(justify right)
 		)
-		(uuid "d501e6e6-a7e9-57b5-b566-327cfb254e4b")
+		(uuid "b4ac5636-24ae-5a52-a9d9-330325320a3e")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 350.52 129.54 0)
 			(effects
@@ -31906,7 +31906,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10k"
+		(property "Value" "4.7k"
 			(at 281.94 321.31 90)
 			(effects
 				(font
@@ -31935,7 +31935,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "HOLDN high: no suspend. Lattice publishes no value for HOLDN in slave SPI (TN-02039 table 6.3); 10 kΩ, the value of the consigne"
+		(property "Description" "HOLDN high: no suspend. TN-02039 v2.6 contradicts itself: table 4.5 (p. 14) gives HOLDN a pull-up, section 4.7.1 (p. 18) a weak pull-down outside MSPI with 4.7-10 kΩ recommended. Against a 150 µA pull-down (DS-02012 table 3.7), 10 kΩ gives 1.8 V (< VIH 2.0 V), 4.7 kΩ 2.6 V"
 			(at 280.67 318.77 90)
 			(effects
 				(font
@@ -31945,7 +31945,7 @@
 				(hide yes)
 			)
 		)
-		(property "LCSC" "C25744"
+		(property "LCSC" "C25900"
 			(at 280.67 318.77 90)
 			(effects
 				(font
@@ -32074,7 +32074,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "CCLK series termination. Layout: at the MCU pin (PC10, SPI3_SCK). TN-02038 table 6.2 note 1: 22-80 Ω, near the TX side. No CCLK pull-up: the 1 kΩ of TN-02039 table 4.5 note 6 is for MCLK in master SPI (figure 6.1); in slave SPI CCLK is an input with a weak pull-up (table 6.3) and SN held high by R184 makes the FPGA ignore it (decision of 11/12/2026)"
+		(property "Description" "CCLK series termination. Layout: at the MCU pin (PC10, SPI3_SCK). TN-02038 table 6.2 note 1: 22-80 Ω, near the TX side. No CCLK pull-up (decision of 11/12/2026), against TN-02038 v2.1 table 6.2 (MCLK/CCLK: 510 Ω-1 kΩ pull-up to VCCIO8) and figure 6.2 (SRAM via SPI from a host, 1 kΩ on CCLK), and TN-02039 table 4.5 note 6: in slave SPI the MCU drives CCLK push-pull (SPI3_SCK) whenever SN is low; with the MCU pin high-Z, R184 holds SN high and the FPGA ignores CCLK (TN-02039 table 6.3 note 1); a 1 kΩ pull-up would draw 3.3 mA from PC10 at its SPI mode 0 idle low"
 			(at 275.59 328.93 90)
 			(effects
 				(font
@@ -32205,7 +32205,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "FPGA held in initialization (configuration cleared, IOs tristated) while the MCU pin is high-Z. PROGRAMN 'always has an active pull-up' (DS-02012 pin description), 150 µA at most (table 3.7 IPU): 0.15 V across 1 kΩ, under VIL. TN-02038 table 6.2 gives a 4.7 kΩ pull-up, for a board that boots on its own from a flash; here the MCU loads the bitstream, so the FPGA stays cleared until the MCU drives PROGRAMN (decision of 11/12/2026)"
+		(property "Description" "FPGA held in initialization (configuration cleared, IOs tristated) while the MCU pin is high-Z. PROGRAMN 'always has an active pull-up' (DS-02012 pin description), 150 µA at most (table 3.7 IPU): 0.15 V across 1 kΩ, under VIL. TN-02038 table 6.2 gives a 4.7 kΩ pull-up, for a board that boots on its own from a flash; here the MCU loads the bitstream, so the FPGA stays cleared until the MCU drives PROGRAMN (decision of 11/12/2026). Firmware rule: hold PROGRAMN low longer than tINITL, then wait for INITN high before any new pulse (TN-02039 4.6.2 p. 15: no falling edge on PROGRAMN during initialization)"
 			(at 271.78 340.36 0)
 			(effects
 				(font
@@ -33929,8 +33929,88 @@
 		)
 	)
 	(symbol
+		(lib_id "Connector:TestPoint")
+		(at 523.24 354.33 270)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(dnp no)
+		(uuid "18edcbe8-0517-5bd4-b153-5a08300fe2dd")
+		(property "Reference" "TP14"
+			(at 528.32 354.33 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "VCCIO8"
+			(at 528.32 356.87 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm"
+			(at 523.24 354.33 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 523.24 354.33 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Description" "JTAG rescue pad: VCCIO8 reference and PROGRAMN (TN-02038 section 6)"
+			(at 523.24 354.33 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "LCSC" ""
+			(at 523.24 354.33 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "214bee7c-43be-541f-9ae1-f7f550a3b233")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/1d710fd0-5cc4-5fda-9555-ac3f8e522666"
+					(reference "TP14")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "power:+3V3")
-		(at 386.08 260.35 0)
+		(at 518.16 354.33 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -33938,6 +34018,154 @@
 		(dnp no)
 		(uuid "7945e32f-63dc-5267-954d-1beecfed45bb")
 		(property "Reference" "#PWRCOR37"
+			(at 518.16 354.33 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "+3V3"
+			(at 518.16 350.52 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 518.16 354.33 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "c4bb1c6b-9fe5-56db-8caf-35dddc33a75a")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/1d710fd0-5cc4-5fda-9555-ac3f8e522666"
+					(reference "#PWRCOR37")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(global_label "FPGA_PROGRAMN"
+		(shape passive)
+		(at 236.22 351.79 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "7941287c-4858-57d6-a81d-edeedbfdd06e")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 236.22 351.79 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Connector:TestPoint")
+		(at 254 351.79 270)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(dnp no)
+		(uuid "365ce7f6-4180-50f1-bdb0-bd505dc2a8e0")
+		(property "Reference" "TP15"
+			(at 259.08 351.79 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "PROGRAMN"
+			(at 259.08 354.33 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm"
+			(at 254 351.79 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 254 351.79 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 254 351.79 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "LCSC" ""
+			(at 254 351.79 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "a71ecc32-d580-5ecd-9fed-d8718e98aff9")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/1d710fd0-5cc4-5fda-9555-ac3f8e522666"
+					(reference "TP15")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+3V3")
+		(at 386.08 260.35 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "815bf24d-422a-5aa5-b4f2-c5096169e34b")
+		(property "Reference" "#PWRCOR38"
 			(at 386.08 260.35 0)
 			(effects
 				(font
@@ -33964,12 +34192,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "c4bb1c6b-9fe5-56db-8caf-35dddc33a75a")
+			(uuid "f0fe0565-fd7f-5e69-be78-707bb3e760ae")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/1d710fd0-5cc4-5fda-9555-ac3f8e522666"
-					(reference "#PWRCOR37")
+					(reference "#PWRCOR38")
 					(unit 1)
 				)
 			)
@@ -34075,8 +34303,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "815bf24d-422a-5aa5-b4f2-c5096169e34b")
-		(property "Reference" "#PWRCOR38"
+		(uuid "182920ad-b3bd-5be8-bc86-a504a76b2fa2")
+		(property "Reference" "#PWRCOR39"
 			(at 355.6 273.05 0)
 			(effects
 				(font
@@ -34103,12 +34331,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "f0fe0565-fd7f-5e69-be78-707bb3e760ae")
+			(uuid "3ca97b53-2a92-5317-877c-1d4c6cdcc438")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/1d710fd0-5cc4-5fda-9555-ac3f8e522666"
-					(reference "#PWRCOR38")
+					(reference "#PWRCOR39")
 					(unit 1)
 				)
 			)
@@ -34214,8 +34442,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "182920ad-b3bd-5be8-bc86-a504a76b2fa2")
-		(property "Reference" "#PWRCOR39"
+		(uuid "ffdcb51d-250a-5213-b646-76c9e68a7448")
+		(property "Reference" "#PWRCOR40"
 			(at 370.84 273.05 0)
 			(effects
 				(font
@@ -34242,18 +34470,18 @@
 			)
 		)
 		(pin "1"
-			(uuid "3ca97b53-2a92-5317-877c-1d4c6cdcc438")
+			(uuid "869d472e-ed71-5712-8ece-b1493ca0b4ea")
 		)
 		(instances
 			(project "archet"
 				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/1d710fd0-5cc4-5fda-9555-ac3f8e522666"
-					(reference "#PWRCOR39")
+					(reference "#PWRCOR40")
 					(unit 1)
 				)
 			)
 		)
 	)
-	(text "Slave SPI (FPGA-TN-02039 v2.6): CFGMDN[2:0] = 001 (table 4.6): CFG_0 high through R183 (4.7 kΩ, 4.6.1),\nCFG_1 and CFG_2 grounded (< 500 Ω for a 0; TN-02038 table 6.2: 0 = GND). SN 4.7 kΩ pull-up (table 6.3 note 1);\nHOLDN 10 kΩ pull-up (no value published). INITN 4.7 kΩ (TN-02038 table 6.2), DONE 4.7 kΩ (open drain, 4.6.4).\nINITN: R252 1 kΩ series at PC11: limits the current if the ROM bootloader drives PC11 (SPI3 MISO, AN2606)\nwhile the ECP5 holds INITN low (3.3 mA); the MCU only reads INITN.\nDOUT (pin 51) drives high from power-up (4.7.2): left open, never reused; MISO, MOSI, SN, HOLDN never reused.\nCCLK: R26 33 Ω series at the MCU pin PC10 (TN-02038 table 6.2 note 1: 22-80 Ω, near the TX side). No CCLK\npull-up: the 1 kΩ of TN-02039 table 4.5 note 6 is for MCLK in master SPI (figure 6.1); in slave SPI CCLK is an\ninput with a weak pull-up (table 6.3) and SN, held high by R184, makes the FPGA ignore it. 60 MHz max (DS-02012).\nPROGRAMN: R27 1 kΩ to ground keeps the FPGA cleared until the MCU drives it (internal pull-up 150 µA max:\n0.15 V). TN-02038 table 6.2 gives a 4.7 kΩ pull-up, for a board that boots on its own from a flash.\nJTAG (TN-02038 table 6.1): TDI, TMS, TDO 4.7 kΩ to VCCIO8, TCK 4.7 kΩ to ground; pads TP1-TP4 and a ground\npad TP5, bottom side: solder a wire, no connector."
+	(text "Slave SPI (FPGA-TN-02039 v2.6): CFGMDN[2:0] = 001 (table 4.6): CFG_0 high through R183 (4.7 kΩ, 4.6.1),\nCFG_1 and CFG_2 grounded (< 500 Ω for a 0; TN-02038 table 6.2: 0 = GND). SN 4.7 kΩ pull-up (table 6.3 note 1);\nHOLDN 4.7 kΩ pull-up (table 4.5 says pull-up, 4.7.1 weak pull-down: 4.7 kΩ gives 2.6 V against 150 µA).\nINITN 4.7 kΩ (TN-02038 table 6.2), DONE 4.7 kΩ (open drain, 4.6.4).\nINITN: R252 1 kΩ series at PC11: limits the current if the ROM bootloader drives PC11 (SPI3 MISO, AN2606)\nwhile the ECP5 holds INITN low (3.3 mA); the MCU only reads INITN.\nDOUT (pin 51) drives high from power-up (4.7.2): left open, never reused; MISO, MOSI, SN, HOLDN never reused.\nCCLK: R26 33 Ω series at the MCU pin PC10 (TN-02038 table 6.2 note 1: 22-80 Ω, near the TX side). No CCLK\npull-up, against TN-02038 table 6.2 and figure 6.2 (510 Ω-1 kΩ): the MCU drives CCLK push-pull whenever SN is\nlow; with its pin high-Z, R184 holds SN high and the FPGA ignores CCLK (TN-02039 table 6.3). 60 MHz max (DS-02012).\nPROGRAMN: R27 1 kΩ to ground keeps the FPGA cleared until the MCU drives it (internal pull-up 150 µA max:\n0.15 V). TN-02038 table 6.2 gives a 4.7 kΩ pull-up, for a board that boots on its own from a flash.\nFirmware: PROGRAMN low longer than tINITL, then wait for INITN high before a new pulse (TN-02039 4.6.2).\nJTAG (TN-02038 table 6.1): TDI, TMS, TDO 4.7 kΩ to VCCIO8, TCK 4.7 kΩ to ground; pads TP1-TP4, ground pad\nTP5, VCCIO8 and PROGRAMN pads (section 6), bottom side: solder a wire, no connector."
 		(exclude_from_sim no)
 		(at 228.6 365.76 0)
 		(effects
@@ -35257,6 +35485,28 @@
 			(type default)
 		)
 		(uuid "d2f3291b-ed5c-5ad8-8b0e-ac0e6237c05c")
+	)
+	(wire
+		(pts
+			(xy 523.24 354.33)
+			(xy 518.16 354.33)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0b3956ac-da1b-5103-a41c-0513547063b7")
+	)
+	(wire
+		(pts
+			(xy 236.22 351.79)
+			(xy 254 351.79)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f62ebd62-eefc-5f96-a4e9-3bdc86387e32")
 	)
 	(wire
 		(pts

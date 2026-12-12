@@ -791,6 +791,10 @@
       },
       {
         "netclass": "FMC_50R",
+        "pattern": "FMC_CLK_IN"
+      },
+      {
+        "netclass": "FMC_50R",
         "pattern": "FMC_NE1"
       },
       {
@@ -824,6 +828,10 @@
       {
         "netclass": "SE_50R",
         "pattern": "FPGA_REFCLK"
+      },
+      {
+        "netclass": "SE_50R",
+        "pattern": "FPGA_REFCLK_IN"
       },
       {
         "netclass": "HANDLER",

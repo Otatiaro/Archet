@@ -32902,7 +32902,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "Pads only, FTDI cable pinout: 1 GND, 2 CTS (BOOT0 test pad), 3 VCC 5 V, 4 TXD, 5 RXD, 6 RTS. Console UART8 PE0 (RX) / PE1 (TX), FT pins: 5 V cables accepted. Not a ROM bootloader port (AN2606)"
+		(property "Description" "Pads only, FTDI cable pinout: 1 GND, 2 CTS (BOOT0 test pad), 3 VCC 5 V, 4 TXD, 5 RXD, 6 RTS. Console UART8 PE0 (RX) / PE1 (TX), FT pins: 5 V cables accepted while the board is powered only (DS13313 table 9: 5 V tolerance needs VDD on). Not a ROM bootloader port (AN2606)"
 			(at 447.04 205.74 0)
 			(effects
 				(font

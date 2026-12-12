@@ -25733,7 +25733,7 @@
 		)
 		(uuid "933a2c2c-e93d-5895-a3e6-a179a34c22f8")
 	)
-	(text "FPGA signals on the left, 33 Ω at the header on every line the probe can drive (_J: header\nside). I²C, reset (open drain) and presence go straight, with their pull-ups. ESD on all 37 lines.\nPinout: hardware/connectors.csv. +3V3_OUT and +5V_OUT: shield power sheet."
+	(text "FPGA signals on the left, 33 Ω between the FPGA and the ESD on every line (_J: header side).\nI²C, reset (open drain) and presence: 33 Ω on the FPGA side of their pull-ups. ESD on all 37 lines.\nPinout: hardware/connectors.csv. +3V3_OUT and +5V_OUT: shield power sheet."
 		(exclude_from_sim no)
 		(at 20.32 25.4 0)
 		(effects
@@ -29942,7 +29942,7 @@
 		)
 		(uuid "4696d4b1-837a-5bf9-9752-dc1289c04099")
 	)
-	(text "Series 33 Ω at the header: IO 0-15 R78-R93, IO 16-25 R197-R206,\nservices R94-R100."
+	(text "Series 33 Ω at the header: IO 0-15 R78-R93, IO 16-25 R197-R206,\nservices R94-R100; I²C, reset, presence R263-R266 (below)."
 		(exclude_from_sim no)
 		(at 25.4 40.64 0)
 		(effects
@@ -29953,6 +29953,88 @@
 			(justify left top)
 		)
 		(uuid "88b15d3e-0364-5720-89e6-481d547facb8")
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 55.88 289.56 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "55d94c36-dcaf-5abb-a984-cbd5085b47bf")
+		(property "Reference" "R263"
+			(at 53.34 287.02 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "33"
+			(at 58.42 287.02 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 55.88 289.56 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 55.88 289.56 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Description" "Series 33 Ω on the I2C, reset and presence lines, FPGA side of the pull-ups"
+			(at 55.88 289.56 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C25105"
+			(at 55.88 289.56 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "194edcbb-2645-5502-afae-b9de91d1347d")
+		)
+		(pin "2"
+			(uuid "a2806f31-bc15-567d-ba09-e7a2d2670c4b")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/a50de6e4-a674-5212-922a-b242457c6848"
+					(reference "R263")
+					(unit 1)
+				)
+			)
+		)
 	)
 	(global_label "SHIELD_SCL"
 		(shape bidirectional)
@@ -29975,26 +30057,15 @@
 			)
 		)
 	)
-	(global_label "SHIELD_SCL"
-		(shape bidirectional)
+	(label "SHIELD_SCL_J"
 		(at 86.36 289.56 0)
-		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left)
+			(justify left bottom)
 		)
-		(uuid "a15c35e7-f174-5ceb-9eeb-b78586776f13")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 86.36 289.56 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
+		(uuid "0f935f11-ab6f-55d5-b6a1-db79ec9caa0a")
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -30099,6 +30170,88 @@
 			)
 		)
 	)
+	(symbol
+		(lib_id "Device:R")
+		(at 55.88 307.34 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "3cfe1707-54dc-58aa-b2cb-aa676e32ef6d")
+		(property "Reference" "R264"
+			(at 53.34 304.8 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "33"
+			(at 58.42 304.8 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 55.88 307.34 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 55.88 307.34 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 55.88 307.34 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C25105"
+			(at 55.88 307.34 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "f3773fcc-4725-5c89-99e1-2f7628e4d67e")
+		)
+		(pin "2"
+			(uuid "fafafaf1-d380-57a0-85fb-81a1b9212d2b")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/a50de6e4-a674-5212-922a-b242457c6848"
+					(reference "R264")
+					(unit 1)
+				)
+			)
+		)
+	)
 	(global_label "SHIELD_SDA"
 		(shape bidirectional)
 		(at 45.72 307.34 180)
@@ -30120,26 +30273,15 @@
 			)
 		)
 	)
-	(global_label "SHIELD_SDA"
-		(shape bidirectional)
+	(label "SHIELD_SDA_J"
 		(at 86.36 307.34 0)
-		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left)
+			(justify left bottom)
 		)
-		(uuid "a32d8a21-dd48-560f-881b-7117ab772b5f")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 86.36 307.34 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
+		(uuid "90f753be-4405-55d8-8dff-23af825e9715")
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -30244,6 +30386,88 @@
 			)
 		)
 	)
+	(symbol
+		(lib_id "Device:R")
+		(at 55.88 325.12 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "828d4a1f-2479-5ddb-b366-ff9c72a31ab0")
+		(property "Reference" "R265"
+			(at 53.34 322.58 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "33"
+			(at 58.42 322.58 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 55.88 325.12 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 55.88 325.12 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 55.88 325.12 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C25105"
+			(at 55.88 325.12 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "a9d685c3-4a09-50e2-99d8-5b23b06e6e1d")
+		)
+		(pin "2"
+			(uuid "d5225d83-3fb3-5c09-990d-5786e8686ace")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/a50de6e4-a674-5212-922a-b242457c6848"
+					(reference "R265")
+					(unit 1)
+				)
+			)
+		)
+	)
 	(global_label "SHIELD_RESET_N"
 		(shape output)
 		(at 45.72 325.12 180)
@@ -30265,26 +30489,15 @@
 			)
 		)
 	)
-	(global_label "SHIELD_RESET_N"
-		(shape output)
+	(label "SHIELD_RESET_N_J"
 		(at 86.36 325.12 0)
-		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left)
+			(justify left bottom)
 		)
-		(uuid "875eb253-82f9-52bb-ba52-edfd8c1c6490")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 86.36 325.12 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
+		(uuid "f1df90d6-e54b-516b-bb1e-6171324557d6")
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -30389,6 +30602,88 @@
 			)
 		)
 	)
+	(symbol
+		(lib_id "Device:R")
+		(at 55.88 342.9 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "194cbc5c-fc8e-5dd6-ba16-71c0e747c3dd")
+		(property "Reference" "R266"
+			(at 53.34 340.36 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "33"
+			(at 58.42 340.36 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 55.88 342.9 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 55.88 342.9 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 55.88 342.9 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C25105"
+			(at 55.88 342.9 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "6a8e9dcd-3f79-5b1b-9030-8c1877516226")
+		)
+		(pin "2"
+			(uuid "1b484c06-b290-59d1-9d0f-4cbd31ea1809")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/a50de6e4-a674-5212-922a-b242457c6848"
+					(reference "R266")
+					(unit 1)
+				)
+			)
+		)
+	)
 	(global_label "SHIELD_PRESENT_N"
 		(shape input)
 		(at 45.72 342.9 180)
@@ -30410,26 +30705,15 @@
 			)
 		)
 	)
-	(global_label "SHIELD_PRESENT_N"
-		(shape input)
+	(label "SHIELD_PRESENT_N_J"
 		(at 86.36 342.9 0)
-		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left)
+			(justify left bottom)
 		)
-		(uuid "e54989e0-a146-5d32-9699-7821d5b8a3b3")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 86.36 342.9 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
+		(uuid "126f1879-d9d8-53ca-a01b-7dfbd37df40b")
 	)
 	(symbol
 		(lib_id "Device:R")
@@ -32077,26 +32361,15 @@
 		)
 		(uuid "c6e2f2bd-1447-50b5-a93a-9aaabfa5b9d8")
 	)
-	(global_label "SHIELD_SCL"
-		(shape bidirectional)
+	(label "SHIELD_SCL_J"
 		(at 259.08 104.14 0)
-		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left)
+			(justify left bottom)
 		)
-		(uuid "46c9d688-8992-5f0b-817e-ccdec0daefa9")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 259.08 104.14 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
+		(uuid "6ba92700-16ce-5f9e-8cb6-2d32b4d6ca41")
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -32251,68 +32524,35 @@
 			)
 		)
 	)
-	(global_label "SHIELD_SDA"
-		(shape bidirectional)
+	(label "SHIELD_SDA_J"
 		(at 223.52 137.16 180)
-		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify right)
+			(justify right bottom)
 		)
-		(uuid "bfffcad8-8764-5975-a34e-5b486f4e73bd")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 223.52 137.16 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
+		(uuid "d0ddd1da-4efa-5b54-817a-7d0b640a34af")
 	)
-	(global_label "SHIELD_RESET_N"
-		(shape output)
+	(label "SHIELD_RESET_N_J"
 		(at 223.52 142.24 180)
-		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify right)
+			(justify right bottom)
 		)
-		(uuid "97a1e464-c07d-5ad8-8457-1451f86b60bc")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 223.52 142.24 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
+		(uuid "eb769ec9-1d8b-5dd7-9093-8a9e5aff1c72")
 	)
-	(global_label "SHIELD_PRESENT_N"
-		(shape input)
+	(label "SHIELD_PRESENT_N_J"
 		(at 259.08 137.16 0)
-		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left)
+			(justify left bottom)
 		)
-		(uuid "1fd7b0bf-41d1-59fe-8813-eb1867b72e39")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 259.08 137.16 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
+		(uuid "a7e06759-3962-5357-9b02-67bfe18c8a68")
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -34640,47 +34880,25 @@
 		)
 		(uuid "5ff5ba6c-0f2d-56e4-8f21-b2b428d297f6")
 	)
-	(global_label "SHIELD_SCL"
-		(shape bidirectional)
+	(label "SHIELD_SCL_J"
 		(at 469.9 231.14 0)
-		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left)
+			(justify left bottom)
 		)
-		(uuid "47afc3e2-883a-5a20-9147-be9be0059361")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 469.9 231.14 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
+		(uuid "4f58c15b-6b73-55fd-8dcd-614083807cd9")
 	)
-	(global_label "SHIELD_SDA"
-		(shape bidirectional)
-		(at 492.76 233.68 0)
-		(fields_autoplaced yes)
+	(label "SHIELD_SDA_J"
+		(at 469.9 233.68 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left)
+			(justify left bottom)
 		)
-		(uuid "c4087224-068d-546a-adaa-d850835d188b")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 492.76 233.68 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
+		(uuid "9ea7ab4c-e4ac-5aaa-b66e-058595c1f4f7")
 	)
 	(label "SHIELD_SWCLK_J"
 		(at 469.9 236.22 0)
@@ -34722,47 +34940,25 @@
 		)
 		(uuid "50ab4397-6ec5-5aab-b206-7634f172394f")
 	)
-	(global_label "SHIELD_RESET_N"
-		(shape output)
+	(label "SHIELD_RESET_N_J"
 		(at 469.9 246.38 0)
-		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left)
+			(justify left bottom)
 		)
-		(uuid "6bc3ece4-f9e1-560a-8024-1d22f03597e8")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 469.9 246.38 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
+		(uuid "1a8d813f-9da5-50c0-a8a7-41a4ba5c371a")
 	)
-	(global_label "SHIELD_PRESENT_N"
-		(shape input)
-		(at 492.76 248.92 0)
-		(fields_autoplaced yes)
+	(label "SHIELD_PRESENT_N_J"
+		(at 469.9 248.92 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left)
+			(justify left bottom)
 		)
-		(uuid "6c16dc0e-0012-5c71-8fe9-3d15591396bc")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 492.76 248.92 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
+		(uuid "81224b2e-e2d4-5a32-b694-3250cfa848a0")
 	)
 	(global_label "+3V3_OUT"
 		(shape passive)
@@ -36049,13 +36245,24 @@
 	(wire
 		(pts
 			(xy 45.72 289.56)
+			(xy 52.07 289.56)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "eab0d3be-f1c5-5ef3-b1f9-dfe2af32564a")
+	)
+	(wire
+		(pts
+			(xy 59.69 289.56)
 			(xy 66.04 289.56)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "cff9d09b-f53c-5fd9-9df1-acfeb484d75f")
+		(uuid "e89b447b-7a22-5355-9fdd-2f18f6d3251e")
 	)
 	(wire
 		(pts
@@ -36093,13 +36300,24 @@
 	(wire
 		(pts
 			(xy 45.72 307.34)
+			(xy 52.07 307.34)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "fa154e76-52f4-5095-ad27-541f16523067")
+	)
+	(wire
+		(pts
+			(xy 59.69 307.34)
 			(xy 66.04 307.34)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "d8b49350-f51a-5755-a718-b7767a92e8ca")
+		(uuid "6a2908c4-affc-5ab8-8844-eaa240bbfbad")
 	)
 	(wire
 		(pts
@@ -36137,13 +36355,24 @@
 	(wire
 		(pts
 			(xy 45.72 325.12)
+			(xy 52.07 325.12)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a2e57109-ebf3-5a1d-a427-1be5bd19e009")
+	)
+	(wire
+		(pts
+			(xy 59.69 325.12)
 			(xy 66.04 325.12)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "d95f925a-6839-5ff8-844f-4596bb0527e2")
+		(uuid "1353519a-94da-56e4-8d76-3d41d320f9ad")
 	)
 	(wire
 		(pts
@@ -36181,13 +36410,24 @@
 	(wire
 		(pts
 			(xy 45.72 342.9)
+			(xy 52.07 342.9)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8b6e9437-f09f-59ca-a1e4-84150545edf3")
+	)
+	(wire
+		(pts
+			(xy 59.69 342.9)
 			(xy 66.04 342.9)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "2c9b77ce-dadb-5b2c-93dc-5dee5246660f")
+		(uuid "22e2e33e-6298-56bd-8aa9-467b3c121700")
 	)
 	(wire
 		(pts
@@ -37523,13 +37763,13 @@
 	(wire
 		(pts
 			(xy 464.82 233.68)
-			(xy 492.76 233.68)
+			(xy 469.9 233.68)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "e08a6c90-91ef-51e0-ad27-d34975bde333")
+		(uuid "c05bc564-6c37-568f-b0b1-9b07eb55299c")
 	)
 	(wire
 		(pts
@@ -37589,13 +37829,13 @@
 	(wire
 		(pts
 			(xy 464.82 248.92)
-			(xy 492.76 248.92)
+			(xy 469.9 248.92)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "545c7fec-78e1-53a9-8d0f-a5a74732ea50")
+		(uuid "aa676ea7-215d-5df5-8220-26e9ac505f80")
 	)
 	(wire
 		(pts

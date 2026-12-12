@@ -25815,7 +25815,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "Inactive (high) while the MCU pin is not configured; on +3V3_BUS, as the IRQ and I2C1 pulls: nothing back-powers the modules with the ribbon rail off"
+		(property "Description" "Inactive (high) while the MCU pin is not configured; on +3V3_BUS, as the IRQ and I2C2 pulls: nothing back-powers the modules with the ribbon rail off"
 			(at 57.15 53.34 90)
 			(effects
 				(font
@@ -28972,7 +28972,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "I2C1 at 100 kHz, ribbon and 12 modules: rise < 1 µs"
+		(property "Description" "I2C2 (PF0 / PF1) at 100 kHz, ribbon and 12 modules: rise < 1 µs"
 			(at 57.15 139.7 90)
 			(effects
 				(font

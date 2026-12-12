@@ -99,7 +99,7 @@ PD5,FMC_NWE,FMC_NWE,FMC,
 PC7,FMC_NE1,FMC_NE1,FMC,"FMC bank 1, synchronous multiplexed PSRAM mode"
 PC6,FMC_NWAIT,FMC_NWAIT,FMC,"flow control from the FPGA, kept (Thomas, 11/12/2026)"
 PB7,FMC_NL,FMC_NL,FMC,address valid: the FPGA latches the register address
-PA9,SPI2_SCK,BUS_SCK,BORNIER,8 MHz mode 0; also USART1_TX of the ROM bootloader: modules deselected by their CS pull-ups
+PA9,SPI2_SCK,BUS_SCK,BORNIER,"8 MHz mode 0; also USART1_TX of the ROM bootloader, driven from its initialization (AN2606 tables 143-144): +3V3_BUS is off then (EN pulled low), so no CS pull-up holds the modules, which are unpowered"
 PB14,SPI2_MISO,BUS_MISO,BORNIER,
 PB15,SPI2_MOSI,BUS_MOSI,BORNIER,
 PF1,I2C2_SCL,BUS_SCL,BORNIER,module EEPROMs

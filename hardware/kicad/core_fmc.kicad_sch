@@ -25733,7 +25733,7 @@
 		)
 		(uuid "1369bbd6-4763-5743-8211-a731bea382a8")
 	)
-	(text "FMC bank 1, synchronous multiplexed PSRAM mode, 16 bits (DS13313, RM0468): FMC_AD0-15, FMC_NL (address valid),\nFMC_NE1, FMC_NOE, FMC_NWE, FMC_NWAIT (kept, Thomas 11/12/2026), FMC_CLK continuous to PCLKT2_0 (pin 90):\n50 / 66.7 MHz without PLL, 100 MHz with PLL 2. Point to point, no part: the nets join the Core MCU and Core\nFPGA sheets by their global labels. Layout: this link is the reusable part of the routing (keep it compact).\nAlso between MCU and FPGA: FPGA_REFCLK (MCO2, 50 MHz, PLL 1 input pin 69), PPS, FPGA_IRQ, and the slave SPI\nconfiguration (FPGA_CCLK, FPGA_MOSI, FPGA_MISO, FPGA_SN, FPGA_PROGRAMN, FPGA_INITN, FPGA_DONE)."
+	(text "FMC bank 1, synchronous multiplexed PSRAM mode, 16 bits (DS13313, RM0468): FMC_AD0-15, FMC_NL (address valid),\nFMC_NE1, FMC_NOE, FMC_NWE, FMC_NWAIT (kept, Thomas 11/12/2026), FMC_CLK continuous to PCLKT2_0 (pin 90):\n50 / 66.7 MHz without PLL, 100 MHz with PLL 2. Point to point: the nets join the Core MCU and Core FPGA sheets\nby their global labels; parts: R261 (FMC_CLK series), R259 (NWAIT pull-up). Layout: this link is the reusable\npart of the routing (keep it compact). Also between MCU and FPGA: FPGA_REFCLK (MCO2, 50 MHz, R262 series, PLL 1\ninput pin 69), PPS, FPGA_IRQ, and the slave SPI configuration (FPGA_CCLK, FPGA_MOSI, FPGA_MISO, FPGA_SN,\nFPGA_PROGRAMN, FPGA_INITN, FPGA_DONE)."
 		(exclude_from_sim no)
 		(at 20.32 25.4 0)
 		(effects
@@ -26197,6 +26197,473 @@
 		)
 		(uuid "2898ddd2-e216-542a-9bec-23bc0041c986")
 	)
+	(symbol
+		(lib_id "Device:R")
+		(at 177.8 76.2 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "9e34bcb7-f78f-5790-9b63-ddf00af15e1f")
+		(property "Reference" "R261"
+			(at 175.26 73.66 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "33"
+			(at 180.34 73.66 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 177.8 76.2 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 177.8 76.2 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Description" "Series termination of the MCU-driven clock. Layout: at the MCU pin (PD3); FMC_CLK stays on the MCU pin, FMC_CLK_IN runs to the FPGA"
+			(at 177.8 76.2 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C25105"
+			(at 177.8 76.2 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "10d318bc-b160-5f7c-86f1-7ff680e2bb0c")
+		)
+		(pin "2"
+			(uuid "11276bb0-5324-5d18-9e26-cdf2ce530e9f")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/bb7faaf6-14f6-569b-92cd-23e5f195a34d"
+					(reference "R261")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(global_label "FMC_CLK"
+		(shape input)
+		(at 165.1 76.2 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "30c6cd9e-618d-5902-a0ea-b09d2282fd2a")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 165.1 76.2 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Frequency" "100MHz"
+			(at 165.1 76.2 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(global_label "FMC_CLK_IN"
+		(shape output)
+		(at 193.04 76.2 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "39d74802-ac1d-5ee8-ae91-149ea1df28e7")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 193.04 76.2 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Frequency" "100MHz"
+			(at 193.04 76.2 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 177.8 86.36 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "829d648a-7d2e-5c43-a60b-8ae77e56ef6b")
+		(property "Reference" "R262"
+			(at 175.26 83.82 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "33"
+			(at 180.34 83.82 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 177.8 86.36 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 177.8 86.36 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Description" "Series termination of the MCU-driven clock. Layout: at the MCU pin (PC9); FPGA_REFCLK stays on the MCU pin, FPGA_REFCLK_IN runs to the FPGA"
+			(at 177.8 86.36 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C25105"
+			(at 177.8 86.36 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "eac3f071-ccc5-5aaf-9284-f3afffc7ef51")
+		)
+		(pin "2"
+			(uuid "0dc9eb51-e3fa-5337-9eee-c885382ac72d")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/bb7faaf6-14f6-569b-92cd-23e5f195a34d"
+					(reference "R262")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(global_label "FPGA_REFCLK"
+		(shape input)
+		(at 165.1 86.36 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "05928f21-bbe2-561d-971f-a0090103a694")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 165.1 86.36 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Frequency" "50MHz"
+			(at 165.1 86.36 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(global_label "FPGA_REFCLK_IN"
+		(shape output)
+		(at 193.04 86.36 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "9aeafa61-1c1f-5e2c-bda9-1708068e8a55")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 193.04 86.36 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Frequency" "50MHz"
+			(at 193.04 86.36 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(text "R261 / R262: 33 Ω series, layout at the MCU pin\n(FMC_CLK PD3, FPGA_REFCLK PC9), as R26 on CCLK."
+		(exclude_from_sim no)
+		(at 147.32 63.5 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+				(bold no)
+			)
+			(justify left top)
+		)
+		(uuid "1c041e44-cddf-55fe-8803-2d01e54ff7f6")
+	)
+	(global_label "FMC_NWAIT"
+		(shape output)
+		(at 165.1 109.22 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "75382b8a-388a-5083-b28e-e7aa5d951b19")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 165.1 109.22 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Frequency" "100MHz"
+			(at 165.1 109.22 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 177.8 105.41 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "783eb62c-37d3-589d-9cb8-c1ce614e1525")
+		(property "Reference" "R259"
+			(at 180.34 104.14 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "4.7k"
+			(at 180.34 106.68 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 177.8 105.41 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 177.8 105.41 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Description" "NWAIT inactive (high, WAITPOL = 0) while the FPGA is unconfigured (150 µA pull-down: 2.6 V): an FMC access before DONE does not stall the bus (RM0468, synchronous WAITEN). LPF PULLMODE=NONE"
+			(at 177.8 105.41 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C25900"
+			(at 177.8 105.41 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "a5e09f1b-5a43-586a-9d59-402f10e64860")
+		)
+		(pin "2"
+			(uuid "c0a31f0e-80ab-5ef7-9883-e7e94f5035b9")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/bb7faaf6-14f6-569b-92cd-23e5f195a34d"
+					(reference "R259")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+3V3")
+		(at 177.8 99.06 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "7b9e8ab2-fd7b-5813-a741-707e46900dea")
+		(property "Reference" "#PWRCOR01"
+			(at 177.8 99.06 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "+3V3"
+			(at 177.8 95.25 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 177.8 99.06 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "9cea4261-0b91-535c-9b4d-e28f39c1d106")
+		)
+		(instances
+			(project "archet"
+				(path "/5766cc04-c63c-534e-8282-048b5d7ae377/bb7faaf6-14f6-569b-92cd-23e5f195a34d"
+					(reference "#PWRCOR01")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(text "R259 4.7 kΩ: NWAIT high (inactive, WAITPOL = 0) before DONE,\n2.6 V against the 150 µA pull-down: an FMC access does not stall."
+		(exclude_from_sim no)
+		(at 147.32 114.3 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+				(bold no)
+			)
+			(justify left top)
+		)
+		(uuid "b867eda9-89ae-5eca-922f-e36d20c732fb")
+	)
 	(wire
 		(pts
 			(xy 76.2 76.2)
@@ -26240,5 +26707,71 @@
 			(type default)
 		)
 		(uuid "6e8e547a-1a2f-5249-9757-9af26dd8ff7d")
+	)
+	(wire
+		(pts
+			(xy 165.1 76.2)
+			(xy 173.99 76.2)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "cea32bf0-1be6-5985-8a0a-e1e96c640e79")
+	)
+	(wire
+		(pts
+			(xy 181.61 76.2)
+			(xy 193.04 76.2)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "325433a1-f216-510c-abc9-1062a3ce45d7")
+	)
+	(wire
+		(pts
+			(xy 165.1 86.36)
+			(xy 173.99 86.36)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "569e796e-42ba-5871-85f9-14f9886a8bd0")
+	)
+	(wire
+		(pts
+			(xy 181.61 86.36)
+			(xy 193.04 86.36)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "5c6b49a5-b2da-5f6c-9c76-f30117ecba3c")
+	)
+	(wire
+		(pts
+			(xy 165.1 109.22)
+			(xy 177.8 109.22)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "cb145fe5-4215-5d54-abc3-0a0ff85add56")
+	)
+	(wire
+		(pts
+			(xy 177.8 101.6)
+			(xy 177.8 99.06)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "880a49d7-53b1-54ce-91e7-35882b561ba1")
 	)
 )

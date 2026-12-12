@@ -9,9 +9,12 @@ import csv
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
+sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)),
+                os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib")]
 from kicadgen.circuit import Circuit, C0402, C0603, C0805, R0402  # noqa: E402,F401
 from kicadgen.kicad import Libraries, pin_names  # noqa: E402
+from fpga_pins import RESERVED, SERIES_AT_MCU, net_at_pin  # noqa: E402
+from symbols import ecp5_tg144_pins  # noqa: E402
 
 HW = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 
@@ -468,32 +471,42 @@ c.block("FPGA: Lattice ECP5 LFE5U-25F-6TG144C, slave SPI configuration, safe sta
 # (tables 6.1 JTAG and 6.2 configuration pull-ups), FPGA-DS-02012 v3.4 (table 3.7 IPU / IPD, slave SPI fCCLK 60 MHz).
 # Grade C (0-85 °C) for the first spin (decision of Thomas, 11/12/2026); -6TG144I later, same footprint.
 FPGA_SYM = "Archet:LFE5U-25F-6TG144"
-VCC_PINS = (20, 29, 38, 66, 83, 130)
-VCCAUX_PINS = (17, 53, 96, 132)
-VCCIO_PINS = {0: (137,), 1: (122,), 2: (100,), 3: (70, 86), 6: (16, 36), 7: (9,), 8: (43,)}
-FPGA_GND_PINS = (8, 15, 21, 42, 65, 75, 85, 87, 101, 123, 129, 131, 138, 32)      # 32 = VSSIO6
+# One ECP5 pin table (symbols.py, from Lattice FPGA-SC-02033 rev 2.0): supplies and dedicated pins by name.
+_TG144 = ecp5_tg144_pins()
+_by_name = lambda name: tuple(p for p, (n, _) in sorted(_TG144.items()) if n == name)   # noqa: E731
+VCC_PINS = _by_name("VCC")
+VCCAUX_PINS = _by_name("VCCAUX")
+VCCIO_PINS = {b: _by_name(f"VCCIO{b}") for b in (0, 1, 2, 3, 6, 7, 8)}
+FPGA_GND_PINS = _by_name("GND") + _by_name("VSSIO6")
+FPGA_NC = _by_name("NC")
 # Dedicated configuration and JTAG pins, and the bank 8 pins of the slave SPI port (TN-02039 table 6.3).
-# CFGMDN[2:0] = 001 selects SSPI (TN-02039 table 4.6: CFGMDN2 = 0, CFGMDN1 = 0, CFGMDN0 = 1): CFG_0 (62) pulled up,
-# CFG_1 (59) and CFG_2 (58) grounded ("External <500 Ω pull-down resistors ensure that the CFGMDN pin senses a
-# low", section 4.6.1; TN-02038 table 6.2: "0 = GND"). DOUT (51) drives high from power-up (section 4.7.2): open.
-FPGA_CONFIG = {54: "FPGA_CCLK_IN", 55: "FPGA_INITN_IN", 56: "FPGA_DONE", 57: "FPGA_PROGRAMN",
-               62: "FPGA_CFG0", 59: "GND", 58: "GND",
-               60: "FPGA_TDO", 61: "FPGA_TDI", 63: "FPGA_TCK", 64: "FPGA_TMS",
-               46: "FPGA_MISO", 47: "FPGA_MOSI", 48: "FPGA_SN", 49: "FPGA_HOLDN"}
-FPGA_RESERVED = {46, 47, 48, 49, 51}        # the CSV "config" rows: never reused
-FPGA_NC = (109, 144)
-SERIES_AT_MCU = ("FMC_CLK", "FPGA_REFCLK")    # MCU-driven clocks with a 33 Ω series at the MCU pin
+# CFGMDN[2:0] = 001 selects SSPI (TN-02039 table 4.6: CFGMDN2 = 0, CFGMDN1 = 0, CFGMDN0 = 1): CFG_0 pulled up,
+# CFG_1 and CFG_2 grounded ("External <500 Ω pull-down resistors ensure that the CFGMDN pin senses a low", section
+# 4.6.1; TN-02038 table 6.2: "0 = GND"). DOUT (51) drives high from power-up (section 4.7.2): open.
+_CONFIG_NETS = {"CCLK": "FPGA_CCLK_IN", "INITN": "FPGA_INITN_IN", "DONE": "FPGA_DONE", "PROGRAMN": "FPGA_PROGRAMN",
+                "CFG_0": "FPGA_CFG0", "CFG_1": "GND", "CFG_2": "GND",
+                "TDO": "FPGA_TDO", "TDI": "FPGA_TDI", "TCK": "FPGA_TCK", "TMS": "FPGA_TMS"}
+FPGA_RESERVED = set(RESERVED)               # the CSV "config" rows (fpga_pins.py): never reused
+FPGA_CONFIG = ({_by_name(name)[0]: net for name, net in _CONFIG_NETS.items()}
+               | {p: f"FPGA_{RESERVED[p][0]}" for p in sorted(FPGA_RESERVED) if RESERVED[p][0] != "DOUT"})
+assert len(VCC_PINS) == 6 and len(VCCAUX_PINS) == 4 and len(FPGA_NC) == 2 and len(FPGA_CONFIG) == 15
+
+
+def _fpga_rows():
+    """Rows of the FPGA pin list (written by fpga_pins.py), read once; ARCHET_FPGA_CSV overrides the file (tests)."""
+    if not hasattr(_fpga_rows, "rows"):
+        path = os.environ.get("ARCHET_FPGA_CSV") or os.path.join(HW, "fpga-io-ecp5.csv")
+        with open(path, encoding="utf-8") as f:
+            _fpga_rows.rows = list(csv.DictReader(f))
+    return _fpga_rows.rows
 
 
 def fpga_io():
-    """{pin: (net, dir)} of the user IOs, from hardware/fpga-io-ecp5.csv (written by scripts/ecp5_io.py)."""
-    with open(os.path.join(HW, "fpga-io-ecp5.csv"), encoding="utf-8") as f:
-        rows = list(csv.DictReader(f))
-    # TDO shares the SWO wire of the connector (decision of 09/12): its FPGA pin joins the SWO net, no part.
-    # FMC_CLK and FPGA_REFCLK cross a 33 Ω series at the MCU (R261, R262): the CSV name stays on the MCU pin, the
-    # FPGA pin gets the _IN net (as FPGA_CCLK / FPGA_CCLK_IN across R26).
-    alias = {"TGT_TDO_3V3": "TGT_SWO_3V3"} | {n: n + "_IN" for n in SERIES_AT_MCU}
-    io = {row["pin"]: (alias.get(row["signal"], row["signal"]), row["dir"]) for row in rows if row["dir"]}
+    """{pin: (net, dir)} of the user IOs. The net on the pin is the signal name, except where fpga_pins.NET_AT_PIN
+    says otherwise: TDO on the SWO wire (no part), FMC_CLK and FPGA_REFCLK on their _IN net past the 33 Ω series at
+    the MCU (R261, R262), as FPGA_CCLK / FPGA_CCLK_IN across R26."""
+    rows = _fpga_rows()
+    io = {row["pin"]: (net_at_pin(row["signal"]), row["dir"]) for row in rows if row["dir"]}
     config = {int(row["pin"]) for row in rows if row["group"] == "config"}
     assert config == FPGA_RESERVED, sorted(config ^ FPGA_RESERVED)
     supplies = set(VCC_PINS) | set(VCCAUX_PINS) | {p for ps in VCCIO_PINS.values() for p in ps} | set(FPGA_GND_PINS)
@@ -504,9 +517,8 @@ def fpga_io():
 
 def fpga_groups():
     """{pin: (group, bank)} of the CSV rows that carry a signal (spare and configuration rows excluded)."""
-    with open(os.path.join(HW, "fpga-io-ecp5.csv"), encoding="utf-8") as f:
-        return {row["pin"]: (row["group"], row["bank"]) for row in csv.DictReader(f)
-                if row["dir"] and row["group"] not in ("spare", "config")}
+    return {row["pin"]: (row["group"], row["bank"]) for row in _fpga_rows()
+            if row["dir"] and row["group"] not in ("spare", "config")}
 
 
 def fpga_pins():
@@ -1195,8 +1207,7 @@ FPGA_SWAP = ("TGT_*", "SHIELD_IO*", "SHIELD_S*", "SHIELD_UART_*", "SHIELD_*ES*_N
 
 def fpga_clock_pins():
     """Pins of the CSV rows that need a clock input (`need` column: pclk, pll, gr), used as clocks."""
-    with open(os.path.join(HW, "fpga-io-ecp5.csv"), encoding="utf-8") as f:
-        return {int(row["pin"]) for row in csv.DictReader(f) if row["dir"] and row["need"] in ("pclk", "pll", "gr")}
+    return {int(row["pin"]) for row in _fpga_rows() if row["dir"] and row["need"] in ("pclk", "pll", "gr")}
 
 
 FPGA_CLOCK_PINS = fpga_clock_pins()          # 90 FMC_CLK, 69 FPGA_REFCLK, 37 SHIELD_IO14 at the time of writing
@@ -1233,23 +1244,46 @@ swap_fields()
 # first. Highest frequency the net carries: FMC at 100 MHz (PLL 2, 66.7 MHz without), ECP5 slave SPI 60 MHz at most
 # (DS-02012 fCCLK), shield IOs 137.5 MHz (logic analyser sampling; 100 MHz for the oscilloscope), Ethernet MDI at
 # the 125 Mbaud symbol rate of 100BASE-TX.
-FREQ = {}
-for nets, f in (
-        (["USB_DP", "USB_DM", "HS_C_DP", "HS_C_DM"], "480MHz"),
-        (["USB_C_DP", "USB_C_DM", "USB_FS_DP", "USB_FS_DM"], "12MHz"),
-        (["ULPI_CK", "ULPI_STP", "ULPI_DIR", "ULPI_NXT", "ULPI_DIR_PHY", "ULPI_NXT_PHY"]
-         + [f"ULPI_D{i}" for i in range(8)], "60MHz"),
-        (["RMII_REF_CLK", "RMII_CRS_DV", "RMII_TX_EN", "RMII_TXD0", "RMII_TXD1", "RMII_RXD0", "RMII_RXD1"], "50MHz"),
-        (["ETH_TXP", "ETH_TXN", "ETH_RXP", "ETH_RXN"], "125MHz"),
-        (["FMC_CLK", "FMC_CLK_IN", "FMC_NE1", "FMC_NL", "FMC_NOE", "FMC_NWE", "FMC_NWAIT"]
-         + [f"FMC_AD{i}" for i in range(16)], "100MHz"),
-        (["FLASH_CLK", "FLASH_NCS"] + [f"FLASH_IO{i}" for i in range(4)], "100MHz"),
-        (["FPGA_REFCLK", "FPGA_REFCLK_IN"], "50MHz"),
-        (["FPGA_CCLK", "FPGA_CCLK_IN", "FPGA_MOSI", "FPGA_MISO"], "60MHz"),
-        (["TGT_SWCLK_3V3", "TGT_SWCLK_B", "TGT_SWCLK", "TGT_SWDIO_3V3", "TGT_SWDIO_B", "TGT_SWDIO",
-          "TGT_TDI_3V3", "TGT_TDI_B", "TGT_TDI", "TGT_SWO_3V3", "TGT_SWO"], "50MHz"),
-        ([n + s for n in SHIELD_IOS for s in ("", "_J")], "137.5MHz"),
-        (["HSE_IN", "HSE_OUT", "ETH_XTAL1", "ETH_XTAL2", "ETH_XTAL2_Y"], "25MHz"),
-        (["PHY_REFCLK"], "24MHz")):
-    FREQ.update({n: f for n in nets})
+# Groups of fast nets, shared with netclasses.py (impedance classes): (name, nets, Frequency label).
+FAST = {
+    "USB_HS": (["HS_C_DP", "HS_C_DM", "USB_DP", "USB_DM"], "480MHz"),
+    "USB_FS": (["USB_C_DP", "USB_C_DM", "USB_FS_DP", "USB_FS_DM"], "12MHz"),
+    "ULPI": (["ULPI_CK", "ULPI_DIR", "ULPI_NXT", "ULPI_DIR_PHY", "ULPI_NXT_PHY", "ULPI_STP"]
+             + [f"ULPI_D{i}" for i in range(8)], "60MHz"),
+    "FLASH": (["FLASH_CLK", "FLASH_NCS"] + [f"FLASH_IO{i}" for i in range(4)], "100MHz"),
+    "RMII": (["RMII_REF_CLK", "RMII_CRS_DV", "RMII_TX_EN", "RMII_TXD0", "RMII_TXD1", "RMII_RXD0", "RMII_RXD1"],
+             "50MHz"),
+    "ETH_MDI": (["ETH_TXP", "ETH_TXN", "ETH_RXP", "ETH_RXN"], "125MHz"),
+    "PHY_REFCLK": (["PHY_REFCLK"], "24MHz"),
+    "FPGA_REFCLK": (["FPGA_REFCLK", "FPGA_REFCLK_IN"], "50MHz"),
+    "FPGA_CFG": (["FPGA_CCLK", "FPGA_CCLK_IN", "FPGA_MOSI", "FPGA_MISO"], "60MHz"),
+    "FMC": (["FMC_CLK", "FMC_CLK_IN", "FMC_NE1", "FMC_NL", "FMC_NOE", "FMC_NWE", "FMC_NWAIT"]
+            + [f"FMC_AD{i}" for i in range(16)], "100MHz"),
+    "TARGET": (["TGT_SWCLK_3V3", "TGT_SWCLK_B", "TGT_SWCLK", "TGT_SWDIO_3V3", "TGT_SWDIO_B", "TGT_SWDIO",
+                "TGT_TDI_3V3", "TGT_TDI_B", "TGT_TDI", "TGT_SWO_3V3", "TGT_SWO"], "50MHz"),
+    "SHIELD_IO": ([n + s for n in SHIELD_IOS for s in ("", "_J")], "137.5MHz"),
+    "XTAL_25": (["HSE_IN", "HSE_OUT", "ETH_XTAL1", "ETH_XTAL2", "ETH_XTAL2_Y"], "25MHz"),
+}
+FREQ = {n: f for nets, f in FAST.values() for n in nets}
 c.frequency(FREQ)
+
+
+# --------------------------------------------------------------------------------------------
+# FPGA pins pulled on the board: their LPF PULLMODE is NONE, so the ECP5 default pull-down (30-150 µA, DS-02012 table
+# 3.7) does not fight the board after configuration. Derived from the parts, not listed by hand. Data flow, no cycle:
+# fpga_pins.py writes the pin list, this file reads it, gen_lpf.py reads both.
+def _is_rail(net):
+    return net == "GND" or net.startswith("+") or net == "TGT_VCC"
+
+
+def fpga_pulled():
+    """Signals of the FPGA pin list whose pin net is tied to a rail through a resistor, directly or behind one series
+    resistor (TGT_DETECT_N through R192 to R191; the shield I²C, reset and presence through their 33 Ω)."""
+    pairs = [tuple(p["pins"].values()) for r, p in c.by_ref().items() if r.startswith("R") and len(p["pins"]) == 2]
+    other = {}
+    for a, b in pairs:
+        other.setdefault(a, []).append(b)
+        other.setdefault(b, []).append(a)
+    direct = {n for n, ends in other.items() if not _is_rail(n) and any(_is_rail(e) for e in ends)}
+    pulled = direct | {n for n, ends in other.items() if not _is_rail(n) and any(e in direct for e in ends)}
+    return {row["signal"] for row in _fpga_rows() if row["port"] and net_at_pin(row["signal"]) in pulled}

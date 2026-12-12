@@ -81,8 +81,9 @@ def main():
     for seed in range(1, a.seeds + 1):
         cmd = ["nextpnr-ecp5", "--25k", "--package", "TQFP144", "--speed", "6", "--json", js,
                "--lpf", os.path.join(HERE, lpf), "--seed", str(seed), "--timing-allow-fail",
-               "--lpf-allow-unconstrained",
                "--report", os.path.join(out, f"report_s{seed}.json")]
+        if not a.design.startswith("gateware"):     # the full top has every port in the board LPF: no unplaced IO
+            cmd.append("--lpf-allow-unconstrained")
         if a.freq:
             cmd += ["--freq", str(a.freq)]
         rc, log = sh(cmd, os.path.join(out, f"nextpnr_s{seed}.log"))

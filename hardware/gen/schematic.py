@@ -1079,7 +1079,7 @@ def fpga(prj):
                   "Core: ECP5 LFE5U-25F IO banks, slave SPI configuration, JTAG and rescue pads", paper="A2")
     s.text("CORE: FPGA", 20.32, 17.78, 2.54, True)
     s.text("Lattice ECP5 LFE5U-25F-6TG144C (grade C, first spin). IO assignment: hardware/fpga-io-ecp5.csv "
-           "(scripts/ecp5_io.py), provisional until the board is placed; the Swap / Swap_Pins fields of U13 let the "
+           "(hardware/gen/fpga_pins.py), provisional until the board is placed; the Swap / Swap_Pins fields of U13 let the "
            "router exchange pins within a bank.\nEvery bank at 3.3 V (VCCIO 10 µF + 100 nF per pin, TN-02038 table "
            "3.1). Supplies: Core FPGA power sheet. Configured by the MCU in slave SPI mode over SPI3.\n"
            "Unconfigured FPGA: user IOs tristated with a weak pull-down, 30-150 µA (TN-02039 p. 23, DS-02012 table 3.7);"

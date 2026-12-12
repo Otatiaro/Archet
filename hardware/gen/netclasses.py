@@ -115,14 +115,12 @@ HANDLER = ([f"HANDLER_IN{i}_EXT" for i in range(2)] + [f"HANDLER_IN{i}_LED" for 
            + [f"HANDLER_OUT{i}_EXT" for i in range(4)] + ["HANDLER_IN_COM", "HANDLER_OUT_COM"])
 # Primary side of the DP5700: everything ahead of its isolation (bridges, TVS, TYP2-DET opto LED)
 POE = ["POE_DA", "POE_DB", "POE_SA", "POE_SB", "POE_VP", "POE_VN", "POE_TYP2", "POE_OPTO_A"]
-USB_90R = ["USB_C_DP", "USB_C_DM", "USB_FS_DP", "USB_FS_DM", "HS_C_DP", "HS_C_DM", "USB_DP", "USB_DM"]
-ETH_100R = ["ETH_TXP", "ETH_TXN", "ETH_RXP", "ETH_RXN"]
-SE_50R = (["ULPI_CK", "ULPI_DIR", "ULPI_NXT", "ULPI_DIR_PHY", "ULPI_NXT_PHY", "ULPI_STP"]
-          + [f"ULPI_D{i}" for i in range(8)]
-          + ["FLASH_CLK", "FLASH_NCS"] + [f"FLASH_IO{i}" for i in range(4)]
-          + ["RMII_REF_CLK", "RMII_CRS_DV", "RMII_TX_EN", "RMII_TXD0", "RMII_TXD1", "RMII_RXD0", "RMII_RXD1",
-             "PHY_REFCLK", "FPGA_REFCLK", "FPGA_REFCLK_IN", "FPGA_CCLK", "FPGA_CCLK_IN", "FPGA_MOSI", "FPGA_MISO"])
-FMC_50R = (["FMC_CLK", "FMC_CLK_IN", "FMC_NE1", "FMC_NL", "FMC_NOE", "FMC_NWE", "FMC_NWAIT"] + [f"FMC_AD{i}" for i in range(16)])
+# Impedance classes from the fast-net groups of circuit.py (the same lists carry the Frequency labels)
+_fast = lambda *names: [n for g in names for n in c.FAST[g][0]]      # noqa: E731
+USB_90R = _fast("USB_FS", "USB_HS")
+ETH_100R = _fast("ETH_MDI")
+SE_50R = _fast("ULPI", "FLASH", "RMII", "PHY_REFCLK", "FPGA_REFCLK", "FPGA_CFG")
+FMC_50R = _fast("FMC")
 ASSIGN = {"PWR_1A": PWR_1A, "PWR_3A": PWR_3A, "FIELD": FIELD, "HANDLER": HANDLER, "POE": POE, "USB_90R": USB_90R,
           "ETH_100R": ETH_100R, "SE_50R": SE_50R, "FMC_50R": FMC_50R}
 

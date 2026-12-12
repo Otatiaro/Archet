@@ -25988,7 +25988,7 @@
 		)
 		(uuid "d80d893c-127b-5cf5-8b62-9793b02965ed")
 	)
-	(text "Lattice ECP5 LFE5U-25F-6TG144C (grade C, first spin). IO assignment: hardware/fpga-io-ecp5.csv (scripts/ecp5_io.py), provisional until the board is placed; the Swap / Swap_Pins fields of U13 let the router exchange pins within a bank.\nEvery bank at 3.3 V (VCCIO 10 µF + 100 nF per pin, TN-02038 table 3.1). Supplies: Core FPGA power sheet. Configured by the MCU in slave SPI mode over SPI3.\nUnconfigured FPGA: user IOs tristated with a weak pull-down, 30-150 µA (TN-02039 p. 23, DS-02012 table 3.7); D[7:0] of bank 8 have no pull; CS1N, WRITEN, SN, HOLDN, DOUT are pulled up (TN-02039 table 4.5)."
+	(text "Lattice ECP5 LFE5U-25F-6TG144C (grade C, first spin). IO assignment: hardware/fpga-io-ecp5.csv (hardware/gen/fpga_pins.py), provisional until the board is placed; the Swap / Swap_Pins fields of U13 let the router exchange pins within a bank.\nEvery bank at 3.3 V (VCCIO 10 µF + 100 nF per pin, TN-02038 table 3.1). Supplies: Core FPGA power sheet. Configured by the MCU in slave SPI mode over SPI3.\nUnconfigured FPGA: user IOs tristated with a weak pull-down, 30-150 µA (TN-02039 p. 23, DS-02012 table 3.7); D[7:0] of bank 8 have no pull; CS1N, WRITEN, SN, HOLDN, DOUT are pulled up (TN-02039 table 4.5)."
 		(exclude_from_sim no)
 		(at 20.32 25.4 0)
 		(effects

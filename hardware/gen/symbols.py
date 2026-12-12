@@ -46,15 +46,22 @@ ECP5_TG144 = """
 ECP5_CONFIG_IO = (46, 47, 48, 49, 51)
 
 
-def ecp5_tg144():
-    """LFE5U-25F TQFP-144 in five units: supplies; banks 0 / 1; banks 2 / 3; banks 6 / 7 / 8 (user IOs);
-    configuration and JTAG (with the bank 8 slave SPI pins and VCCIO8). Each VCCIO pin sits on top of its bank."""
+def ecp5_tg144_pins():
+    """{pin: (name, bank)} of the LFE5U-25F TQFP-144 (bank "-" for supplies and dedicated pins): the one ECP5 pin
+    table of the project, read by the symbol, circuit.py and fpga_pins.py."""
     pins = {}
     for item in ECP5_TG144.replace("\n", " ").split(";"):
         if item.strip():
             num, name, bank = item.split()
             pins[int(num)] = (name, bank)
     assert sorted(pins) == list(range(1, 145)) and sum(b != "-" for _, b in pins.values()) == 98
+    return pins
+
+
+def ecp5_tg144():
+    """LFE5U-25F TQFP-144 in five units: supplies; banks 0 / 1; banks 2 / 3; banks 6 / 7 / 8 (user IOs);
+    configuration and JTAG (with the bank 8 slave SPI pins and VCCIO8). Each VCCIO pin sits on top of its bank."""
+    pins = ecp5_tg144_pins()
 
     def io(bank, side, skip=(), start=0):
         sel = [p for p, (_, b) in sorted(pins.items()) if b == str(bank) and p not in skip]

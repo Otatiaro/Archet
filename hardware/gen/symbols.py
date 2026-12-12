@@ -9,10 +9,100 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "lib"))
-from kicadgen.symgen import symbol, write_library  # noqa: E402
+from kicadgen.symgen import symbol, symbol_banks, write_library  # noqa: E402
 
 LIB = os.path.join(HERE, "..", "kicad", "archet.kicad_sym")
 NICK = "Archet"
+
+# Lattice ECP5U-25 pinout FPGA-SC-02033 rev 2.0 (21/09/2021), TQFP144 column: pin, function[/dual function], bank
+# (- for supplies and dedicated pins). 98 IOs, no exposed pad (package drawing FPGA-DS-02053-8.1 section 80).
+ECP5_TG144 = """
+    1 PL5C 7; 2 PL5D 7; 3 PL5B 7; 4 PL8A 7; 5 PL8C 7; 6 PL8B 7;
+    7 PL8D 7; 8 GND -; 9 VCCIO7 -; 10 PL14A 7; 11 PL14C/VREF1_7 7; 12 PL14B 7;
+    13 PL14D 7; 14 PL23D/PCLKC7_0 7; 15 GND -; 16 VCCIO6 -; 17 VCCAUX -; 18 PL32B 6;
+    19 PL35B/VREF1_6 6; 20 VCC -; 21 GND -; 22 PL35C 6; 23 PL35D 6; 24 PL38A 6;
+    25 PL38B 6; 26 PL41C 6; 27 PL41D 6; 28 PL44A 6; 29 VCC -; 30 PL44B 6;
+    31 PL44C 6; 32 VSSIO6 -; 33 PL44D 6; 34 PL47A 6; 35 PL47B 6; 36 VCCIO6 -;
+    37 PL47C/LLC_GPLL0T_IN 6; 38 VCC -; 39 PB6A/D5/MISO2/IO5 8; 40 PB4A/D7/IO7 8; 41 PB6B/D4/MOSI2/IO4 8; 42 GND -;
+    43 VCCIO8 -; 44 PB4B/D6/IO6 8; 45 PB9A/D3/IO3 8; 46 PB11A/D1/MISO/IO1 8; 47 PB11B/D0/MOSI/IO0 8; 48 PB13A/SN/CSN 8;
+    49 PB15A/HOLDN/DI/BUSY/CSSPIN/CEN 8; 50 PB13B/CS1N 8; 51 PB15B/DOUT/CSON 8; 52 PB18A/WRITEN 8; 53 VCCAUX -;
+    54 CCLK -; 55 INITN -; 56 DONE -; 57 PROGRAMN -; 58 CFG_2 -; 59 CFG_1 -; 60 TDO -;
+    61 TDI -; 62 CFG_0 -; 63 TCK -; 64 TMS -; 65 GND -; 66 VCC -;
+    67 PR47B 3; 68 PR47D/LRC_GPLL0C_IN 3; 69 PR47C/LRC_GPLL0T_IN 3; 70 VCCIO3 -; 71 PR47A 3; 72 PR44C 3;
+    73 PR41D 3; 74 PR41C 3; 75 GND -; 76 PR41B 3; 77 PR41A 3; 78 PR35D 3;
+    79 PR35B/VREF1_3 3; 80 PR35C 3; 81 PR35A 3; 82 PR32D 3; 83 VCC -; 84 PR32C 3;
+    85 GND -; 86 VCCIO3 -; 87 GND -; 88 PR23D/PCLKC2_0 2; 89 PR23B/PCLKC2_1 2; 90 PR23C/PCLKT2_0 2;
+    91 PR23A/PCLKT2_1 2; 92 PR20D 2; 93 PR20B 2; 94 PR20C/GR_PCLK2_0 2; 95 PR20A/GR_PCLK2_1 2; 96 VCCAUX -;
+    97 PR14B 2; 98 PR14C/VREF1_2 2; 99 PR14A 2; 100 VCCIO2 -; 101 GND -; 102 PR8D 2;
+    103 PR8B 2; 104 PR8C 2; 105 PR8A 2; 106 PR2D 2; 107 PR2C 2; 108 PR2B/S0_IN 2;
+    109 NC -; 110 PT67A 1; 111 PT62B 1; 112 PT62A 1; 113 PT60B 1; 114 PT60A 1;
+    115 PT58B 1; 116 PT58A 1; 117 PT56B 1; 118 PT56A 1; 119 PT53B 1; 120 PT53A 1;
+    121 PT51A 1; 122 VCCIO1 -; 123 GND -; 124 PT42B 1; 125 PT42A 1; 126 PT40B 1;
+    127 PT40A 1; 128 PT29A/PCLKT0_0 0; 129 GND -; 130 VCC -; 131 GND -; 132 VCCAUX -;
+    133 PT15B 0; 134 PT15A 0; 135 PT13B 0; 136 PT13A 0; 137 VCCIO0 -; 138 GND -;
+    139 PT9B 0; 140 PT9A 0; 141 PT6B 0; 142 PT4B 0; 143 PT6A 0; 144 NC -;
+"""
+# Bank 8 pins used by the slave SPI configuration (TN-02039 table 6.3): drawn on the configuration unit
+ECP5_CONFIG_IO = (46, 47, 48, 49, 51)
+
+
+def ecp5_tg144_pins():
+    """{pin: (name, bank)} of the LFE5U-25F TQFP-144 (bank "-" for supplies and dedicated pins): the one ECP5 pin
+    table of the project, read by the symbol, circuit.py and fpga_pins.py."""
+    pins = {}
+    for item in ECP5_TG144.replace("\n", " ").split(";"):
+        if item.strip():
+            num, name, bank = item.split()
+            pins[int(num)] = (name, bank)
+    assert sorted(pins) == list(range(1, 145)) and sum(b != "-" for _, b in pins.values()) == 98
+    return pins
+
+
+def ecp5_tg144():
+    """LFE5U-25F TQFP-144 in five units: supplies; banks 0 / 1; banks 2 / 3; banks 6 / 7 / 8 (user IOs);
+    configuration and JTAG (with the bank 8 slave SPI pins and VCCIO8). Each VCCIO pin sits on top of its bank."""
+    pins = ecp5_tg144_pins()
+
+    def io(bank, side, skip=(), start=0):
+        sel = [p for p, (_, b) in sorted(pins.items()) if b == str(bank) and p not in skip]
+        return [(str(p), pins[p][0], "bidirectional", side, start + k) for k, p in enumerate(sel)]
+
+    def named(name, etype, side, start=0):
+        sel = [p for p, (n, _) in sorted(pins.items()) if n == name]
+        return [(str(p), name, etype, side, start + k) for k, p in enumerate(sel)]
+
+    def vccio(banks, width):
+        # one top slot per VCCIO pin, left bank from the left edge, right bank from the right edge
+        out, k = [], 0
+        for bank, side in banks:
+            for p in sorted(p for p, (n, _) in pins.items() if n == f"VCCIO{bank}"):
+                slot = k if side == "L" else width - 2 - k
+                out.append((str(p), f"VCCIO{bank}", "power_in", "T", slot))
+                k += 1
+            k = 0
+        return out
+
+    power = (named("VCC", "power_in", "L") + named("VCCAUX", "power_in", "R")
+             + named("GND", "power_in", "B") + named("VSSIO6", "power_in", "B", 13)
+             + named("NC", "no_connect", "T", 6))
+    b01 = io(0, "L") + io(1, "R") + vccio(((0, "L"), (1, "R")), 22)
+    b23 = io(2, "L") + io(3, "R") + vccio(((2, "L"), (3, "R")), 22)
+    b678 = (io(6, "L") + io(7, "R") + io(8, "R", ECP5_CONFIG_IO, 13)
+            + vccio(((6, "L"), (7, "R")), 22))
+    # slots spread so that each pulled pin can carry its resistor on the schematic
+    cfg = ([(str(p), pins[p][0], "bidirectional", "L", k) for k, p in zip((0, 1, 4, 6, 7), ECP5_CONFIG_IO)]
+           + [("54", "CCLK", "input", "L", 10), ("57", "PROGRAMN", "input", "L", 13)]
+           + [("55", "INITN", "bidirectional", "R", 0), ("56", "DONE", "bidirectional", "R", 2),
+              ("62", "CFG_0", "input", "R", 4), ("59", "CFG_1", "input", "R", 6), ("58", "CFG_2", "input", "R", 7),
+              ("61", "TDI", "input", "R", 11), ("64", "TMS", "input", "R", 13), ("60", "TDO", "output", "R", 15),
+              ("63", "TCK", "input", "R", 17)]
+           + [("43", "VCCIO8", "power_in", "T", 1)])
+    units = [(16, 8, power), (22, 18, b01), (22, 20, b23), (22, 22, b678), (22, 19, cfg)]
+    assert sum(len(u[2]) for u in units) == 144
+    return symbol_banks("LFE5U-25F-6TG144", units, ref="U", footprint="Package_QFP:TQFP-144_20x20mm_P0.5mm",
+                        datasheet="https://www.latticesemi.com/Products/FPGAandCPLD/ECP5",
+                        description="Lattice ECP5 FPGA, 24k LUT, TQFP-144 20 x 20 mm, 98 IOs; VCC 1.1 V, VCCAUX "
+                                    "2.5 V. Units: supplies, banks 0/1, banks 2/3, banks 6/7/8, configuration")
 
 SYMBOLS = [
     # Abracon ARJM11 datasheet (rev. 01-21-20): schematic 104 (100Base-T PoE+), pin layout 7 (10 pins, LEDs).
@@ -121,6 +211,7 @@ SYMBOLS = [
     ], 8, 8, ref="U", footprint="Archet:Texas_RRK0016A_WQFN-16-1EP_3.5x4mm_P0.5mm_EP2.05x2.55mm",
         datasheet="https://www.ti.com/lit/ds/symlink/tps27s100.pdf",
         description="High-side switch 3.5-40 V, 80 mΩ, adjustable current limit, current monitor IMON (1/500)"),
+    ecp5_tg144(),
 ]
 
 

@@ -2,7 +2,7 @@
 
 Status: **capacity study** (area and timing on the open toolchain, test benches green; no
 board yet). The top is `rtl/archet_top.v` built with `ECP5` (variant F-cs6 of the board
-study): FMC link instead of the QSPI, no Pmod, 24 shield IOs, shield services and user
+study): FMC link instead of the QSPI, no Pmod, 26 shield IOs, shield services and user
 interface on the FPGA, and one capture per build. Protocol:
 [docs/protocol.md](../../../../docs/protocol.md), "ECP5 board".
 
@@ -13,7 +13,7 @@ interface on the FPGA, and one capture per build. Protocol:
 | `cells.v` | iCE40 cells of the RTL (SB_IO, SPRAM, ...) on ECP5 primitives; PLLs (`pll_clocks`, `pll_100`, `pll_fmc`) |
 | `sim_prims.v` | simulation models of the ECP5 primitives used by `cells.v` (yosys has black boxes only) |
 | `build_ecp5.py` | yosys + nextpnr-ecp5 over several seeds: utilisation, maximum frequency per clock |
-| `gen_lpf.py` | provisional pinout (`archet.lpf`, `archet_100.lpf`) from the prjtrellis database |
+| `gen_lpf.py` | pinout of the board (`archet.lpf`, `archet_100.lpf`) from `hardware/fpga-io-ecp5.csv` (written by `hardware/gen/fpga_pins.py`): sites, pull wish, DRIVE; PULLMODE=NONE from `hardware/fpga-pulls.csv`, the pins pulled on the board (written by `hardware/gen/circuit.py`, checked by `schematic.py`; no KiCad needed here) |
 | `hier_stat.py` | cells per module of a synthesis without flattening |
 | `wrap/` | blocks alone (inputs from a shift register, outputs folded into one pin) |
 
@@ -69,6 +69,21 @@ ECP5 benches (`tb_fmc`, `tb_upstream`, `tb_lzss`, `tb_scope`, `tb_la`, `tb_top_e
 | `aclk` | 100 MHz | PLL 2 (`CAP_SCOPE`) | oscilloscope |
 
 PLL 2 serves either the oscilloscope or the FMC at 100 MHz, not both.
+
+## Results with the board pinout (2026-12-11)
+
+Pinout of the board schematic (`hardware/fpga-io-ecp5.csv`, 26 shield IOs, 92 IOs), commit `c027968`, same tools
+and 3 seeds. Worst-best of the 3 seeds, constraint in brackets:
+
+| Design | Logic cells | Block RAM | Clocks |
+|---|---|---|---|
+| `gateware` | 12,189 (50 %) | 50/56 | all met; `clk_r` 69.9-73.2 (68.75), FMC 105.3-111.5 (66.7), `clk_e` 72.2-78.9 (50) |
+| `gateware_scope` | 12,941 (53 %) | 54/56 | all met; `clk_r` 69.4-73.4, ADC clock 116.1-124.0 (100), FMC 110.8-117.0 |
+| `gateware_la` | 12,528 (52 %) | 54/56 | **`clk_r` 66.8 and 67.0 on two seeds (68.75), 2.6-2.8 % short**; `clk_s` 144.8-162.5 (137.5), FMC 113.1-115.0 |
+| `gateware_fmc100` | 12,026 (49 %) | 50/56 | all met; FMC through PLL 2 110.5-113.3 (100) |
+
+`gateware_la` met every constraint with the provisional pinout below and misses `clk_r` on two seeds with the
+board pinout: not addressed yet. `gateware_la_fmc100` was not run.
 
 ## Results (yosys 0.71, nextpnr-ecp5, OSS CAD Suite 2026-12-04, 3 seeds, provisional pinout)
 

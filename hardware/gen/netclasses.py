@@ -55,7 +55,7 @@ LOC_FP = os.path.join(KICAD, "archet.pretty")
 #
 # Voltage: IPC-2221B table 6-1. Secondary side 24 V nominal, 38.9 V only during a TVS clamp:
 #   B4 (under solder mask) 0.13 mm up to 100 V; B2 (bare, pads) 0.1 mm up to 30 V, 0.6 mm 31-100 V.
-#   PoE primary 57 V continuous (93.6 V SMAJ58A clamp) and the field bus (THVD2450 ±70 V fault) take B2 0.6 mm.
+#   PoE primary 57 V continuous (93.6 V SMBJ58CA clamp) and the field bus (THVD2450 ±70 V fault) take B2 0.6 mm.
 #   PoE isolation barrier: 1500 Vrms (IEEE 802.3 clause 33.4.1, DP5700 rating), 2121 V peak; 2.0 mm, about
 #   three times the breakdown distance of air, above the IEC 62368-1 creepage for 57 V working voltage.
 
@@ -97,12 +97,16 @@ CLASSES = {
     "USB_90R": (0.15, 0.155, 0.5, 0.3, 0.155, 0.15, "USB 2.0 HS/FS 90 Ω differential"),
     "ETH_100R": (0.15, 0.125, 0.5, 0.3, 0.125, 0.15, "100BASE-TX 100 Ω differential, PHY to magjack"),
     "SE_50R": (0.15, 0.16, 0.5, 0.3, None, None,
-               "50 Ω single-ended: ULPI 60 MHz, QSPI to the FPGA and the NAND, RMII and PHY clocks"),
+               "50 Ω single-ended: ULPI 60 MHz, QSPI NAND, RMII and PHY clocks, ECP5 slave SPI configuration"),
+    "FMC_50R": (0.15, 0.16, 0.5, 0.3, None, None,
+                "50 Ω single-ended: FMC 16-bit link MCU-FPGA, 66.7 MHz (100 MHz with the FPGA PLL); a class of its "
+                "own so the link can be routed and matched as one group"),
 }
 
-PWR_1A = ["+1V2", "+1V8", "+3V3", "+3V3_AUX", "+3V3_BUS", "+3V3_OUT", "+3V3_PMOD", "SH3V3_RAW", "+VIN_BUS1",
-          "+VIN_BUS2", "TGT_VCC", "TGT_VSUP", "TGT_VSUP_REG", "TGSUP_L1", "TGSUP_L2", "VDDA", "J6_VCC", "B3V3A_SW"]
-PWR_3A = ["VIN_EXT", "VIN_EXT_P", "VSYS_OR", "VSYS", "VBUS_CONN", "VBUS_USB", "VBUS_HS_CONN", "VBUS_HS",
+PWR_1A = ["+1V1", "+2V5", "FPGA_VCCAUX", "+1V8", "+3V3", "+3V3_AUX", "+3V3_BUS", "+3V3_OUT", "SH3V3_RAW",
+          "+VIN_BUS1", "+VIN_BUS2", "TGT_VCC", "TGT_VSUP", "TGT_VSUP_REG", "TGSUP_L1", "TGSUP_L2", "VDDA",
+          "B3V3A_SW", "B1V1_SW", "B2V5_SW"]
+PWR_3A = ["VIN_EXT", "VIN_EXT_P", "VIN_EXT_SH", "VSYS_OR", "VSYS", "VBUS_CONN", "VBUS_USB", "VBUS_HS_CONN", "VBUS_HS",
           "POE_12V", "VIN_BUS", "+5V", "+5V_OUT", "SH5V_RAW", "BUCK5_SW", "B3V3_SW", "BOOST_SW", "BOOST_ISNS"]
 FIELD = ["FIELD_H", "FIELD_L", "FIELD_TERM"]
 # Machine side of the handler optocouplers: connector lines, commons, and the input LED anodes (between the 4.7 kΩ
@@ -111,15 +115,14 @@ HANDLER = ([f"HANDLER_IN{i}_EXT" for i in range(2)] + [f"HANDLER_IN{i}_LED" for 
            + [f"HANDLER_OUT{i}_EXT" for i in range(4)] + ["HANDLER_IN_COM", "HANDLER_OUT_COM"])
 # Primary side of the DP5700: everything ahead of its isolation (bridges, TVS, TYP2-DET opto LED)
 POE = ["POE_DA", "POE_DB", "POE_SA", "POE_SB", "POE_VP", "POE_VN", "POE_TYP2", "POE_OPTO_A"]
-USB_90R = ["USB_C_DP", "USB_C_DM", "USB_FS_DP", "USB_FS_DM", "HS_C_DP", "HS_C_DM", "USB_DP", "USB_DM"]
-ETH_100R = ["ETH_TXP", "ETH_TXN", "ETH_RXP", "ETH_RXN"]
-SE_50R = (["ULPI_CK", "ULPI_DIR", "ULPI_NXT", "ULPI_STP"] + [f"ULPI_D{i}" for i in range(8)]
-          + ["FPGA_QSPI_CLK", "FPGA_QSPI_NCS"] + [f"FPGA_QSPI_IO{i}" for i in range(4)]
-          + ["FLASH_CLK", "FLASH_NCS"] + [f"FLASH_IO{i}" for i in range(4)]
-          + ["RMII_REF_CLK", "RMII_CRS_DV", "RMII_TX_EN", "RMII_TXD0", "RMII_TXD1", "RMII_RXD0", "RMII_RXD1",
-             "PHY_REFCLK", "FPGA_REFCLK"])
+# Impedance classes from the fast-net groups of circuit.py (the same lists carry the Frequency labels)
+_fast = lambda *names: [n for g in names for n in c.FAST[g][0]]      # noqa: E731
+USB_90R = _fast("USB_FS", "USB_HS")
+ETH_100R = _fast("ETH_MDI")
+SE_50R = _fast("ULPI", "FLASH", "RMII", "PHY_REFCLK", "FPGA_REFCLK", "FPGA_CFG")
+FMC_50R = _fast("FMC")
 ASSIGN = {"PWR_1A": PWR_1A, "PWR_3A": PWR_3A, "FIELD": FIELD, "HANDLER": HANDLER, "POE": POE, "USB_90R": USB_90R,
-          "ETH_100R": ETH_100R, "SE_50R": SE_50R}
+          "ETH_100R": ETH_100R, "SE_50R": SE_50R, "FMC_50R": FMC_50R}
 
 # Footprints whose own pads sit closer than the PoE barrier: the manufacturer's geometry (magjack, PD module)
 BARRIER_PARTS = ["J3", "U6"]

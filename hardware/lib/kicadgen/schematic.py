@@ -233,6 +233,8 @@ class Sheet:
                  ("Description", part["note"], x, y, True), ("LCSC", part["lcsc"], x, y, True)]
         if part.get("decouple"):
             props.append(("Decouple", part["decouple"], x, y, True))
+        for k, v in sorted(part.get("fields", {}).items()):
+            props.append((k, v, x, y, True))
         for k, v, px, py, hide in props:
             eff = font() + [[Sym("justify"), Sym("left")]]
             if hide:
@@ -283,6 +285,12 @@ class Sheet:
         return err
 
     # --- labels, power symbols, text -------------------------------------------------------------
+    def _freq(self, net, x, y):
+        """Frequency property of a label (circuit.frequency): routing order for the router, hidden."""
+        f = self.prj.circuit.freq.get(net)
+        return [[Sym("property"), "Frequency", f, [Sym("at"), g(x), g(y), 0],
+                 font() + [[Sym("hide"), Sym("yes")]]]] if f else []
+
     def label(self, name, x, y, rot=0, tag=""):
         """Net label anchored at (x, y); its text runs toward rot (0 right, 90 up, 180 left, 270 down). A second
         label of the same net on the sheet needs a tag: the UUID is drawn from the sheet, the net and the tag."""
@@ -291,7 +299,7 @@ class Sheet:
         # a tagged label (on a pin without a wire) does not name the net: its wires still get their own label
         self.items.append(("label" if not tag else "tagged label", name, [Sym("label"), self.shown(name), [Sym("at"), g(x), g(y), rot],
                                            font() + [[Sym("justify"), just, Sym("bottom")]],
-                                           [Sym("uuid"), self.prj.U(key)]]))
+                                           [Sym("uuid"), self.prj.U(key)]] + self._freq(name, x, y)))
 
     def glabel(self, name, x, y, rot=0, shape="bidirectional", tag=""):
         just = Sym("right") if rot in (180, 270) else Sym("left")
@@ -300,7 +308,8 @@ class Sheet:
                                             font() + [[Sym("justify"), just]],
                                             [Sym("uuid"), self.prj.U(f"glabel/{self.name}/{name}" + (f"/{tag}" if tag else ""))],
                                             [Sym("property"), "Intersheetrefs", "${INTERSHEET_REFS}",
-                                             [Sym("at"), g(x), g(y), 0], font() + [[Sym("hide"), Sym("yes")]]]]))
+                                             [Sym("at"), g(x), g(y), 0], font() + [[Sym("hide"), Sym("yes")]]]]
+                           + self._freq(name, x, y)))
 
     def hlabel(self, net, x, y, rot=0, shape="bidirectional"):
         """Hierarchical label: connects `net` to the pin of the same text on the sheet symbol."""
@@ -310,7 +319,8 @@ class Sheet:
         self.items.append(("hlabel", net, [Sym("hierarchical_label"), text, [Sym("shape"), Sym(shape)],
                                            [Sym("at"), g(x), g(y), rot], [Sym("fields_autoplaced"), Sym("yes")],
                                            font() + [[Sym("justify"), just]],
-                                           [Sym("uuid"), self.prj.U(f"hlabel/{self.name}/{text}")]]))
+                                           [Sym("uuid"), self.prj.U(f"hlabel/{self.name}/{text}")]]
+                           + self._freq(net, x, y)))
 
     def power(self, kind, x, y, rot=0, show=True):
         """Power symbol (GND, +3V3, +5V, +VIN) or PWR_FLAG, set on the end of a wire."""

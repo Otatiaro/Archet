@@ -33,6 +33,8 @@ DESIGNS = {
     "uart": ("wrap_uart", ["uart.v", os.path.join(WRAP, "wrap_uart.v")], [], "wrap_fast.lpf"),
     "scope": ("wrap_scope", ["lib.v", "scope_cap.v", os.path.join(WRAP, "wrap_cap.v")], [], "wrap_cap100.lpf"),
     "la": ("wrap_la", ["lib.v", "la_cap.v", os.path.join(WRAP, "wrap_cap.v")], [], "wrap_cap137.lpf"),
+    # wrap/wrap_fmc.v and wrap_fmc.lpf were never committed (entry added in 4a3e656): this design fails until they
+    # exist; the full gateware builds fmc_slave.v anyway
     "fmc": ("wrap_fmc", ["lib.v", "fmc_slave.v", os.path.join(WRAP, "wrap_fmc.v")], ["ECP5"], "wrap_fmc.lpf"),
 }
 
@@ -79,8 +81,9 @@ def main():
     for seed in range(1, a.seeds + 1):
         cmd = ["nextpnr-ecp5", "--25k", "--package", "TQFP144", "--speed", "6", "--json", js,
                "--lpf", os.path.join(HERE, lpf), "--seed", str(seed), "--timing-allow-fail",
-               "--lpf-allow-unconstrained",
                "--report", os.path.join(out, f"report_s{seed}.json")]
+        if not a.design.startswith("gateware"):     # the full top has every port in the board LPF: no unplaced IO
+            cmd.append("--lpf-allow-unconstrained")
         if a.freq:
             cmd += ["--freq", str(a.freq)]
         rc, log = sh(cmd, os.path.join(out, f"nextpnr_s{seed}.log"))

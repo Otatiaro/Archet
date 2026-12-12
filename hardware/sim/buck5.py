@@ -12,9 +12,9 @@ ripple, peak and valley currents against ISC / ILIMIT and the inductor, minimum 
 import math
 
 FSW = 400e3
-L, DCR, ISAT = 10e-6, 68e-3, 5.5           # FXL0630-100-M (L tolerance 20 %)
+L, DCR, ISAT = 10e-6, 30e-3, 8.5           # FXL1040-100-M, as the boost L5 (L tolerance 20 %)
 VREF = (0.985, 1.0, 1.015)
-RFBT, RFBB = 8.06e3, 2e3
+RFBT, RFBB = 8.06e3, 2e3                    # R15 8.2 kΩ // R273 470 kΩ = 8.060 kΩ, R16
 VOUT = VREF[1] * (1 + RFBT / RFBB)
 IOUT = 3.0
 ISC = (3.85, 4.5, 5.05)                     # high-side (peak) limit

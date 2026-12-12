@@ -5,6 +5,7 @@
 Every dimension is taken from the drawing cited next to it. Run with KiCad's Python (or any Python 3).
 """
 import os
+from functools import partial
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PRETTY = os.path.join(HERE, "..", "kicad", "archet.pretty")
@@ -223,15 +224,6 @@ def hsop8():
                        "${KICAD10_3DMODEL_DIR}/Package_SO.3dshapes/HSOP-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.1mm.step")
 
 
-def sg48():
-    """Lattice SG48 (iCE40UP5K), FPGA-DS-02053-8.8 section 31 p. 36: 7.0 BSC, e 0.50, b 0.15-0.30,
-    L 0.35-0.45, exposed pad D2 = E2 = 5.20 / 5.35 / 5.50. The KiCad EP5.3 land (leads 0.8 x 0.25) fits;
-    the EP5.6 used before was above the 5.50 maximum. No EP5.3 model in KiCad: the EP5.15 one has the same
-    body and leads."""
-    return _from_kicad("Package_DFN_QFN", "QFN-48-1EP_7x7mm_P0.5mm_EP5.3x5.3mm",
-                       "${KICAD10_3DMODEL_DIR}/Package_DFN_QFN.3dshapes/QFN-48-1EP_7x7mm_P0.5mm_EP5.15x5.15mm.step")
-
-
 def vqfn24():
     """LAN8742A-CZ, Microchip DS00001989 package drawing: 4.00 BSC, e 0.50, exposed pad D2 = E2 = 2.40 / 2.50 /
     2.60, recommended centre pad 2.60, contacts 0.30 x 0.85: the KiCad EP2.5 footprint is that land. The variant
@@ -301,7 +293,7 @@ def wson12_3d():
 
 
 def wson8x6():
-    """Winbond ZE package (W25N02KV datasheet rev. G section 11.1): body D 8.00 x E 6.00, e 1.27, L 0.50, b 0.40,
+    """Winbond ZE package (W25N02KV datasheet rev. G section 11.1, same in the W25N01KV rev. H): body D 8.00 x E 6.00, e 1.27, L 0.50, b 0.40,
     exposed pad D2 3.40 x E2 4.30. The KiCad 8 x 6 footprint is that land; KiCad has no model for it."""
     return _from_kicad("Package_SON", "WSON-8-1EP_8x6mm_P1.27mm_EP3.4x4.3mm")
 
@@ -518,15 +510,44 @@ def msk12c02_3d():
     return boxes
 
 
-KF35 = dict(n=8, pitch=3.5, rear=1.30, front=7.90, end=2.25, height=7.00, tail=3.7)
+def osc3225():
+    """YXC YSO110TR 3.2 x 2.5 mm crystal oscillator (datasheet YSO110TR, 'Dimensions and Recommended Land Pattern',
+    3.2*2.5): body 3.20 x 2.50, 1.2 max high; recommended lands 1.3 x 1.2 mm, 0.8 mm apart across the length and
+    0.7 mm apart across the width, hence centres at ±1.05 / ±0.95. Top view: #1 bottom left (tri-state), #2 bottom
+    right (GND), #3 top right (OUT), #4 top left (VDD)."""
+    items = []
+    for num, sx, sy in (("1", -1, 1), ("2", 1, 1), ("3", 1, -1), ("4", -1, -1)):
+        items.append(pad(num, sx * 1.05, sy * 0.95, 1.3, 1.2, rr=0.1))
+    items.append(rect("F.Fab", -1.6, -1.25, 1.6, 1.25, 0.1))
+    items.append(line("F.Fab", -1.6, 0.75, -1.1, 1.25, 0.1))
+    items.append(rect("F.CrtYd", -2.0, -1.8, 2.0, 1.8, 0.05))
+    for sy in (-1, 1):                                    # silk between the lands, on the long edges
+        items.append(line("F.SilkS", -0.25, sy * 1.42, 0.25, sy * 1.42))
+    items.append('  (fp_circle (center -2.2 1.55) (end -2.1 1.55) (stroke (width 0.2) (type solid)) (fill yes) (layer "F.SilkS"))')
+    name = "Oscillator_SMD_YXC_YSO110TR-4Pin_3.2x2.5mm"
+    return footprint(name, "YXC YSO110TR 3.2x2.5 mm CMOS oscillator, recommended land pattern (YXC datasheet)",
+                     (3.2, 2.5), items, model=f"${{KIPRJMOD}}/archet.3dshapes/{name}.step")
 
 
-def kf2edgr35():
-    """Cixi Kefa KF2EDGR-3.5-8P, 3.5 mm pluggable terminal header, right angle (drawing KF2EDGR-3.5 rev. A,
-    2021-03-13): length P x 3.50 + 1.00 (29.0 for 8 poles), depth 9.20, height 7.00, pin row 1.30 from the rear
-    face (so the mating face 7.90 ahead of it), pins 0.80 square, 3.7 below the board, PCB holes 1.40 +0.10/-0.
-    KiCad's Phoenix MC 1,5/8-G-3,5 drills 1.2. Mating face toward +y; pin 1 at the origin."""
-    k = KF35
+def osc3225_3d():
+    """Same drawing: body 3.20 x 2.50, 1.0 high (1.2 max), four 1.0 x 0.8 pads underneath. 3D Y up: pin 1 at -Y."""
+    body, metal = (0.80, 0.80, 0.82), (0.85, 0.70, 0.30)
+    boxes = [((-1.6, -1.25, 0.05, 1.6, 1.25, 1.0), body)]
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            boxes.append(((sx * 1.1 - 0.5, sy * 0.85 - 0.4, 0.0, sx * 1.1 + 0.5, sy * 0.85 + 0.4, 0.05), metal))
+    return boxes
+
+
+KF35 = dict(pitch=3.5, rear=1.30, front=7.90, end=2.25, height=7.00, tail=3.7)
+
+
+def kf2edgr35(n=8):
+    """Cixi Kefa KF2EDGR-3.5-nP, 3.5 mm pluggable terminal header, right angle (drawing KF2EDGR-3.5 rev. A,
+    2021-03-13, 2-24 poles): length P x 3.50 + 1.00 (29.0 for 8 poles), depth 9.20, height 7.00, pin row 1.30 from
+    the rear face (so the mating face 7.90 ahead of it), pins 0.80 square, 3.7 below the board, PCB holes
+    1.40 +0.10/-0. KiCad's Phoenix MC 1,5/8-G-3,5 drills 1.2. Mating face toward +y; pin 1 at the origin."""
+    k = dict(KF35, n=n)
     x1 = (k["n"] - 1) * k["pitch"]
     items = []
     for i in range(k["n"]):
@@ -539,15 +560,15 @@ def kf2edgr35():
     # silk clear of the pads (they reach 1.80 behind the row, past the rear face) and of the board edge (front face)
     items.append(rect("F.SilkS", bx0 - 0.11, -2.1, bx1 + 0.11, by1 - 0.6, 0.12))
     items.append(rect("F.CrtYd", bx0 - 0.5, -2.3, bx1 + 0.5, by1 + 0.5, 0.05))
-    name = "KF2EDGR-3.5-8P"
-    return footprint(name, "Kefa KF2EDGR-3.5-8P pluggable terminal header, 8 poles, 3.5 mm, right angle "
+    name = f"KF2EDGR-3.5-{n}P"
+    return footprint(name, f"Kefa {name} pluggable terminal header, {n} poles, 3.5 mm, right angle "
                      "(drawing KF2EDGR-3.5 rev. A)", (bx1 - bx0, by1 - by0), items,
                      model=f"${{KIPRJMOD}}/archet.3dshapes/{name}.step", attr="through_hole")
 
 
-def kf2edgr35_3d():
-    """Same drawing: housing 29.0 x 9.20 x 7.00, pins 0.80 square 3.7 below the board. 3D Y up."""
-    k = KF35
+def kf2edgr35_3d(n=8):
+    """Same drawing: housing P x 3.50 + 1.00 by 9.20 x 7.00, pins 0.80 square 3.7 below the board. 3D Y up."""
+    k = dict(KF35, n=n)
     x1 = (k["n"] - 1) * k["pitch"]
     body, metal = (0.10, 0.45, 0.20), (0.85, 0.85, 0.85)
     boxes = [((-k["end"], -k["front"], 0.0, x1 + k["end"], k["rear"], k["height"]), body)]
@@ -557,8 +578,8 @@ def kf2edgr35_3d():
     return boxes
 
 
-FOOTPRINTS = [(kf2edgr35, kf2edgr35_3d), (dsj14, dsj14_3d), (mlt8530, mlt8530_3d), (ts1187a, ts1187a_3d), (msk12c02, msk12c02_3d), (dsg8, None),
-              (rrk16, rrk16_3d), (hsop8, None), (sg48, None), (vqfn24, None), (usbc, usbc_3d), (microb, microb_3d),
+FOOTPRINTS = [(partial(kf2edgr35, n), partial(kf2edgr35_3d, n)) for n in (2, 3, 8)] + [(osc3225, osc3225_3d), (dsj14, dsj14_3d), (mlt8530, mlt8530_3d), (ts1187a, ts1187a_3d), (msk12c02, msk12c02_3d), (dsg8, None),
+              (rrk16, rrk16_3d), (hsop8, None), (vqfn24, None), (usbc, usbc_3d), (microb, microb_3d),
               (wson12, wson12_3d), (wson8x6, wson8x6_3d), (arjm11, arjm11_3d), (dp5700, dp5700_3d), (ftsh107, ftsh107_3d)]
 
 
@@ -576,7 +597,7 @@ def write():
             f.write(text)
         if model:
             step3d.write(os.path.join(shapes, name + ".step"), name, model())
-    return [fn.__name__ for fn, _ in FOOTPRINTS]
+    return [getattr(fn, "__name__", None) or f"{fn.func.__name__}{fn.args}" for fn, _ in FOOTPRINTS]
 
 
 if __name__ == "__main__":

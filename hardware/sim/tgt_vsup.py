@@ -89,8 +89,8 @@ def main():
     t90 = next(x for x, y in zip(tt, vo) if y >= v90)
     print(f"  {vo[0]:.2f} -> {vo[-1]:.2f} V, 10-90 % in {(t90 - t10) * 1e3:.2f} ms")
 
-    print("## Inductor peak current (datasheet 8.2.2.2), L = 1.5 uH -20 %, f = 2.4 MHz -10 %")
-    L, f, eta = 1.5e-6 * 0.8, 2.4e6 * 0.9, 0.85
+    print("## Inductor peak current (datasheet 8.2.2.2), L = 2.2 uH -20 %, f = 2.4 MHz -10 %")
+    L, f, eta = 2.2e-6 * 0.8, 2.4e6 * 0.9, 0.85               # FXL0420-2R2 (L4), with 4 x 22 uF (table 1)
     worst = (0, None)
     for vin, vo_, io in itertools.product((4.4, 5.0, 5.25), (1.25, 1.8, 3.3, 5.0, 5.3), (1.0,)):
         if vo_ > vin:                                     # boost
@@ -101,7 +101,7 @@ def main():
             ip = io + (vin - vo_) * d / (2 * f * L)
         worst = max(worst, (ip, (vin, vo_)))
     print(f"  at the 1 A firmware limit: {worst[0]:.2f} A (Vin {worst[1][0]} V, Vout {worst[1][1]} V)")
-    print("  overload before the firmware acts: switch current limit 4.5 A max, FXL0420-1R5 Isat 6 A")
+    print("  overload before the firmware acts: switch current limit 4.5 A max, FXL0420-2R2 Isat 5 A")
 
 
 if __name__ == "__main__":

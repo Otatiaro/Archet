@@ -88,6 +88,42 @@ def symbol_units(name, units, box, ref="J", footprint="", datasheet="", descript
             _prop("Description", description, 0, 0, hide=True)] + nodes + [[Sym("embedded_fonts"), Sym("no")]]
 
 
+def symbol_banks(name, units, ref="U", footprint="", datasheet="", description=""):
+    """Multi-unit symbol, one body per unit (an FPGA split by bank). units: one (width, height, pins) per unit,
+    in multiples of 2.54 mm, with pins as in symbol(): (number, name, electrical type, side, slot)."""
+    nodes, seen = [], set()
+    for u, (width, height, pins) in enumerate(units, 1):
+        w, h = width * G, height * G
+        x0, y0 = -w / 2, h / 2
+        node = [Sym("symbol"), f"{name}_{u}_1",
+                [Sym("rectangle"), [Sym("start"), x0, y0], [Sym("end"), -x0, -y0],
+                 [Sym("stroke"), [Sym("width"), 0.254], [Sym("type"), Sym("default")]],
+                 [Sym("fill"), [Sym("type"), Sym("background")]]]]
+        for num, pname, etype, side, slot in pins:
+            if num in seen:
+                raise ValueError(f"{name}: duplicate pin {num}")
+            seen.add(num)
+            if side == "L":
+                x, y, ang = x0 - PIN_LEN, y0 - (slot + 1) * G, 0
+            elif side == "R":
+                x, y, ang = -x0 + PIN_LEN, y0 - (slot + 1) * G, 180
+            elif side == "T":
+                x, y, ang = x0 + (slot + 1) * G, y0 + PIN_LEN, 270
+            else:
+                x, y, ang = x0 + (slot + 1) * G, -y0 - PIN_LEN, 90
+            node.append([Sym("pin"), Sym(etype), Sym("line"), [Sym("at"), x, y, ang], [Sym("length"), PIN_LEN],
+                         [Sym("name"), pname, _font()], [Sym("number"), num, _font()]])
+        nodes.append(node)
+    w0, h0 = units[0][0] * G, units[0][1] * G
+    return [Sym("symbol"), name, [Sym("exclude_from_sim"), Sym("no")], [Sym("in_bom"), Sym("yes")],
+            [Sym("on_board"), Sym("yes")],
+            _prop("Reference", ref, -w0 / 2, h0 / 2 + 1.27, just="left"),
+            _prop("Value", name, -w0 / 2, -h0 / 2 - 1.27, just="left"),
+            _prop("Footprint", footprint, 0, 0, hide=True),
+            _prop("Datasheet", datasheet, 0, 0, hide=True),
+            _prop("Description", description, 0, 0, hide=True)] + nodes + [[Sym("embedded_fonts"), Sym("no")]]
+
+
 def switch_units(name, n, ref="SW", footprint="", datasheet="", description=""):
     """DIP switch drawn one unit per switch, so that each switch sits on the line it serves. Unit k is an
     SPST between pins k and 2n + 1 - k (the numbering of DIP switch footprints)."""

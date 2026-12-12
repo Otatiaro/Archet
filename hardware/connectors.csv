@@ -1,16 +1,16 @@
 connector,pin,net,note
-J_BUS,1,BUS_CS0,identical to Bornier hardware/base/gen/circuit.py BUS_PINOUT
-J_BUS,2,BUS_CS1,identical to Bornier hardware/base/gen/circuit.py BUS_PINOUT
-J_BUS,3,BUS_CS2,identical to Bornier hardware/base/gen/circuit.py BUS_PINOUT
-J_BUS,4,BUS_CS3,identical to Bornier hardware/base/gen/circuit.py BUS_PINOUT
-J_BUS,5,BUS_CS4,identical to Bornier hardware/base/gen/circuit.py BUS_PINOUT
-J_BUS,6,BUS_CS5,identical to Bornier hardware/base/gen/circuit.py BUS_PINOUT
-J_BUS,7,BUS_CS6,identical to Bornier hardware/base/gen/circuit.py BUS_PINOUT
-J_BUS,8,BUS_CS7,identical to Bornier hardware/base/gen/circuit.py BUS_PINOUT
-J_BUS,9,BUS_CS8,identical to Bornier hardware/base/gen/circuit.py BUS_PINOUT
-J_BUS,10,BUS_CS9,identical to Bornier hardware/base/gen/circuit.py BUS_PINOUT
-J_BUS,11,BUS_CS10,identical to Bornier hardware/base/gen/circuit.py BUS_PINOUT
-J_BUS,12,BUS_CS11,identical to Bornier hardware/base/gen/circuit.py BUS_PINOUT
+J_BUS,1,BUS_CS0,"MCU GPIO, 49.9 ohm series, 10k pull-up to +3V3_BUS; pinout identical to Bornier"
+J_BUS,2,BUS_CS1,"MCU GPIO, 49.9 ohm series, 10k pull-up to +3V3_BUS; pinout identical to Bornier"
+J_BUS,3,BUS_CS2,"MCU GPIO, 49.9 ohm series, 10k pull-up to +3V3_BUS; pinout identical to Bornier"
+J_BUS,4,BUS_CS3,"MCU GPIO, 49.9 ohm series, 10k pull-up to +3V3_BUS; pinout identical to Bornier"
+J_BUS,5,BUS_CS4,"MCU GPIO, 49.9 ohm series, 10k pull-up to +3V3_BUS; pinout identical to Bornier"
+J_BUS,6,BUS_CS5,"MCU GPIO, 49.9 ohm series, 10k pull-up to +3V3_BUS; pinout identical to Bornier"
+J_BUS,7,RB_CS6,"not wired to the MCU (six CS, decision of 11/12/2026; decoder later): 10k pull-up to +3V3_BUS, ESD, module deselected"
+J_BUS,8,RB_CS7,"not wired to the MCU (six CS, decision of 11/12/2026; decoder later): 10k pull-up to +3V3_BUS, ESD, module deselected"
+J_BUS,9,RB_CS8,"not wired to the MCU (six CS, decision of 11/12/2026; decoder later): 10k pull-up to +3V3_BUS, ESD, module deselected"
+J_BUS,10,RB_CS9,"not wired to the MCU (six CS, decision of 11/12/2026; decoder later): 10k pull-up to +3V3_BUS, ESD, module deselected"
+J_BUS,11,RB_CS10,"not wired to the MCU (six CS, decision of 11/12/2026; decoder later): 10k pull-up to +3V3_BUS, ESD, module deselected"
+J_BUS,12,RB_CS11,"not wired to the MCU (six CS, decision of 11/12/2026; decoder later): 10k pull-up to +3V3_BUS, ESD, module deselected"
 J_BUS,13,GND,identical to Bornier hardware/base/gen/circuit.py BUS_PINOUT
 J_BUS,14,+3V3_BUS,identical to Bornier hardware/base/gen/circuit.py BUS_PINOUT
 J_BUS,15,GND,identical to Bornier hardware/base/gen/circuit.py BUS_PINOUT
@@ -34,77 +34,67 @@ J_BUS,32,GND,identical to Bornier hardware/base/gen/circuit.py BUS_PINOUT
 J_BUS,33,+VIN_BUS1,identical to Bornier hardware/base/gen/circuit.py BUS_PINOUT
 J_BUS,34,+VIN_BUS2,identical to Bornier hardware/base/gen/circuit.py BUS_PINOUT
 J_SHIELD_IO,1,GND,
-J_SHIELD_IO,2,SHIELD_IO0,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD"
-J_SHIELD_IO,3,SHIELD_IO1,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD"
+J_SHIELD_IO,2,SHIELD_IO0,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD; IDC 2 x 20 LAIL-SI-2.54-2X20P-ZC, 26 IOs"
+J_SHIELD_IO,3,SHIELD_IO1,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD; IDC 2 x 20 LAIL-SI-2.54-2X20P-ZC, 26 IOs"
 J_SHIELD_IO,4,GND,
-J_SHIELD_IO,5,SHIELD_IO2,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD"
-J_SHIELD_IO,6,SHIELD_IO3,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD"
+J_SHIELD_IO,5,SHIELD_IO2,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD; IDC 2 x 20 LAIL-SI-2.54-2X20P-ZC, 26 IOs"
+J_SHIELD_IO,6,SHIELD_IO3,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD; IDC 2 x 20 LAIL-SI-2.54-2X20P-ZC, 26 IOs"
 J_SHIELD_IO,7,GND,
-J_SHIELD_IO,8,SHIELD_IO4,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD"
-J_SHIELD_IO,9,SHIELD_IO5,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD"
+J_SHIELD_IO,8,SHIELD_IO4,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD; IDC 2 x 20 LAIL-SI-2.54-2X20P-ZC, 26 IOs"
+J_SHIELD_IO,9,SHIELD_IO5,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD; IDC 2 x 20 LAIL-SI-2.54-2X20P-ZC, 26 IOs"
 J_SHIELD_IO,10,GND,
-J_SHIELD_IO,11,SHIELD_IO6,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD"
-J_SHIELD_IO,12,SHIELD_IO7,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD"
+J_SHIELD_IO,11,SHIELD_IO6,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD; IDC 2 x 20 LAIL-SI-2.54-2X20P-ZC, 26 IOs"
+J_SHIELD_IO,12,SHIELD_IO7,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD; IDC 2 x 20 LAIL-SI-2.54-2X20P-ZC, 26 IOs"
 J_SHIELD_IO,13,GND,
-J_SHIELD_IO,14,SHIELD_IO8,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD"
-J_SHIELD_IO,15,SHIELD_IO9,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD"
+J_SHIELD_IO,14,SHIELD_IO8,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD; IDC 2 x 20 LAIL-SI-2.54-2X20P-ZC, 26 IOs"
+J_SHIELD_IO,15,SHIELD_IO9,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD; IDC 2 x 20 LAIL-SI-2.54-2X20P-ZC, 26 IOs"
 J_SHIELD_IO,16,GND,
-J_SHIELD_IO,17,SHIELD_IO10,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD"
-J_SHIELD_IO,18,SHIELD_IO11,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD"
+J_SHIELD_IO,17,SHIELD_IO10,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD; IDC 2 x 20 LAIL-SI-2.54-2X20P-ZC, 26 IOs"
+J_SHIELD_IO,18,SHIELD_IO11,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD; IDC 2 x 20 LAIL-SI-2.54-2X20P-ZC, 26 IOs"
 J_SHIELD_IO,19,GND,
-J_SHIELD_IO,20,SHIELD_IO12,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD"
-J_SHIELD_IO,21,SHIELD_IO13,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD"
+J_SHIELD_IO,20,SHIELD_IO12,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD; IDC 2 x 20 LAIL-SI-2.54-2X20P-ZC, 26 IOs"
+J_SHIELD_IO,21,SHIELD_IO13,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD; IDC 2 x 20 LAIL-SI-2.54-2X20P-ZC, 26 IOs"
 J_SHIELD_IO,22,GND,
-J_SHIELD_IO,23,SHIELD_IO14,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD"
-J_SHIELD_IO,24,SHIELD_IO15,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD"
+J_SHIELD_IO,23,SHIELD_IO14,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD; IDC 2 x 20 LAIL-SI-2.54-2X20P-ZC, 26 IOs"
+J_SHIELD_IO,24,SHIELD_IO15,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD; IDC 2 x 20 LAIL-SI-2.54-2X20P-ZC, 26 IOs"
 J_SHIELD_IO,25,GND,
-J_SHIELD_IO,26,SHIELD_IO16,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD"
-J_SHIELD_IO,27,SHIELD_IO17,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD"
+J_SHIELD_IO,26,SHIELD_IO16,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD; IDC 2 x 20 LAIL-SI-2.54-2X20P-ZC, 26 IOs"
+J_SHIELD_IO,27,SHIELD_IO17,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD; IDC 2 x 20 LAIL-SI-2.54-2X20P-ZC, 26 IOs"
 J_SHIELD_IO,28,GND,
-J_SHIELD_IO,29,SHIELD_IO18,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD"
-J_SHIELD_IO,30,SHIELD_IO19,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD"
+J_SHIELD_IO,29,SHIELD_IO18,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD; IDC 2 x 20 LAIL-SI-2.54-2X20P-ZC, 26 IOs"
+J_SHIELD_IO,30,SHIELD_IO19,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD; IDC 2 x 20 LAIL-SI-2.54-2X20P-ZC, 26 IOs"
 J_SHIELD_IO,31,GND,
-J_SHIELD_IO,32,SHIELD_IO20,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD"
-J_SHIELD_IO,33,SHIELD_IO21,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD"
+J_SHIELD_IO,32,SHIELD_IO20,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD; IDC 2 x 20 LAIL-SI-2.54-2X20P-ZC, 26 IOs"
+J_SHIELD_IO,33,SHIELD_IO21,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD; IDC 2 x 20 LAIL-SI-2.54-2X20P-ZC, 26 IOs"
 J_SHIELD_IO,34,GND,
-J_SHIELD_IO,35,SHIELD_IO22,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD"
-J_SHIELD_IO,36,SHIELD_IO23,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD"
+J_SHIELD_IO,35,SHIELD_IO22,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD; IDC 2 x 20 LAIL-SI-2.54-2X20P-ZC, 26 IOs"
+J_SHIELD_IO,36,SHIELD_IO23,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD; IDC 2 x 20 LAIL-SI-2.54-2X20P-ZC, 26 IOs"
 J_SHIELD_IO,37,GND,
-J_SHIELD_IO,38,SHIELD_IO24,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD"
-J_SHIELD_IO,39,SHIELD_IO25,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD"
-J_SHIELD_IO,40,GND,
-J_SHIELD_IO,41,SHIELD_IO26,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD"
-J_SHIELD_IO,42,SHIELD_IO27,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD"
-J_SHIELD_IO,43,GND,
-J_SHIELD_IO,44,SHIELD_IO28,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD"
-J_SHIELD_IO,45,SHIELD_IO29,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD"
-J_SHIELD_IO,46,GND,
-J_SHIELD_IO,47,SHIELD_IO30,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD"
-J_SHIELD_IO,48,SHIELD_IO31,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD"
-J_SHIELD_IO,49,GND,
-J_SHIELD_IO,50,GND,"ground, as pin 49"
+J_SHIELD_IO,38,SHIELD_IO24,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD; IDC 2 x 20 LAIL-SI-2.54-2X20P-ZC, 26 IOs"
+J_SHIELD_IO,39,SHIELD_IO25,"FPGA 3.3 V LVCMOS, 33 ohm series, ESD; IDC 2 x 20 LAIL-SI-2.54-2X20P-ZC, 26 IOs"
+J_SHIELD_IO,40,GND,"ground, as pin 37"
 J_SHIELD_SVC,1,GND,
-J_SHIELD_SVC,2,SYNC_IN,"iCE40, cross-triggering input"
+J_SHIELD_SVC,2,SYNC_IN,"FPGA bank 1, cross-triggering input, 33 ohm series"
 J_SHIELD_SVC,3,GND,
-J_SHIELD_SVC,4,SYNC_OUT,"iCE40, cross-triggering output"
+J_SHIELD_SVC,4,SYNC_OUT,"FPGA bank 1, cross-triggering output, 33 ohm series"
 J_SHIELD_SVC,5,GND,
-J_SHIELD_SVC,6,SHIELD_OE_N,"iCE40, pulled up on the probe: shield drivers off until the probe enables them"
+J_SHIELD_SVC,6,SHIELD_OE_N,"FPGA bank 1, 4.7k pull-up on the probe: shield drivers off until the gateware enables them"
 J_SHIELD_SVC,7,GND,
-J_SHIELD_SVC,8,SHIELD_SCL,"I2C4, 2.2k pull-ups on the probe; ID EEPROM + shield registers"
+J_SHIELD_SVC,8,SHIELD_SCL,"FPGA bank 1 (open drain), 33 ohm series (R263) on the FPGA side of the 2k pull-up to +3V3_OUT (R101); ID EEPROM + shield registers"
 J_SHIELD_SVC,9,GND,
-J_SHIELD_SVC,10,SHIELD_SDA,I2C4
+J_SHIELD_SVC,10,SHIELD_SDA,"FPGA bank 1 (open drain), as SCL (R264, R102)"
 J_SHIELD_SVC,11,GND,
-J_SHIELD_SVC,12,SHIELD_SWCLK,secondary SWD to the shield MCU
+J_SHIELD_SVC,12,SHIELD_SWCLK,"FPGA bank 1, secondary SWD to the shield MCU, 33 ohm series"
 J_SHIELD_SVC,13,GND,
-J_SHIELD_SVC,14,SHIELD_SWDIO,
+J_SHIELD_SVC,14,SHIELD_SWDIO,"FPGA bank 1, 33 ohm series; R251 4.7k to +3V3_OUT on the FPGA side: idle high before DONE"
 J_SHIELD_SVC,15,GND,
-J_SHIELD_SVC,16,SHIELD_UART_TX,"UART5 TX, probe to shield (shield MCU console)"
+J_SHIELD_SVC,16,SHIELD_UART_TX,"FPGA bank 1, UART probe to shield (shield MCU console), 33 ohm series; R250 4.7k to +3V3_OUT on the FPGA side: idle high before DONE"
 J_SHIELD_SVC,17,GND,
-J_SHIELD_SVC,18,SHIELD_UART_RX,"UART5 RX, shield to probe"
+J_SHIELD_SVC,18,SHIELD_UART_RX,"FPGA bank 1, UART shield to probe, 33 ohm series; FPGA pull-up once configured (LPF PULLMODE=UP)"
 J_SHIELD_SVC,19,GND,
-J_SHIELD_SVC,20,SHIELD_RESET_N,"open drain, pulled up on the probe"
+J_SHIELD_SVC,20,SHIELD_RESET_N,"FPGA bank 1, open drain, 33 ohm series (R265) on the FPGA side of the 4.7k pull-up to +3V3_OUT (R103)"
 J_SHIELD_SVC,21,GND,
-J_SHIELD_SVC,22,SHIELD_PRESENT_N,"pulled up on the probe, tied to GND on the shield"
+J_SHIELD_SVC,22,SHIELD_PRESENT_N,"FPGA bank 1 input, 33 ohm series (R266) on the FPGA side of the 10k pull-up (R104), tied to GND on the shield"
 J_SHIELD_SVC,23,+3V3_OUT,"1 A eFuse ceiling, 0.5 A per pin"
 J_SHIELD_SVC,24,+3V3_OUT,"1 A eFuse ceiling, 0.5 A per pin"
 J_SHIELD_SVC,25,GND,
@@ -115,36 +105,12 @@ J_SHIELD_SVC,29,+5V_OUT,"2 A eFuse ceiling, 0.5 A per pin"
 J_SHIELD_SVC,30,+5V_OUT,"2 A eFuse ceiling, 0.5 A per pin"
 J_SHIELD_SVC,31,GND,
 J_SHIELD_SVC,32,GND,
-J_SHIELD_SVC,33,VIN_EXT,"10.8-24 V input from the shield supply, through the probe ideal diode; ~1.3 A max"
-J_SHIELD_SVC,34,VIN_EXT,"10.8-24 V input from the shield supply, through the probe ideal diode; ~1.3 A max"
-J_PMOD_A,1,PMOD_A0,"FPGA 3.3 V LVCMOS, 220 ohm series (Pmod spec 200 ohm), ESD; footprint pad 11"
-J_PMOD_A,2,PMOD_A1,"FPGA 3.3 V LVCMOS, 220 ohm series (Pmod spec 200 ohm), ESD; footprint pad 9"
-J_PMOD_A,3,PMOD_A2,"FPGA 3.3 V LVCMOS, 220 ohm series (Pmod spec 200 ohm), ESD; footprint pad 7"
-J_PMOD_A,4,PMOD_A3,"FPGA 3.3 V LVCMOS, 220 ohm series (Pmod spec 200 ohm), ESD; footprint pad 5"
-J_PMOD_A,5,GND,footprint pad 3
-J_PMOD_A,6,+3V3_PMOD,"switched 3.3 V, both ports share 504-614 mA (TPS2553); footprint pad 1"
-J_PMOD_A,7,PMOD_A4,"FPGA 3.3 V LVCMOS, 220 ohm series (Pmod spec 200 ohm), ESD; footprint pad 12"
-J_PMOD_A,8,PMOD_A5,"FPGA 3.3 V LVCMOS, 220 ohm series (Pmod spec 200 ohm), ESD; footprint pad 10"
-J_PMOD_A,9,PMOD_A6,"FPGA 3.3 V LVCMOS, 220 ohm series (Pmod spec 200 ohm), ESD; footprint pad 8"
-J_PMOD_A,10,PMOD_A7,"FPGA 3.3 V LVCMOS, 220 ohm series (Pmod spec 200 ohm), ESD; footprint pad 6"
-J_PMOD_A,11,GND,footprint pad 4
-J_PMOD_A,12,+3V3_PMOD,"switched 3.3 V, both ports share 504-614 mA (TPS2553); footprint pad 2"
-J_PMOD_B,1,PMOD_B0,"FPGA 3.3 V LVCMOS, 220 ohm series (Pmod spec 200 ohm), ESD; footprint pad 11"
-J_PMOD_B,2,PMOD_B1,"FPGA 3.3 V LVCMOS, 220 ohm series (Pmod spec 200 ohm), ESD; footprint pad 9"
-J_PMOD_B,3,PMOD_B2,"FPGA 3.3 V LVCMOS, 220 ohm series (Pmod spec 200 ohm), ESD; footprint pad 7"
-J_PMOD_B,4,PMOD_B3,"FPGA 3.3 V LVCMOS, 220 ohm series (Pmod spec 200 ohm), ESD; footprint pad 5"
-J_PMOD_B,5,GND,footprint pad 3
-J_PMOD_B,6,+3V3_PMOD,"switched 3.3 V, both ports share 504-614 mA (TPS2553); footprint pad 1"
-J_PMOD_B,7,PMOD_B4,"FPGA 3.3 V LVCMOS, 220 ohm series (Pmod spec 200 ohm), ESD; footprint pad 12"
-J_PMOD_B,8,PMOD_B5,"FPGA 3.3 V LVCMOS, 220 ohm series (Pmod spec 200 ohm), ESD; footprint pad 10"
-J_PMOD_B,9,PMOD_B6,"FPGA 3.3 V LVCMOS, 220 ohm series (Pmod spec 200 ohm), ESD; footprint pad 8"
-J_PMOD_B,10,PMOD_B7,"FPGA 3.3 V LVCMOS, 220 ohm series (Pmod spec 200 ohm), ESD; footprint pad 6"
-J_PMOD_B,11,GND,footprint pad 4
-J_PMOD_B,12,+3V3_PMOD,"switched 3.3 V, both ports share 504-614 mA (TPS2553); footprint pad 2"
-J_HANDLER,1,HANDLER_IN0_EXT,"5-24 V input to IN_COM, 3.3 kohm + optocoupler LED, isolated"
-J_HANDLER,2,HANDLER_IN1_EXT,"5-24 V input to IN_COM, 3.3 kohm + optocoupler LED, isolated"
+J_SHIELD_SVC,33,VIN_EXT_SH,"10.8-24 V both ways through F2 (2 A, 63 V), then F1 and D1: from the shield supply into the probe ideal diode U1, or from J1 to the shield; ~1.3 A max"
+J_SHIELD_SVC,34,VIN_EXT_SH,as pin 33
+J_HANDLER,1,HANDLER_IN0_EXT,"input to IN_COM, active from ~2.75 V typ (inactive below ~2.1 V; a 3.3 V output activates it), up to 24 V: 4.7 kohm 1206 + optocoupler LED shunted by 3.3 kohm, isolated"
+J_HANDLER,2,HANDLER_IN1_EXT,"as pin 1"
 J_HANDLER,3,HANDLER_IN_COM,"input common, isolated"
-J_HANDLER,4,HANDLER_OUT0_EXT,"open collector to OUT_COM, 35 V max, >= 10 mA, isolated"
+J_HANDLER,4,HANDLER_OUT0_EXT,"open collector to OUT_COM, 35 V max, >= 10 mA, isolated; resistive loads or PLC inputs, no inductive load, no reverse polarity"
 J_HANDLER,5,HANDLER_OUT1_EXT,"open collector to OUT_COM, 35 V max, >= 10 mA, isolated"
 J_HANDLER,6,HANDLER_OUT2_EXT,"open collector to OUT_COM, 35 V max, >= 10 mA, isolated"
 J_HANDLER,7,HANDLER_OUT3_EXT,"open collector to OUT_COM, 35 V max, >= 10 mA, isolated"
@@ -169,6 +135,9 @@ J_PROG,3,TGT_UART_RX,"ESP_TXD: target TX, probe input"
 J_PROG,4,GND,
 J_PROG,5,TGT_UART_TX,"ESP_RXD: target RX, probe output"
 J_PROG,6,TGT_IO0,"ESP_IO0 / BOOT, open drain, 2N7002"
-J_FIELD,1,FIELD_H,"CAN_H / RS-485 A, NUP2105L ESD, 120 ohm termination by switch"
-J_FIELD,2,FIELD_L,"CAN_L / RS-485 B"
-J_FIELD,3,GND,"signal ground, pluggable 3.81 mm"
+J_FIELD,1,FIELD_H,"CAN_H / RS-485 A, H24VNT2B ESD, 120 ohm termination by switch"
+J_FIELD,2,FIELD_L,CAN_L / RS-485 B
+J_FIELD,3,GND,"signal ground; J9, KF2EDGR-3.5-3P pluggable 3.5 mm, silkscreen FIELD (same family and pole count as J_CONSOLE)"
+J_CONSOLE,1,GND,"J6, KF2EDGR-3.5-3P pluggable 3.5 mm at the board edge, silkscreen CONSOLE (same family and pole count as J_FIELD); an external port (PC adapter, target, HIL devices)"
+J_CONSOLE,2,CONSOLE_RX,"RXD into the probe: UART8 RX (PE0) through 100 ohm (R270), ESD (U72); FT pin: 5 V accepted while the probe is powered (DS13313 table 9)"
+J_CONSOLE,3,CONSOLE_TX,"TXD from the probe: UART8 TX (PE1) through 100 ohm (R271), ESD (U72); not a ROM bootloader port (AN2606)"

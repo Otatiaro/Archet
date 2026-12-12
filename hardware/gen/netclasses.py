@@ -55,7 +55,7 @@ LOC_FP = os.path.join(KICAD, "archet.pretty")
 #
 # Voltage: IPC-2221B table 6-1. Secondary side 24 V nominal, 38.9 V only during a TVS clamp:
 #   B4 (under solder mask) 0.13 mm up to 100 V; B2 (bare, pads) 0.1 mm up to 30 V, 0.6 mm 31-100 V.
-#   PoE primary 57 V continuous (93.6 V SMAJ58A clamp) and the field bus (THVD2450 ±70 V fault) take B2 0.6 mm.
+#   PoE primary 57 V continuous (93.6 V SMBJ58CA clamp) and the field bus (THVD2450 ±70 V fault) take B2 0.6 mm.
 #   PoE isolation barrier: 1500 Vrms (IEEE 802.3 clause 33.4.1, DP5700 rating), 2121 V peak; 2.0 mm, about
 #   three times the breakdown distance of air, above the IEC 62368-1 creepage for 57 V working voltage.
 

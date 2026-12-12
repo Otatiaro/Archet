@@ -31,6 +31,18 @@ def vpart(s, ref, x, y_top, label_dx=2.54):
     s.place(ref, x, y, ref_at=(x + label_dx, y - 1.27), val_at=(x + label_dx, y + 1.27))
 
 
+def usb_esd(s, u, x, y):
+    """TPD4E05U06 on the D+/D- lines, reached by labels (flow-through: one net per channel), channels 3-4 free."""
+    s.place(u, x, y, ref_at=(x + 6.35, y + 12.7), val_at=(x + 6.35, y + 15.24))
+    for pin in ("1", "2"):
+        px, py = s.P(u, pin)
+        net = s.prj.parts[u]["pins"][pin]
+        s.w(net, (px, py), (px - 5.08, py))
+        s.glabel(net, px - 5.08, py, 180, "bidirectional", "esd")    # the lines are global nets on this sheet
+    s.rail("GND", *s.P(u, "3"))
+    s.text("D+/D- ESD (TPD4E05U06, flow-through at the connector)", x - 25.4, y - 12.7)
+
+
 def sense(s, rt, rb, cf, net, out, x, yr):
     """100k / 10k divider hanging from the horizontal net at (x, yr), output label to the right."""
     s.w(net, (x, yr), (x, yr + 2.54))
@@ -266,19 +278,16 @@ def usbc(prj):
     # --- D+ / D-: down under the controller, through the ESD array, to the ULPI sheet ---
     yl = uy + 33.02
     xu = 101.6
-    s.place("U5", xu, yl, ref_at=(xu + 2.54, yl - 7.62), val_at=(xu + 2.54, yl + 10.16))
     m1, m2 = s.P("J2", "A7"), s.P("J2", "B7")
-    s.w("USB_C_DM", m1, (xv, m1[1]), (xv, m2[1]))
-    s.w("USB_C_DM", m2, (xv, m2[1]), (jx + 25.4, m2[1]), (jx + 25.4, yl), s.P("U5", 1))
+    s.w("USB_FS_DM", m1, (xv, m1[1]), (xv, m2[1]))
+    s.w("USB_FS_DM", m2, (xv, m2[1]), (jx + 25.4, m2[1]), (jx + 25.4, yl), (xu, yl))
     p1, p2 = s.P("J2", "A6"), s.P("J2", "B6")
-    s.w("USB_C_DP", p1, (xv, p1[1]), (xv, yl + 2.54), s.P("U5", 3))
-    s.w("USB_C_DP", p2, (xv, p2[1]))
-    s.rail("+3V3", *s.P("U5", 5))
-    s.rail("GND", *s.P("U5", 2))
-    # D- (pin 6) runs above D+ (pin 4): R22 stands above its line (GND on top), R23 hangs below
-    for pin, net, ref, xr, up in ((6, "USB_FS_DM", "R22", ux + 25.4, True), (4, "USB_FS_DP", "R23", ux + 20.32, False)):
-        ox, oy = s.P("U5", pin)
-        s.w(net, (ox, oy), (ux + 38.1, oy))
+    s.w("USB_FS_DP", p1, (xv, p1[1]), (xv, yl + 2.54), (xu, yl + 2.54))
+    s.w("USB_FS_DP", p2, (xv, p2[1]))
+    usb_esd(s, "U5", xu + 12.7, yl + 22.86)
+    # D- runs above D+: R22 stands above its line (GND on top), R23 hangs below
+    for oy, net, ref, xr, up in ((yl, "USB_FS_DM", "R22", ux + 25.4, True), (yl + 2.54, "USB_FS_DP", "R23", ux + 20.32, False)):
+        s.w(net, (xu, oy), (ux + 38.1, oy))
         s.glabel(net, ux + 38.1, oy, 0, "bidirectional")
         if up:
             vpart(s, ref, xr, oy - 7.62)
@@ -396,19 +405,15 @@ def usbc_hs(prj):
     # --- D+ / D-: through U12 to the USB3320C ---
     yl = jy + 20.32
     xu = 101.6
-    s.place("U12", xu, yl, ref_at=(xu + 2.54, yl - 7.62), val_at=(xu + 2.54, yl + 10.16))
     m1, m2 = s.P("J5", "A7"), s.P("J5", "B7")
-    s.w("HS_C_DM", m1, (xv, m1[1]), (xv, m2[1]))
-    s.w("HS_C_DM", m2, (xv, m2[1]), (jx + 25.4, m2[1]), (jx + 25.4, yl), s.P("U12", 1))
+    s.w("USB_DM", m1, (xv, m1[1]), (xv, m2[1]))
+    s.w("USB_DM", m2, (xv, m2[1]), (jx + 25.4, m2[1]), (jx + 25.4, yl), (xu + 38.1, yl))
     p1, p2 = s.P("J5", "A6"), s.P("J5", "B6")
-    s.w("HS_C_DP", p1, (xv, p1[1]), (xv, yl + 2.54), s.P("U12", 3))
-    s.w("HS_C_DP", p2, (xv, p2[1]))
-    s.rail("+3V3", *s.P("U12", 5))
-    s.rail("GND", *s.P("U12", 2))
-    for pin, net in ((6, "USB_DM"), (4, "USB_DP")):
-        ox, oy = s.P("U12", pin)
-        s.w(net, (ox, oy), (xu + 38.1, oy))
+    s.w("USB_DP", p1, (xv, p1[1]), (xv, yl + 2.54), (xu + 38.1, yl + 2.54))
+    s.w("USB_DP", p2, (xv, p2[1]))
+    for oy, net in ((yl, "USB_DM"), (yl + 2.54, "USB_DP")):
         s.glabel(net, xu + 38.1, oy, 0, "bidirectional")
+    usb_esd(s, "U12", xu, yl + 22.86)
     s.text("To the USB3320C\n(ULPI sheet)", xu + 38.1, yl - 7.62)
 
 
@@ -561,8 +566,12 @@ def buck5(prj):
     s.rail("GND", *s.P("R16", 2))
     fx, fy = s.P("U8", 5)
     s.w("BUCK5_FB", (fx, fy), (fx + 5.08, fy), (fx + 5.08, yo + 10.16), s.P("R15", 2))
+    # R273 470 kΩ across R15: 8.2 kΩ // 470 kΩ = 8.06 kΩ
+    s.w("+5V", (xf + 10.16, yo), (xf + 10.16, yo + 2.54))
+    vpart(s, "R273", xf + 10.16, yo + 2.54)
+    s.w("BUCK5_FB", s.P("R273", 2), s.P("R15", 2))
     for i, ref in enumerate(("C24", "C25", "C26")):
-        x = xf + 17.78 + 17.78 * i
+        x = xf + 22.86 + 17.78 * i                  # past R15 // R273
         s.w("+5V", (x, yo), (x, yo + 2.54))
         vpart(s, ref, x, yo + 2.54)
         s.rail("GND", *s.P(ref, 2))
@@ -994,7 +1003,13 @@ def buck_row(s, u, l, cin, couts, rt, rb, out, tag, ux, uy):
     s.w(out, (xf, ly), (xf, ly + 2.54))
     vpart(s, rt, xf, ly + 2.54)
     vpart(s, rb, xf, ly + 10.16)
-    s.rail("GND", *s.P(rb, 2))
+    low = s.prj.parts[rb]["pins"]["2"]
+    if low == "GND":
+        s.rail("GND", *s.P(rb, 2))
+    else:                                     # +2V5: 47 kΩ + 470 Ω, the second resistor below the first
+        rl = next(r for r, p in s.prj.parts.items() if r.startswith("R") and r != rb and low in p["pins"].values())
+        vpart(s, rl, xf, ly + 17.78)
+        s.rail("GND", *s.P(rl, 2))
     fx, fy = s.P(u, 5)
     s.w(f"{tag}_FB", (fx, fy), (fx + 5.08, fy), (fx + 5.08, ly + 10.16), s.P(rt, 2))
     x = xf + 20.32
@@ -1253,8 +1268,8 @@ def ulpi(prj):
     xo, yo = 121.92, 165.1
     s.place("X1", xo, yo, ref_at=(xo + 5.08, yo + 7.62), val_at=(xo + 5.08, yo + 10.16))
     ox, oy = s.P("X1", 3)
-    s.w("PHY_REFCLK", (ox, oy), (ox + 20.32, oy), (ox + 20.32, ry), (rx, ry))
-    s.label("PHY_REFCLK", ox + 22.86, ry, 0)
+    s.w("PHY_REFCLK", (ox, oy), (ox + 12.7, oy), (ox + 12.7, ry), (rx, ry))
+    s.label("PHY_REFCLK", ox + 15.24, ry, 0)
     s.rail("GND", *s.P("X1", 2))
     vx, vy = s.P("X1", 4)
     ex, ey = s.P("X1", 1)
@@ -1269,8 +1284,10 @@ def ulpi(prj):
     bx, by = s.P("U15", "24")
     s.w("PHY_RBIAS", (bx, by), (bx - 15.24, by))
     s.label("PHY_RBIAS", bx - 13.97, by, 0)
-    vpart(s, "R31", bx - 15.24, by)
+    vpart(s, "R31", bx - 15.24, by, label_dx=-7.62)
     s.rail("GND", *s.P("R31", 2))
+    vpart(s, "R274", bx - 7.62, by)                    # 8.2 kΩ // 470 kΩ = 8.06 kΩ
+    s.rail("GND", *s.P("R274", 2))
 
     # --- ULPI to the MCU, RESETB pull-down ---
     xl = 238.76
@@ -1385,11 +1402,12 @@ def rmii(prj):
     (ix, _), (qx, _) = s.P("Y3", 1), s.P("Y3", 3)
     (_, y1), (_, y2) = s.P("U17", "5"), s.P("U17", "4")
     s.w("ETH_XTAL1", (ix - 10.16, yc), (ix, yc), (ix, y1), (s.P("U17", "5")[0], y1))
-    # XTAL2 through RS (R254, 499 Ω) to the crystal: the crystal side is ETH_XTAL2_Y
-    yr = yc - 15.24
+    # XTAL2 through RS (R254 // R276, 1 kΩ each: 500 Ω) to the crystal: the crystal side is ETH_XTAL2_Y
+    yr = yc - 12.7
     vpart(s, "R254", qx, yr)
-    s.w("ETH_XTAL2", (qx, yr), (qx, y2), (s.P("U17", "4")[0], y2))
-    s.w("ETH_XTAL2_Y", s.P("R254", 2), (qx, yc), (qx + 10.16, yc))
+    vpart(s, "R276", qx + 10.16, yr)
+    s.w("ETH_XTAL2", (qx + 10.16, yr), (qx, yr), (qx, y2), (s.P("U17", "4")[0], y2))
+    s.w("ETH_XTAL2_Y", s.P("R276", 2), s.P("R254", 2), (qx, yc), (qx + 10.16, yc))
     s.label("ETH_XTAL1", ix + 2.54, y1, 0)
     s.label("ETH_XTAL2", qx + 2.54, y2, 0)
     s.label("ETH_XTAL2_Y", qx + 1.27, yc, 0)
@@ -1460,7 +1478,8 @@ def rmii(prj):
     s.w("ETH_RBIAS", (rx, ry), (187.96, ry))
     s.label("ETH_RBIAS", rx + 2.54, ry, 0)
     vpart(s, "R34", 187.96, ry)
-    s.rail("GND", *s.P("R34", 2))
+    vpart(s, "R275", 187.96, ry + 7.62)                  # 12 kΩ + 100 Ω = 12.1 kΩ
+    s.rail("GND", *s.P("R275", 2))
     for pin, yt, dx, r, net in (("3", 139.7, 5.08, "R39", "ETH_LEDL_A"), ("2", 147.32, 2.54, "R40", "ETH_LEDR_A")):
         px, py = s.P("U17", pin)
         s.place(r, 195.58, yt, rot=90, ref_at=(195.58, yt - 4.57), val_at=(195.58, yt - 2.54))
@@ -1805,12 +1824,12 @@ def tgt_supply(prj):
     yo = s.P("U25", 4)[1]
     xr, xf, xfb = ux + 20.32, ux + 27.94, ux + 17.78
     s.w("TGT_VSUP_REG", s.P("U25", 5), (xr, s.P("U25", 5)[1]), (xr, yo))
-    caps = [ux + 38.1 + 15.24 * i for i in range(3)]
-    xs = ux + 83.82
+    caps = [ux + 38.1 + 15.24 * i for i in range(4)]
+    xs = ux + 99.06
     s.place("R61", xs, yo, rot=90, ref_at=(xs - 2.54, yo + 3.81), val_at=(xs + 2.54, yo + 3.81))
     s.w("TGT_VSUP_REG", s.P("U25", 4), (xr, yo), (xf, yo), *[(x, yo) for x in caps], s.P("R61", 1))
     s.label("TGT_VSUP_REG", caps[-1], yo, 0)
-    for x, ref in zip(caps, ("C92", "C93", "C94")):
+    for x, ref in zip(caps, ("C92", "C93", "C94", "C174")):
         s.w("TGT_VSUP_REG", (x, yo), (x, yo + 2.54))
         vpart(s, ref, x, yo + 2.54)
         s.rail("GND", *s.P(ref, 2))
@@ -1839,7 +1858,7 @@ def tgt_supply(prj):
     s.text("From DAC1_OUT1 (PA4)", x0 - 12.7, yi + 5.08)
 
     # --- shunt output, INA226 ---
-    xe, xB = ux + 152.4, ux + 96.52
+    xe, xB = ux + 152.4, ux + 106.68
     s.w("TGT_VSUP", s.P("R61", 2), (xB, yo), (xB + 10.16, yo), (xe, yo))
     s.glabel("TGT_VSUP", xe, yo, 0, "output")
     s.text("To J7 pin 1 (Target sheet)", xe - 5.08, yo - 7.62)
@@ -1923,9 +1942,9 @@ def fmc_link(prj):
 
 
 def nand(prj):
-    s = prj.sheet("Core NAND", "core_nand.kicad_sch", "Core: W25N02KV SPI NAND on OCTOSPI1")
+    s = prj.sheet("Core NAND", "core_nand.kicad_sch", "Core: W25N01KV SPI NAND on OCTOSPI1")
     s.text("CORE: NAND FLASH", 20.32, 17.78, 2.54, True)
-    s.text("256 MB SPI NAND on OCTOSPI1: standalone images, SWD / SWO trace records, FPGA bitstream (provisional choice:\n"
+    s.text("128 MB SPI NAND on OCTOSPI1: standalone images, SWD / SWO trace records, FPGA bitstream (provisional choice:\n"
            "two copies with a CRC). Read through the page buffer, no memory mapping.", 20.32, 25.4)
 
     # --- QSPI flash: every signal on the left; IO2 / IO3 step down so their pull-ups cross nothing ---
@@ -2317,9 +2336,9 @@ def handler(prj):
         s.w(n + "_LED", s.P(rp, 1), (xp, ay))
         s.w("HANDLER_IN_COM", s.P(rp, 2), (xp, ky))
     s.text("Inputs: 3.3-24 V between INx and IN_COM, LED through 4.7 kΩ 1206 (250 mW), shunted by\n"
-           "2.2 kΩ (R268 / R269): activation ~3.4 V typical, inactive below ~2.7 V (VF ~0.9-1.0 V, fig. 4).\n"
-           "5 V: 0.42 mA in the LED, ~0.27 mA collector (CTR ~65 %, fig. 5) against the 70 µA of the\n"
-           "47 kΩ pull-up: margin ~4 (rank C >= 200 % at 5 mA, the curve 118 %: pessimistic).\n"
+           "3.3 kΩ (R268 / R269): activation ~2.75 V typical, inactive below ~2.1 V (VF ~0.9-1.0 V, fig. 4).\n"
+           "3.3 V: 0.23 mA in the LED, ~0.14 mA collector (CTR ~60 %, fig. 5) against the 70 µA of the\n"
+           "47 kΩ pull-up: margin 1.9; 5 V: 5.3 (rank C >= 200 % at 5 mA, the curve 118 %: pessimistic).\n"
            "24 V: 4.9 mA in R229 / R230, 111 mW (< 125 mW); 163 mW at 28.8 V. D22 / D23 take a\n"
            "reversed input. Debounce / glitch filter: in the gateware.", xg2 - 7.62, 112.52)
     for i, (u, r) in enumerate(zip(("U66", "U67", "U68", "U69"), ("R233", "R234", "R235", "R236"))):
@@ -2699,7 +2718,12 @@ def main():
     unlabelled = sorted(set(c.freq) - labelled)
     print(f"Frequency: {len(c.freq) - len(unlabelled)} of {len(c.freq)} nets labelled"
           + (f", no label on {', '.join(unlabelled)}" if unlabelled else ""))
-    return rc or (1 if unlabelled else 0)
+    # The committed pull table (read by gen_lpf.py without KiCad) must match the circuit
+    import circuit as circuit_module
+    pulls_ok = circuit_module.fpga_pulls_up_to_date()
+    print("FPGA pull table: " + ("up to date" if pulls_ok else
+                                 "OUT OF DATE, run `python circuit.py` then gen_lpf.py"))
+    return rc or (1 if unlabelled or not pulls_ok else 0)
 
 
 if __name__ == "__main__":

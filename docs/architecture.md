@@ -35,7 +35,7 @@ The probe implements the platform part of the Archet HIL harness specification:
 |---|---|---|
 | MCU | **STM32H723ZGT6** (LQFP-144, M7 550 MHz, 1 MB flash, 564 KB RAM, Ethernet MAC + PTP, FMC, 2 OctoSPI) | Only non-BGA part in stock combining Ethernet, USB HS and a parallel or xSPI link to the FPGA. See "MCU choice" |
 | USB HS | External ULPI PHY **USB3320C** | The H723 only has an integrated FS PHY |
-| Flash | Internal (1 MB): firmware only. External 256 MB quad-SPI NAND on OCTOSPI1: standalone images and trace recording. **Bitstream location not decided** (no effect on the schematic): NAND with two copies and a CRC, or compressed in the internal flash (4 of its 8 sectors) | Firmware never runs from the external flash. Bitstream 698 KB uncompressed, 401-421 KB compressed (`ecppack --compress`, measured without the IOLOGIC settings, which the local trellis database lacks) |
+| Flash | Internal (1 MB): firmware only. External 128 MB quad-SPI NAND on OCTOSPI1: standalone images and trace recording. **Bitstream location not decided** (no effect on the schematic): NAND with two copies and a CRC, or compressed in the internal flash (4 of its 8 sectors) | Firmware never runs from the external flash. Bitstream 698 KB uncompressed, 401-421 KB compressed (`ecppack --compress`, measured without the IOLOGIC settings, which the local trellis database lacks) |
 | Standalone programmer | GO button, PASS/FAIL LEDs, passive buzzer; GO, PASS, STATUS and buzzer on the FPGA, FAIL and STOP on the MCU | Production flashing with no host, as commercial flashers |
 | Field bus | CAN FD or RS-485 on one 3-point terminal, CAN by default | Host control and bus sniffing on a HIL bench. The ROM bootloader is no longer reachable over CAN (FDCAN1 moved off PD0/PD1, taken by the FMC) |
 | FPGA | **Lattice ECP5 LFE5U-25F-6TG144C** (TQFP-144, decision of 2026-12-11; grade C for the first spin, I later on the same footprint) | No BGA; open toolchain (yosys, nextpnr-ecp5), see [`fpga/gateware/port/ecp5`](../fpga/gateware/port/ecp5/README.md): the whole gateware uses 48–52 % of the logic and 50–54 of the 56 block RAMs. Not stocked at JLCPCB: consigned part (Mouser, DigiKey) |
@@ -68,7 +68,7 @@ The probe implements the platform part of the Archet HIL harness specification:
                  │                    └─────────────────────────────────┘
                  ├── ULPI PHY USB3320C ── USB-C (HS, 5 V)
                  ├── RMII PHY ── RJ45
-                 ├── NAND 256 MB (OCTOSPI1): images, traces, bitstream
+                 ├── NAND 128 MB (OCTOSPI1): images, traces, bitstream
                  ├── Bornier bus (SPI, 6 CS, I²C, LATCH, OE, IRQ) ── IDC 2 × 17
                  └── field bus (CAN FD / RS-485), STOP, FAIL
 ```
@@ -146,7 +146,7 @@ The package has **98 IOs** (same pinout for the 12F and the 25F). Slave SPI conf
 
 Clocks: only "T" pins are plain clock inputs (a PCLKC pin is not, FPGA-DS-02012 v3.4 p. 94), and a PLL input pin only feeds its PLL (FPGA-TN-02200 v1.4 table B.1). Hence FMC_CLK on PCLKT2_0, FPGA_REFCLK on the PLL 1 input, the shield clock on the PLL 2 input, and SYNC_IN (pin 125) as data sampled by the system clock. Gateware clocks from PLL 1: 137.5 MHz (SWO sampling), 68.75 MHz (decoders, compressor), 50 MHz (SWD engines), 25 MHz (system).
 
-**PULLMODE**: after configuration the ECP5 IOs default to a pull-down. The pins whose net is pulled on the board, directly or behind one series resistor (translator directions, target inputs, I²C, SHIELD_OE_N, SHIELD_RESET_N, handler inputs, BUZZER, GO, FIELD_TX, FMC_NWAIT, RS485_DE…, 25 today) get `PULLMODE=NONE` in the LPF, so the default pull does not fight the board. `gen_lpf.py` derives them from the circuit (`circuit.fpga_pulled()`), no list by hand. SHIELD_UART_RX, with no pull on the board, gets `PULLMODE=UP` (column `pull`): idle high with no shield. **DRIVE**: 12 mA on the four handler outputs (~9.5 mA per optocoupler LED, column `drive`).
+**PULLMODE**: after configuration the ECP5 IOs default to a pull-down. The pins whose net is pulled on the board, directly or behind one series resistor (translator directions, target inputs, I²C, SHIELD_OE_N, SHIELD_RESET_N, handler inputs, BUZZER, GO, FIELD_TX, FMC_NWAIT, RS485_DE…, 25 today) get `PULLMODE=NONE` in the LPF, so the default pull does not fight the board. They are derived from the circuit, no list by hand: `python circuit.py` writes them to [`hardware/fpga-pulls.csv`](../hardware/fpga-pulls.csv) (signal, net, rail, resistors), `schematic.py` fails when that table no longer matches the circuit, and `gen_lpf.py` reads it, so the LPF builds without KiCad (CI). SHIELD_UART_RX, with no pull on the board, gets `PULLMODE=UP` (column `pull`): idle high with no shield. **DRIVE**: 12 mA on the four handler outputs (~9.5 mA per optocoupler LED, column `drive`).
 
 **Groups of equivalent pins** (for the router, Cordeau's format): U13 carries a `Swap` field, the net patterns of one group each (`TGT_*`, `SHIELD_IO*`, `SHIELD_S*`, `SHIELD_UART_*`, `SHIELD_*ES*_N`, `SYNC_*`, `FMC_AD*`, `FMC_N*`, `FIELD_*`, `HANDLER_IN*`, `HANDLER_OUT*`, `LED_*`), and a `Swap_Pins` field, one pin class per bank. A net may move to another pin of its bank within its pattern; the router returns a `<board>.swaps.tsv` table. Fixed: SHIELD_OE_N, RS485_DE, FPGA_IRQ, PPS, BUZZER, GO, FMC_CLK, FPGA_REFCLK, the shield clock (37) and the configuration pins. The MCU carries the same fields for BUS_CS0–CS5.
 
@@ -154,7 +154,7 @@ Clocks: only "T" pins are plain clock inputs (a PCLKC pin is not, FPGA-DS-02012 
 
 **Supplies** (sheet "Core FPGA power"): VCC 1.1 V and **VCCAUX 2.5 V (mandatory)** from two more **TLV62569** bucks fed by +3V3, EN tied to VIN (decision of 2026-12-11).
 
-- +1V1: feedback 100 kΩ / 120 kΩ (1.100 V), 2.2 µH, 22 µF at the inductor plus the 30.6 µF of the VCC pins (TLV62569 datasheet table 4 validates 2 × 22 µF for 0.6–1.2 V; C171 removed, decision of 2026-12-12, close to that point). +2V5: 150 kΩ / 47 kΩ (2.515 V; 2.43–2.60 V with VFB 0.588–0.612 V and 1 % resistors, inside the 2.375–2.625 V of DS-02012 table 3.2), 2.2 µH, 22 µF, then a 120 Ω ferrite (BLM18PG121SN1D) to the VCCAUX pins (FPGA-TN-02038 § 3.2).
+- +1V1: feedback 100 kΩ / 120 kΩ (1.100 V), 2.2 µH, 22 µF at the inductor plus the 30.6 µF of the VCC pins (TLV62569 datasheet table 4 validates 2 × 22 µF for 0.6–1.2 V; C171 removed, decision of 2026-12-12, close to that point). +2V5: 150 kΩ / (47 kΩ + 470 Ω) (2.496 V; 2.41–2.59 V with VFB 0.588–0.612 V and 1 % resistors, inside the 2.375–2.625 V of DS-02012 table 3.2; decision of 2026-12-12, palette values), 2.2 µH, 22 µF, then a 120 Ω ferrite (BLM18PG121SN1D) to the VCCAUX pins (FPGA-TN-02038 § 3.2).
 - Static current (FPGA-DS-02012 v3.4 table 3.8, 25F): ICC 77 mA, ICCAUX 16 mA, ICCIO 0.5 mA per bank. Dynamic current of the gateware not estimated *(to be validated)*.
 - Sequencing (FPGA-TN-02038 v2.1 § 4: VCCIO before or together with VCC and VCCAUX): every VCCIO is +3V3, and both bucks start from it. Ramp: 800 µs soft start, 1.4 V/ms on +1V1 and 3.1 V/ms on +2V5, inside the 0.01–10 V/ms monotonic range (DS-02012 table 3.3). Not simulated.
 - Decoupling (TN-02038 table 3.1): VCC 3 × 10 µF + 100 nF per pin (6 pins); VCCAUX ferrite + 10 µF + 100 nF per pin (4); VCCIO 10 µF + 100 nF per pin (9). Single-sided assembly: the TQFP asks for nothing under it.
@@ -203,7 +203,7 @@ Two connectors, both industry standards, no in-house adapter. Pinouts in [`hardw
 - **Pins 1–2, reserved by ST, used as on the STLINK-V3SET**: there, pin 1 carries USB 5 V when jumper JP2 is fitted (default; UM2448: "provides 5 V power on connectors, required for SWIM usage, B-STLINK-VOLT and B-STLINK-ISOL boards": ST's own add-on boards are powered from it), and pin 2 the SWDIO direction (3.3 V, high when the probe drives; community measurement, not in ST's manual). Pin 1 checked on a STLINK-V3SET (2026-11-27); pin 2 is Archet's own definition, whatever the V3SET does. ST still asks targets to leave them unconnected. Archet: **pin 1 = TGT_VSUP**, **pin 2 = SWDIO_DIR**, the FPGA signal that already drives our SWDIO translator, copied through a 74LVC1G125 buffer and a series resistor. A board made for a STLINK-V3SET (5 V on pin 1, translator on pin 2) works on Archet. nTRST is not provided (old ARM7/9 only).
 - **J_PROG: ESP-Prog PROG pinout** (2 × 3, 2.54 mm): EN, VDD, TXD, GND, RXD, IO0. An ESP32 board with this header plugs in directly; also takes Dupont wires for any board. EN is the same line as nRST, TXD/RXD the same UART as STDC14: one connector in use at a time. Checked against the ESP-Prog user guide (Program Interface table) and schematic SCH_ESP32-PROG_V2.1: ESP_TXD (pin 3) is the target TX, read by the FT2232 (FT_RXD), so it lands on TGT_UART_RX; ESP_RXD (pin 5) is driven by FT_TXD, so TGT_UART_TX. Unlike the ESP-Prog, which supplies 3.3 or 5 V on VDD, Archet only senses it: a board powered by the ESP-Prog alone needs its own supply here.
 - **Target supply: adjustable 1.65–5.04 V out (translator floor, DAC buffer range), the target logic voltage comes back**, as with the J-Link pin 19 (fixed 5 V there): the probe sends **TGT_VSUP** (STDC14 pin 1), set by the firmware to what the target expects (1.8, 3.3 or 5 V, 5 V for a STLINK-V3SET board, or its regulator input), and the target returns its logic rail on T_VCC. **TGT_VCC** (T_VCC and PROG VDD) is a sense input only (ADC PF11), the reference of the translators.
-  - **TPS63020 buck-boost** fed from +5V: 1.2–5.5 V out, 3 A switch, true 5 V even when +5V is in dropout on a 5 V USB port. Output disconnected in shutdown: no back-feed from a target that has its own supply. **PS/SYNC low** (power save): the converter never sinks current from a target that holds the rail higher. 1.5 µH inductor (FXL0420, Isat 6 A; 1.9 A peak at 1 A out). PG unused (no MCU pin left): the INA226 reads the output.
+  - **TPS63020 buck-boost** fed from +5V: 1.2–5.5 V out, 3 A switch, true 5 V even when +5V is in dropout on a 5 V USB port. Output disconnected in shutdown: no back-feed from a target that has its own supply. **PS/SYNC low** (power save): the converter never sinks current from a target that holds the rail higher. 2.2 µH inductor (FXL0420-2R2, Isat 5 A, the inductor of the TLV62569 bucks; 1.84 A peak at 1 A out, `hardware/sim/tgt_vsup.py`) with four 22 µF at the output, as datasheet table 1 asks for 2.2 µH (decision of 2026-12-12; was 1.5 µH and three 22 µF). PG unused (no MCU pin left): the INA226 reads the output.
   - **Set** by DAC1_OUT1 (PA4) injecting into the FB divider (150 kΩ / 18 kΩ, 120 kΩ from the DAC, all preferred 0402): Vout = 0.5 + 150 kΩ × (0.5 / 18 kΩ + (0.5 − VSET) / 120 kΩ). DAC at 0 V gives 5.29 V (5.44 V worst case, under the 5.5 V rating), 3.3 V gives 1.17 V; ~1 mV per 12-bit step. The 120 kΩ loads the DAC (~15 kΩ with its buffer off), so the firmware runs it buffered: 0.2–3.1 V gives 1.42–5.04 V, and **5.04 V is the ceiling** (no unbuffered 0 V setting); 4.90–5.18 V at the 1 % and VFB corners, within 5 % of a 5 V target. R178 1 kΩ isolates the buffer from the 100 nF node (50 pF maximum load), 0.8 % gain error trimmed through the INA226. The INA226 bus voltage trims the setpoint. DAC pin in high-Z (reset, bootloader): 4.67 V, but EN on PE3 is pulled low (100 kΩ), so the converter stays off until the firmware has set the DAC. 100 nF on the DAC node: the output ramps in ~3 ms with the DAC buffer off. Simulated in [`hardware/sim/tgt_vsup.py`](../hardware/sim/tgt_vsup.py) at the tolerance corners (1 % resistors, VFB 0.495–0.505 V).
   - **Monitored** by a fourth INA226 (internal I²C, I2C4, address **0x45**, A1 = A0 = VS) on a 50 mΩ shunt after the output capacitors (81.9 mV full scale = 1.64 A): voltage and current, alert on overcurrent or undervoltage, limit enforced by firmware: **1 A max** (one supply pin on STDC14, 1.27 mm ribbon ~1 A per conductor), set lower per target; the TPS63020 can deliver more, the limit is software. The firmware enables TGT_VSUP only when T_VCC reads zero, and cuts it if T_VCC exceeds the setpoint (target powered from elsewhere).
 - **nRST readback** by the FPGA (pin 112), through the same SN74LVC2T45 as RTCK (5.5 V inputs whatever the target voltage; a divider would miss VIH on a 1.65 V target), 100 kΩ pull-down so an unpowered target reads as held in reset: the firmware sees a target that resets itself (watchdog, brown-out) or a reset button, and checks that its own nRST pulse reached the connector.
@@ -212,11 +212,11 @@ Two connectors, both industry standards, no in-house adapter. Pinouts in [`hardw
 
 Archet also works without a host, as a production flasher: firmware images and their programming recipe (target, algorithm, option bytes, verification) are loaded once over USB or Ethernet, then each press on GO programs the board on the target connector.
 
-- **Storage: W25N02KV, 256 MB quad-SPI NAND on OCTOSPI1** (PF10 CLK, PF8/PF9/PE2/PF6 IO0–3, PB6 NCS with pull-up). It holds the standalone images, records SWD / SWO traces (Kymo) and possibly the FPGA bitstream (not decided). No SD card: no socket, no file system, no card to lose.
-  - Why NAND rather than NOR: a trace at 1–2 MB/s fills 16 MB in seconds; 256 MB holds about two minutes at 2 MB/s. A single chip serves both uses, so no NOR next to it.
+- **Storage: W25N01KV, 128 MB (1 Gbit) quad-SPI NAND on OCTOSPI1** (PF10 CLK, PF8/PF9/PE2/PF6 IO0–3, PB6 NCS with pull-up). It holds the standalone images, records SWD / SWO traces (Kymo) and possibly the FPGA bitstream (not decided). No SD card: no socket, no file system, no card to lose. Decision of 2026-12-12: the 1 Gbit part ($5.07 against $8.73 for the 2 Gbit W25N02KV, 10,040 in stock); same WSON-8 8 × 6 pinout and exposed pad, same command set less what the firmware does not use (4-byte reads, deep power-down, sequential read: the W25N01KV keeps BUF = 1).
+  - Why NAND rather than NOR: a trace at 1–2 MB/s fills 16 MB in seconds; 128 MB holds about one minute of trace at 2 MB/s. A single chip serves both uses, so no NOR next to it.
   - Reads go through the 2 KB page buffer (25 µs page load, 60 µs with ECC; quad reads at 104 MHz), so no memory mapping: the firmware copies page by page into RAM. That is far faster than programming a target.
-  - Writes (datasheet rev. G): page program 250 µs typ / 700 µs max, block erase (128 KB) 2 / 10 ms. Recording into pre-erased blocks, a 2 KB page costs at worst 700 µs + ~80 µs of quad load, ≈ 2.6 MB/s; typically ≈ 6 MB/s.
-  - Firmware duties: internal 8-bit ECC on by default; skip the factory-marked bad blocks (at least 2,008 of 2,048 valid) and retire the ones that fail later (P-FAIL / E-FAIL); program the pages of a block in order, at most 4 partial programs per page; one block per recipe, since erase is per 128 KB.
+  - Writes (W25N01KV datasheet rev. H): page program 250 µs typ / 700 µs max, block erase (128 KB) 2 / 10 ms. Recording into pre-erased blocks, a 2 KB page costs at worst 700 µs + ~80 µs of quad load, ≈ 2.6 MB/s; typically ≈ 6 MB/s.
+  - Firmware duties: internal 8-bit ECC on by default; skip the factory-marked bad blocks (at least 1,004 of 1,024 valid; blocks 0–7 and 1020–1023 guaranteed at shipment) and retire the ones that fail later (P-FAIL / E-FAIL); program the pages of a block in order, at most 4 partial programs per page; one block per recipe, since erase is per 128 KB.
 
 Split between the MCU and the FPGA (decision of 2026-12-11, IO budget of the FMC link): **GO, PASS, STATUS, LINK, spare LED and buzzer on the FPGA** (bank 8), **STOP and FAIL on the MCU**. The MCU drives the FPGA ones through registers (`LED_PWM`, `BUZZER`, `UI`: [`protocol.md`](protocol.md), "Shield services"); they need the bitstream, as the SWD engine does. FAIL and STOP work with no bitstream.
 
@@ -233,7 +233,7 @@ One 3-point pluggable terminal (J_FIELD, J9, KF2EDGR-3.5-3P, the 3.5 mm family o
 - **Transceivers**: TCAN3413 (CAN FD, 5 Mbit/s, 3.3 V supply, ISO 11898-2: mixes with 5 V nodes; independent of +5V, which sags on a 5 V USB source) and THVD2450 (RS-485 half duplex, 3.3 V, 50 Mbit/s, ±70 V bus fault: survives 24 V wired to H or L, where a MAX3485-class part stops at ±13 V; fail-safe receiver, no bias on the probe). Both TX inputs on PB9 (FDCAN1_TX or UART4_TX); RX back to PB8 through a 74LVC1G157 mux.
 - **Mode: FIELD_SEL_485 (PE9), pulled down: CAN by default**, the state the ROM bootloader and an unprogrammed board see. High: mux on the RS-485 receiver and TCAN3413 in standby (STB pin on the same net), so the CAN driver never fights the RS-485 driver.
 - **RS-485 direction**: DE on PG15, pulled down (driver off); receiver always on (RE tied low). CAN listen-only (sniffing) uses the FDCAN bus monitoring mode, no extra pin.
-- **Termination**: 120 Ω through a slide switch (MSK-12C02), off when Archet sits in the middle of a bus. ESD: NUP2105L (24 V working voltage, covers both CAN and RS-485 common-mode range).
+- **Termination**: 120 Ω through a slide switch (MSK-12C02), off when Archet sits in the middle of a bus. ESD: H24VNT2B (preferred part, SOT-23 dual bidirectional, 24 V working voltage, NUP2105L footprint and role; covers both CAN and RS-485 common-mode range).
 
 ## Daughter boards
 
@@ -252,7 +252,7 @@ Two independent interfaces:
 
 J15, a pluggable 8-point terminal (KF2EDGR-3.5-8P, 3.5 mm): two isolated inputs and four isolated open-collector outputs, all through LTV-817S optocouplers, for a test handler or a machine. On FPGA IOs (inputs and outputs 0–2 on bank 3, output 3 on bank 8), read and driven by the gateware. Outputs are open while the FPGA is unconfigured. Pinout in [`hardware/connectors.csv`](../hardware/connectors.csv).
 
-- **Inputs** (decision of 2026-12-12: threshold raised, "cibler 3.3V plutôt que 5V"): 4.7 kΩ in series, 2.2 kΩ across the LED. Activation ~3.4 V typical, inactive below ~2.7 V; 5 V gives ~0.42 mA in the LED, ~4 × the current the 47 kΩ pull-up needs; 24 V gives 4.9 mA (111 mW in the 1206, 163 mW at 28.8 V). Figures from the typical curves of the LTV-817S (VF fig. 4, CTR fig. 5), the pessimistic side for rank C. A reversed input meets the antiparallel Schottky.
+- **Inputs** (decision of 2026-12-12: threshold raised, "cibler 3.3V plutôt que 5V"): 4.7 kΩ in series, 3.3 kΩ across the LED, so that a 3.3 V output still activates the input (decision of 2026-12-12). Activation ~2.75 V typical, inactive below ~2.1 V (LED < 10 µA); 3.3 V gives ~0.23 mA in the LED and ~0.14 mA of collector current, 1.9 × the 70 µA the 47 kΩ pull-up needs; 5 V gives 0.57 mA in the LED (5.3 ×); 24 V gives 4.9 mA (111 mW in the 1206, 163 mW at 28.8 V). Figures from the typical curves of the LTV-817S (VF fig. 4, CTR fig. 5), the pessimistic side for rank C. A reversed input meets the antiparallel Schottky.
 - **Outputs, limits**: open collector to OUT_COM, 35 V max (VCEO), ≥ 10 mA guaranteed (IF ~9.5 mA, DRIVE 12 mA, CTR ≥ 200 % at 5 mA), 50 mA absolute. Resistive loads or PLC inputs only: no relay coil or other inductive load (no flyback path), no reverse polarity (the phototransistor takes 6 V reverse).
 - **Filter**: input debounce and glitch filtering in the gateware *(gateware task)*.
 
@@ -406,7 +406,7 @@ VIN_EXT (10.8–24 V)    ┬─ MX74700T ─┘ SMBJ24CA│  (36 V, 3 A)        
 1. **VIN_EXT** (10.8 to 24 V), through the shield or a power terminal block: also powers the probe, including on Ethernet without PoE, and goes straight to VIN_BUS;
 2. **PoE+** 802.3at class 4 (25.5 W at the PD), through an **integrated isolated SDAPO PD module**: DP5700-12V2A (24 W, documented 802.3at compliance); the DP9700 "at" is out of stock at JLCPCB (2026-11-25). To check:
    - TYP2-DET tells an at PSE (25.5 W) from an af one (13 W): a switch and 27 kΩ to VIN-, closed under a Type 2 PSE (the DP5700 copies the Silvertel Ag5700, datasheet §2.2.3, figure 4), carried to PG4 (POE_AT_N) by an optocoupler;
-   - input circuit as in the datasheet: MB10S bridges on both pair sets, SMAJ58A, RJ45 line-side centre taps on pins 7–10;
+   - input circuit as in the datasheet: MB10S bridges on both pair sets, a 58 V TVS (SMBJ58CA, preferred part, in place of the SMAJ58A), RJ45 line-side centre taps on pins 7–10;
 3. **USB-C, two ports**. A host port rarely gives more than 5 V (laptops included), so the 480 Mbit/s link and PD are split:
    - **J2, PD and FS**: STUSB4500 sink up to 20 V, D+/D− to the internal FS PHY (PA11/PA12): ROM DFU, or a 12 Mbit/s port for the firmware. The power input for a PD charger. The sink switch Q4 closes at attach on 5 V with a Miller soft start (C141 + R181, C134 1 µF): 0.27 A peak into VSYS, within the default current of a USB 2.0 port ([`hardware/sim/vbus_switch.py`](../hardware/sim/vbus_switch.py));
    - **J5, HS, 5 V only**: Rd 5.1 kΩ on both CC lines, D+/D− to the USB3320C. A self-biased P-MOS soft start (Q11, no driver) keeps the ~90 µF of VSYS under the USB 2.0 attach limit (10 µF / 50 µC): on 13 ms after attach, 88 mA peak ([`hardware/sim/usb_hs_inrush.py`](../hardware/sim/usb_hs_inrush.py)). D21 (gate to GND) re-arms it when VBUS falls: a hub cycling the port finds Q11 off again. The CC lines are averaged into PA6 (R7/R8 100 kΩ): 0.51 × vRd, < 0.34 V default USB, 0.34–0.63 V 1.5 A, above 3 A. The Rd seen by the source stays at 4.98 kΩ (4.59–5.61 kΩ allowed);
@@ -434,7 +434,7 @@ Probe +3V3 rail, estimates to be confirmed against datasheets and on the prototy
 | USB3320C, HS active | 50 | 70 |
 | LAN8742A, 100BASE-TX, line drivers included | 80 | 100 |
 | ECP5 LFE5U-25F through its two bucks (90 %), static: VCC 77 mA at 1.1 V, VCCAUX 16 mA at 2.5 V, VCCIO 0.5 mA per bank (DS-02012 table 3.8) | 45 | *(to be validated: dynamic current not estimated)* |
-| LEDs (STATUS, PASS, FAIL, LINK, spare, 2 RJ45), W25N02KV, THVD2450 | 25 | 50 |
+| LEDs (STATUS, PASS, FAIL, LINK, spare, 2 RJ45), W25N01KV, THVD2450 | 25 | 50 |
 | Crystals, INA226, EEPROM, translators (MCU side), pull-ups | 10 | 20 |
 | **Total +3V3** | **≥ 360 (1.2 W)** *(to be validated)* | **490 + ECP5 (≥ 45)** *(to be validated)* |
 
@@ -567,7 +567,7 @@ Choices made at assignment:
 
 - **ECP5 configured in slave SPI over SPI3** (CCLK PC10, MOSI PB2, MISO PB4), a dedicated SPI not shared with the FMC; SN, PROGRAMN, INITN and DONE on GPIOs. Details in "FPGA supply and configuration".
 - **USB3320C**: the C variant (not the USB3300) because RESETB low suspends it with every ULPI output high-Z, CLKOUT included (PA5 is SPI1_SCK of the ROM bootloader); RESETB has no internal pull, R33 holds it low. External 1.8 V from an ME6211C18 LDO on **+5V**, so VDD18 rises before +3V3 (absolute maximum: VDDIO 0.7 V while VDD18 is off). 24 MHz 3.3 V CMOS oscillator on REFCLK, XO open (decision of 2026-12-12; DS00001792F § 5.4.2: square wave up to 3.6 V), REFSEL[2:0] tied high; VBUS sensed through RVBUS 10 kΩ (VBUS_HS_CONN, the J5 port, 5 V; 20 V by mistake); ID tied to +3V3 (device only).
-- **LAN8742A**: REF_CLK Out mode (nINTSEL low through 10 kΩ): its own 25 MHz crystal, 50 MHz REF_CLK driven to PA1, since MCO1 (PA8) is taken. nINT is then unavailable, and the link state is polled over MDIO. R42 (10 kΩ) holds nRST low until PG6 drives it; the straps are latched at that edge and left to the internal pulls (MODE = 111, PHYAD = 0, REGOFF low: internal 1.2 V regulator). 49.9 Ω terminations to the centre tap, fed from +3V3 through a ferrite bead; RBIAS 12.1 kΩ 1 %; MDIO pull-up 1 kΩ. RJ45 LEDs: anodes driven by LED1/LED2 through 120 Ω (~9 mA), cathodes to GND.
+- **LAN8742A**: REF_CLK Out mode (nINTSEL low through 10 kΩ): its own 25 MHz crystal, 50 MHz REF_CLK driven to PA1, since MCO1 (PA8) is taken. nINT is then unavailable, and the link state is polled over MDIO. R42 (10 kΩ) holds nRST low until PG6 drives it; the straps are latched at that edge and left to the internal pulls (MODE = 111, PHYAD = 0, REGOFF low: internal 1.2 V regulator). 49.9 Ω terminations to the centre tap, fed from +3V3 through a ferrite bead; RBIAS 12.1 kΩ 1 % (12 kΩ + 100 Ω in series, palette values); MDIO pull-up 1 kΩ. RJ45 LEDs: anodes driven by LED1/LED2 through 120 Ω (~9 mA), cathodes to GND.
 - **Three I²C buses**: internal (I2C4 on PD12/PD13: STUSB4500, INA226), Bornier (I2C2 on PF1/PF0), shield (I²C master in the FPGA). An external bus fault (ribbon cable, unknown shield) never cuts the power management.
 - **CS0–CS5 on PF2–PF4, PG0, PG1, PG10**: six direct CS (decision of 2026-12-11), CS6–CS11 of the ribbon not wired.
 - **LATCH on TIM2_CH1 (PA15)**, 32-bit timer; its phase is reset every PTP second by ETH PPS, TIM2 internal trigger ITR4 (RM0468 table 355, slave reset mode), with no wire. The PPS (PG8) is also looped back through R175 to TIM5_CH1 (PA0, 32-bit) for an input capture of its edge: TIM2_CH1 is taken by LATCH, and ETR is no capture input.
@@ -624,7 +624,6 @@ Unit price for 1 to 9 parts (first runs of 2 to 5 boards). Type: BASIC and PREF 
 | VSYS → +5V synchronous buck (3.8–36 V, 3 A) | LMR33630ADDAR | C841384 | ext | 22,086 | $0.52 |
 | Bucks (×4): +5V → +3V3 and +3V3_AUX; +3V3 → +1V1 and +2V5 (ECP5) | TLV62569DBVR | C141836 | ext | 486,606 | $0.07 |
 | 24 V boost controller for VIN_BUS (external FET) | LM5155DSSR | C545416 | ext | 11,468 | $1.62 |
-| VIN_EXT input TVS, bidirectional | SMBJ24CA | C78416 | ext | 50,587 | $0.06 |
 | 60 V N-MOS (×6: five ideal diodes, VIN_BUS boost), 8.1 mΩ | CSD18543Q3A | C840100 | ext | 2,253 | $1.03 |
 | VIN_EXT terminal block, pluggable 3.5 mm, 8 A UL (plug KF2EDGK-3.5-2P, C440847) | KF2EDGR-3.5-2P | C441171 | ext | 13,956 (2026-12-12) | $0.05 |
 | Shield VIN_EXT fuse F2, 2 A 63 V, 1206 | 12H1200C | C182310 | ext | 7,877 (2026-12-12) | *(to be validated)* |
@@ -636,25 +635,23 @@ Unit price for 1 to 9 parts (first runs of 2 to 5 boards). Type: BASIC and PREF 
 | Current measurement (×4 on I2C4: 5V_OUT 0x40, VSYS 0x41, 3V3_OUT 0x44, TGT_VSUP 0x45) | INA226AIDGSR | C49851 | ext | 40,449 | $0.67 |
 | Shield eFuse (×2; 5.7 V clamp, auto-retry: the TPS259521 clamps at 3.8 V) | TPS259531DSGR | C2155674 | ext | 3,207 | $0.89 |
 | Target supply buck-boost (1.2–5.5 V, 3 A switch) | TPS63020DSJR | C15483 | ext | 18,923 | $0.82 |
-| Target supply inductor 1.5 µH, Isat 6 A | FXL0420-1R5-M | C167205 | ext | 15,308 | $0.14 |
+| 2.2 µH inductor, Isat 5 A (×5: target supply L4, the four TLV62569 bucks) | FXL0420-2R2-M | C167206 | ext | 204,237 (2026-12-12) | $0.11 |
+| 10 µH inductor, Isat 8.5 A (×2: +5V buck L1, VIN_BUS boost L5; one line, decision of 2026-12-12) | FXL1040-100-M | C475915 | ext | 85,527 (2026-12-12) | $0.26 |
 | TGT_VSUP shunt 50 mΩ 1 % (only basic: 100 mΩ thick film, ±800 ppm/°C, over the INA226 range at 1 A) | WSL1206R0500FEA | C844686 | ext | 7,475 | $0.31 |
 | SWDIO_DIR buffer to STDC14 pin 2 | SN74LVC1G125DBVR | C23654 | ext | 184,728 | $0.07 |
 | Target translators: SWDIO, UART TX (×2) | SN74LVC1T45DBVR | C7843 | ext | 256,161 | $0.08 |
 | Target translators: SWCLK + TDI, SWO + UART RX, RTCK + nRST read back (×3) | SN74LVC2T45DCUR | C15741 | ext | 52,973 | $0.21 |
-| Header ESD, flow-through (×19: 20 Bornier + 37 shield + 12 target + 2 console lines) | TPD4E05U06DQAR | C138714 | ext | 38,971 | $0.08 |
+| Header and USB ESD, flow-through (×21: 20 Bornier + 37 shield + 12 target + 2 console lines, and D+/D− of J2 and J5 in place of two USBLC6-2SC6, decision of 2026-12-12) | TPD4E05U06DQAR | C138714 | ext | 28,195 (2026-12-12) | $0.10 |
 | J_TARGET STDC14, 2 × 7 1.27 mm SMD | Samtec FTSH-107-01-L-DV-K | C5307809 | ext | 2,383 | $3.24 |
 | J_PROG ESP-Prog, 2 × 3 2.54 mm | PZ254V-12-6P | C492420 | ext | 77,009 | $0.04 |
 | USB-C 16-pin (×2: J2 PD/FS, J5 HS) | TYPE-C-31-M-12 | C165948 | ext | 437,460 | $0.19 |
 | 1.8 V LDO (USB3320C VDD18, from +5V) | ME6211C18M5G-N | C236671 | ext | 26,442 | $0.06 |
-| USB3320C RBIAS 8.06 kΩ 1 % (0402) | 0402WGF8061TCE | C25923 | ext | 32,211 | $0.001 |
 | CAN FD transceiver (3.3 V supply) | TCAN3413DR | C22433320 | ext | 1,806 | $0.94 |
 | RS-485 transceiver, 3.3 V half duplex, ±70 V bus fault | THVD2450DR | C2672621 | ext | 22,517 | $0.87 |
 | Field bus RX mux (CAN / RS-485) | 74LVC1G157GW,125 | C135822 | ext | 10,352 | $0.21 |
-| Field bus ESD | NUP2105LT1G | C14486 | ext | 124,230 | $0.08 |
 | Field bus termination switch | MSK12C02 | C431540 | ext | 173,785 | $0.05 |
 | Buzzer, passive magnetic, 2.7 kHz | MLT-8530 | C94599 | ext | 100,540 | $0.19 |
-| Quad-SPI NAND flash 256 MB (standalone images, trace recording, bitstream), WSON-8 8 × 6 (no SOIC for 2 Gbit) | W25N02KVZEIR | C17626844 | ext | 6,151 | $8.73 |
-| USB D+/D− ESD, flow-through (×2: J2, J5) | USBLC6-2SC6 (SRV05-4 preferred rejected: four separate lines, a stub on the 480 Mbit/s pair) | C7519 | ext | 34,335 | $0.15 |
+| Quad-SPI NAND flash 128 MB (standalone images, trace recording, bitstream), WSON-8 8 × 6 (decision of 2026-12-12; was the 256 MB W25N02KVZEIR, $8.73) | W25N01KVZEIR | C22472329 | ext | 10,040 (2026-12-12) | $5.07 |
 | J_SHIELD_IO, IDC 2 × 20 shrouded | LAIL-SI-2.54-2X20P-ZC | C55118378 | *(to be validated)* | 703 (2026-12-11) | *(to be validated)* |
 | Handler terminal, pluggable 3.5 mm, 8 points (plug C440853) | KF2EDGR-3.5-8P | C441177 | *(to be validated)* | *(to be validated)* | *(to be validated)* |
 
@@ -674,7 +671,11 @@ Unit price for 1 to 9 parts (first runs of 2 to 5 boards). Type: BASIC and PREF 
 | Buzzer series resistor, 22 Ω 1206 | 1206W4F220JT5E | C17958 | BASIC | $0.01 |
 | Field bus termination and RJ45 LEDs, 120 Ω | 0402WGF1200TCE | C25079 | BASIC | $0.01 |
 | VCCAUX ferrite, 120 Ω at 100 MHz, 50 mΩ, 2 A | BLM18PG121SN1D | C14709 | BASIC | *(to be validated)* |
-| Handler optocouplers (×6) | LTV-817S-TA1-C | C109227 | BASIC | *(to be validated)* |
+| Optocouplers (×7: six handler, POE_AT_N; the PC817 of POE_AT_N replaced, decision of 2026-12-12) | LTV-817S-TA1-C | C109227 | BASIC | $0.07 |
+| VIN_EXT and USB VBUS input TVS, bidirectional (×3: D1, D2, D7) | Hongjiacheng SMBJ24CA (was the extended C78416) | C19077579 | PREF | $0.05 |
+| PoE input TVS, 58 V bidirectional (in place of the SMAJ58A, SMB footprint) | Hongjiacheng SMBJ58CA | C19077592 | PREF | $0.06 |
+| 24 V dual ESD, SOT-23 (×3: field bus in place of the NUP2105L, CC lines of J2 and J5 in place of the ESDA25W) | H24VNT2B | C20615827 | PREF | $0.06 |
+| 8.06 kΩ as 8.2 kΩ ∥ 470 kΩ (USB3320C RBIAS, +5V feedback), 12.1 kΩ as 12 kΩ + 100 Ω (LAN8742A RBIAS), 500 Ω as 1 kΩ ∥ 1 kΩ (crystal RS), 47.47 kΩ as 47 kΩ + 470 Ω (+2V5 feedback): palette values in place of four extended resistors (decision of 2026-12-12) | 0402WGF8201TCE, 0402WGF4703TCE, 0402WGF1202TCE | C25924, C25790, C25752 | PREF, PREF, BASIC | $0.001 |
 
 The basic/preferred library (≈ 1,600 parts, mostly passives) has nothing for: PHY, ULPI, PoE, PD, USB-C, RJ45, variable-voltage translators (only the LVC4245A, with fixed port voltages), ideal diode, eFuse, load switch, current measurement, high-side switch. Discrete substitutes (AO3401A P-MOS rated 30 V with no margin, Schottky dissipating ~1 W at 2 A, LM358 + shunt) cost more in quality than they save.
 
@@ -684,10 +685,12 @@ Out of stock on 2026-11-25: DP9700-AT, DP83825IRMQR, CH224K.
 
 | | 2 boards | 5 boards |
 |---|---|---|
-| Active parts | ~$69–74 | ~$69–74 |
+| Active parts | ~$65–70 | ~$65–70 |
 | Passives and small connectors | ~$10 | ~$10 |
-| Extended-part fees (~23 parts × $3 = $69 per order) | ~$35 | ~$14 |
-| **Total** | **~$114–119** | **~$93–98** |
+| Extended-part fees (46 extended lines × $3 = $138 per order) | ~$69 | ~$28 |
+| **Total** | **~$144–149** | **~$103–108** |
+
+Fee count from the BOM of 2026-12-12 (`hardware/gen/circuit.py`, one line per LCSC code, library type from the JLCPCB API): 99 lines, 46 extended, 44 basic, 9 preferred; the decisions of 2026-12-12 took it from 105 lines and 57 extended. The former "~23 parts" predated the ECP5 board.
 
 Survey of 2026-11-25 for the iCE40 board (~$63 of active parts), updated by the FPGA alone: iCE40 ($12.67) out, ECP5 ($18.5–24) in, two TLV62569 in, the 1.2 V LDO out. The handler, the 2 × 20 header, the extra translator and ESD parts, the fee count and the fee on a consigned part are *(to be validated)*.
 
@@ -695,7 +698,7 @@ Fixed costs (PCB, assembly setup, stencil) are also divided by the run size. Con
 
 - order 5 boards: JLCPCB makes at least 5 PCBs, the extra 3 cost ~$200 in parts;
 - hand-solder through-hole parts (RJ45, three IDC headers): no through-hole assembly to pay for;
-- passives are pooled into a short palette (`hardware/gen/circuit.py`, 97 BOM lines): a new value or size needs a reason;
+- passives are pooled into a short palette (`hardware/gen/circuit.py`, 99 BOM lines on 2026-12-12): a new value or size needs a reason;
 - each extended part removed saves $1.50 per board on a run of 2: take the alternatives above, without bending the design;
 - reserve the PoE module and PoE RJ45 in JLCPCB parts inventory as soon as the schematic is frozen; the ECP5 is not stocked by JLCPCB: order it from Mouser or DigiKey and consign it. Grade I (LFE5U-25F-6TG144I, −40 to 85 °C, same footprint) is the production target.
 

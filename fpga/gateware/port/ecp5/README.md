@@ -13,7 +13,7 @@ interface on the FPGA, and one capture per build. Protocol:
 | `cells.v` | iCE40 cells of the RTL (SB_IO, SPRAM, ...) on ECP5 primitives; PLLs (`pll_clocks`, `pll_100`, `pll_fmc`) |
 | `sim_prims.v` | simulation models of the ECP5 primitives used by `cells.v` (yosys has black boxes only) |
 | `build_ecp5.py` | yosys + nextpnr-ecp5 over several seeds: utilisation, maximum frequency per clock |
-| `gen_lpf.py` | pinout of the board (`archet.lpf`, `archet_100.lpf`) from `hardware/fpga-io-ecp5.csv` (written by `hardware/gen/fpga_pins.py`): sites, pull wish, DRIVE; PULLMODE=NONE derived from the circuit (`hardware/gen/circuit.py`, needs the KiCad 10 symbol libraries) |
+| `gen_lpf.py` | pinout of the board (`archet.lpf`, `archet_100.lpf`) from `hardware/fpga-io-ecp5.csv` (written by `hardware/gen/fpga_pins.py`): sites, pull wish, DRIVE; PULLMODE=NONE from `hardware/fpga-pulls.csv`, the pins pulled on the board (written by `hardware/gen/circuit.py`, checked by `schematic.py`; no KiCad needed here) |
 | `hier_stat.py` | cells per module of a synthesis without flattening |
 | `wrap/` | blocks alone (inputs from a shift register, outputs folded into one pin) |
 

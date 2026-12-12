@@ -14,7 +14,7 @@ Package data: the prjtrellis database of the OSS CAD Suite (iodb.json, TQFP144 c
 pin table of the U13 symbol (symbols.py, from Lattice FPGA-SC-02033 rev 2.0). The database is found through
 TRELLIS_DB (the trellis "database" directory), else OSS_CAD (the suite root), else the suite tools on the PATH.
 
-The board-side pulls are not listed here: gen_lpf.py derives PULLMODE=NONE from the circuit (circuit.py).
+The board-side pulls are not listed here: gen_lpf.py takes PULLMODE=NONE from hardware/fpga-pulls.csv (written by circuit.py).
 
 Usage: python fpga_pins.py [--csv FILE] [--swaps FILE]
 """

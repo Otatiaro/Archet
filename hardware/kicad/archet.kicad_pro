@@ -654,24 +654,8 @@
         "pattern": "/UI and field bus/FIELD_L"
       },
       {
-        "netclass": "USB_90R",
-        "pattern": "/USB-C HS/HS_C_DM"
-      },
-      {
-        "netclass": "USB_90R",
-        "pattern": "/USB-C HS/HS_C_DP"
-      },
-      {
         "netclass": "PWR_3A",
         "pattern": "/USB-C HS/VBUS_HS"
-      },
-      {
-        "netclass": "USB_90R",
-        "pattern": "/USB-C/USB_C_DM"
-      },
-      {
-        "netclass": "USB_90R",
-        "pattern": "/USB-C/USB_C_DP"
       },
       {
         "netclass": "PWR_3A",

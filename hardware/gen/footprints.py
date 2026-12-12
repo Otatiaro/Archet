@@ -293,7 +293,7 @@ def wson12_3d():
 
 
 def wson8x6():
-    """Winbond ZE package (W25N02KV datasheet rev. G section 11.1): body D 8.00 x E 6.00, e 1.27, L 0.50, b 0.40,
+    """Winbond ZE package (W25N02KV datasheet rev. G section 11.1, same in the W25N01KV rev. H): body D 8.00 x E 6.00, e 1.27, L 0.50, b 0.40,
     exposed pad D2 3.40 x E2 4.30. The KiCad 8 x 6 footprint is that land; KiCad has no model for it."""
     return _from_kicad("Package_SON", "WSON-8-1EP_8x6mm_P1.27mm_EP3.4x4.3mm")
 

@@ -24,6 +24,9 @@ R0805 = "Resistor_SMD:R_0805_2012Metric"
 R1206 = "Resistor_SMD:R_1206_3216Metric"
 R0603 = "Resistor_SMD:R_0603_1608Metric"
 SMB = "Diode_SMD:D_SMB"
+# Bidirectional 600 W TVS, Hongjiacheng SMBJ24CA (C19077579, preferred; was C78416 extended): VRWM 24 V, VBR 26.7 V,
+# VC 38.9 V at 15.42 A (10/1000 µs), same ratings as before. D1 (VIN_EXT), D2 (J2 VBUS), D7 (J5 VBUS).
+TVS24 = "C19077579"
 
 # Passive palette: every resistor and capacitor of the board is one of these lines (one feeder each
 # on the pick-and-place). JLCPCB basic parts; 0402 by default. Values are pooled to keep the line count low:
@@ -44,13 +47,13 @@ PALETTE = {
     ("C", "2.2µF", C0402): "C12530",       # 6.3 V X5R: VCAP (1.2 V)
     ("C", "15pF", C0402): "C1548",         # 50 V C0G
     ("R", "100", R0402): "C25076",         # LM5155 CS filter; ULPI DIR / NXT series (provisional)
-    ("R", "8.06k", R0402): "C25923",       # ext, 1 %: USB3320 RBIAS (value imposed by the datasheet), LMR33630 FB top
-    ("R", "1M", R0402): "C26083",          # USB3320 crystal bias
-    ("R", "12.1k", R0402): "C25852",       # ext, 1 %: LAN8742A RBIAS (value imposed by the datasheet)
+    # Odd 1 % values built from basic / preferred lines (decision of Thomas, 12/12/2026: no extended resistor):
+    # 8.06 kΩ = 8.2 kΩ // 470 kΩ (8.060 kΩ), 12.1 kΩ = 12 kΩ + 100 Ω, 500 Ω = 1 kΩ // 1 kΩ
+    ("R", "8.2k", R0402): "C25924",        # preferred, 1 %: USB3320 RBIAS and LMR33630 FB top (with 470k)
+    ("R", "470k", R0402): "C25790",        # preferred, 1 %: trims 8.2 kΩ to 8.06 kΩ
+    ("R", "12k", R0402): "C25752",         # 1 %: LAN8742A RBIAS (with 100 Ω)
     ("R", "49.9", R0402): "C25120",        # 1 %: Ethernet line termination
     ("R", "33", R0402): "C25105",          # series termination: target lines, shield lines, ECP5 CCLK, FMC_CLK, REFCLK
-    ("R", "499", R0402): "C4125",          # ext, 1 %: LAN8742A crystal series RS (DS00001989A tables 5-16/5-17)
-    ("R", "2.2k", R0402): "C25879",        # handler input LED shunts: activation threshold ~3.3 V
     ("C", "470pF", C0402): "C1537",        # preferred, X7R: LAN8742A VDDCR (datasheet 1 µF // 470 pF)
     ("R", "150k", R0402): "C25755",        # preferred: TPS63020 FB top
     ("R", "18k", R0402): "C25762",         # preferred: TPS63020 FB bottom
@@ -64,7 +67,7 @@ PALETTE = {
     ("R", "51k", R0402): "C25794",         # LM5155 RT: 425 kHz
     ("R", "47k", R0402): "C25792",
     ("R", "470", R0402): "C25117",         # LM5155 slope resistor
-    ("R", "3.3k", R0402): "C25890",        # LM5155 compensation
+    ("R", "3.3k", R0402): "C25890",        # LM5155 compensation; handler input LED shunts
     ("C", "22nF", C0402): "C1532",         # 50 V X7R: LM5155 soft start
     ("C", "100pF", C0402): "C1546",        # 50 V C0G: LM5155 CS filter
     ("R", "4.7k", R0402): "C25900",        # TPS27S100 ILIM: 525 mA; ECP5 configuration and JTAG pulls (TN-02038)
@@ -83,6 +86,10 @@ IDEAL = ("Power_Management:LM74700", "MX74700T", "Package_TO_SOT_SMD:SOT-23-6", 
 SCHOTTKY = ("Device:D_Schottky", "1N5819WS", "Diode_SMD:D_SOD-323", "C191023")  # pin 1 = cathode
 # 4-channel flow-through ESD array (VRWM 5.5 V): target, console, shield and ribbon lines
 ESD = ("Power_Protection:TPD4E05U06DQA", "TPD4E05U06DQAR", "Package_SON:USON-10_2.5x1.0mm_P0.5mm", "C138714")
+# Two-line bidirectional ESD for lines above 5.5 V (CC, field bus): Hongjiacheng H24VNT2B (C20615827, preferred),
+# SOT-23, pins 1 and 2 the lines, 3 the common (datasheet rev 2.0): VRWM 24 V, VBR 26.7-30 V, VC 55 V at 7 A
+# (8/20 µs), CJ 36 pF max. Common-anode symbol for the topology (pins 1, 2 lines, 3 common).
+ESD24 = ("Device:D_Dual_CommonAnode_KKA", "H24VNT2B", "Package_TO_SOT_SMD:SOT-23", "C20615827")
 # Logic-level N-MOS for every small switch the gate rating allows (decision of Thomas, 12/12/2026: "MOSFET logique,
 # qu'on essaye de placer partout ou c'est possible pour ne pas augmenter la BOM"). AO3400A (AOS rev 3): VDS 30 V,
 # VGS ±12 V, VGS(th) 0.65-1.45 V, RDS(on) < 48 mΩ at VGS 2.5 V, Ciss 630 pF, Coss 75 pF; same SOT-23 G-S-D pinout as
@@ -121,7 +128,7 @@ c.part("J1", "Connector:Screw_Terminal_01x02", "VIN_EXT", "Archet:KF2EDGR-3.5-2P
        "pole 1 +10.8-24 V, pole 2 0 V; ~3 A worst case (F1)")
 c.part("F1", "Device:Fuse", "5A 63V", "Fuse:Fuse_1206_3216Metric", "C2980745", {1: "VIN_EXT", 2: "VIN_EXT_P"},
        "12H1500C fast acting, 50 A breaking; worst case ~3 A at 10.8 V (probe, target, 11.5 W shield, VIN_BUS)")
-c.part("D1", "Device:D_TVS", "SMBJ24CA", SMB, "C78416", {1: "GND", 2: "VIN_EXT_P"},
+c.part("D1", "Device:D_TVS", "SMBJ24CA", SMB, TVS24, {1: "GND", 2: "VIN_EXT_P"},
        "Bidirectional: 24 V standoff, 26.7 V breakdown, 38.9 V clamp; a reversed supply only meets the "
        "MX74700T ideal diodes U1 and U52 (anode -90 V; cathode to anode 75 V, 48.5 V with the boost running)")
 ideal_diode(1, "VIN_EXT_P", "U1", "Q1", "C1", "C2", "Ideal diode, VIN_EXT")
@@ -152,10 +159,10 @@ c.block("USB-C PD port (J2): STUSB4500 sink, VBUS switch, USB FS for the ROM DFU
 c.part("J2", "Connector:USB_C_Receptacle_USB2.0_16P", "TYPE-C-31-M-12",
        "Archet:USB_C_Receptacle_HRO_TYPE-C-31-M-12", "C165948",
        {"A4": "VBUS_CONN", "A9": "VBUS_CONN", "B4": "VBUS_CONN", "B9": "VBUS_CONN", "A5": "CC1", "B5": "CC2",
-        "A6": "USB_C_DP", "B6": "USB_C_DP", "A7": "USB_C_DM", "B7": "USB_C_DM",
+        "A6": "USB_FS_DP", "B6": "USB_FS_DP", "A7": "USB_FS_DM", "B7": "USB_FS_DM",
         "A1": "GND", "B1": "GND", "A12": "GND", "B12": "GND", "SH": "GND"},
        "PD and FS port, USB 2.0 receptacle, 5 A contacts; SBU unused")
-c.part("D2", "Device:D_TVS", "SMBJ24CA", SMB, "C78416", {1: "GND", 2: "VBUS_CONN"},
+c.part("D2", "Device:D_TVS", "SMBJ24CA", SMB, TVS24, {1: "GND", 2: "VBUS_CONN"},
        "Same TVS as VIN_EXT: 24 V standoff covers the 20 V PD contract")
 c.C("C13", "1µF 50V", "VBUS_CONN", "GND", note="STUSB4500 VDD decoupling and USB cSnkBulk (1-10 µF)")
 c.part("U4", "Interface_USB:STUSB4500QTR", "STUSB4500QTR", "Package_DFN_QFN:QFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm",
@@ -182,11 +189,12 @@ c.C("C141", "100nF", "VBUS_USB", "VBUS_MILLER", note="Gate-drain (Miller) soft s
     "0.27 A peak at 5 V attach (3 A with C134 alone, sim/vbus_switch.py)")
 c.R("R181", "1k", "VBUS_MILLER", "VBUS_GATE", note="Damps the Miller loop: 1.45 A peak without it")
 c.R("R11", "10k", "VBUS_GATE", "VBUS_EN_N", note="Vgs = -0.91 VBUS: -18.2 V at 20 V (±25 V max), -4.5 V at 5 V")
-c.part("D3", "Device:D_Dual_CommonAnode_KKA", "ESDA25W", "Package_TO_SOT_SMD:SOT-323_SC-70", "C2935152",
-       {1: "CC2", 2: "CC1", 3: "GND"}, "CC lines ESD, 25 V breakdown: above the 22 V short-to-VBUS rating")
-c.part("U5", "Power_Protection:USBLC6-2SC6", "USBLC6-2SC6", "Package_TO_SOT_SMD:SOT-23-6", "C7519",
-       {1: "USB_C_DM", 6: "USB_FS_DM", 3: "USB_C_DP", 4: "USB_FS_DP", 2: "GND", 5: "+3V3"},
-       "D+/D- ESD, flow-through: 1-6 and 3-4 are joined inside, the tracks pass over the pads; reference on +3V3 since VBUS reaches 20 V (6 V max on pin 5)")
+c.part("D3", *ESD24, {1: "CC2", 2: "CC1", 3: "GND"},
+       "CC lines ESD, H24VNT2B: 24 V working, above the 22 V short-to-VBUS rating of the CC pins; 36 pF max, "
+       "well inside the 200-600 pF cReceiver of a CC line")
+c.part("U5", *ESD, {1: "USB_FS_DM", 2: "USB_FS_DP", 3: "GND", 8: "GND"},
+       "D+/D- ESD at J2, TPD4E05U06 flow-through (decision of Thomas, 12/12/2026: TPD4E05U06 wherever 5.5 V is "
+       "enough), channels 3-4 free; 0.5 pF per line. D+/D- swing 3.3 V at most")
 c.R("R22", "100k", "GND", "USB_FS_DM", note="Known level with J2 open (AN2606 §4.4: no floating "
     "D+/D- while the ROM polls the other interfaces)")
 c.R("R23", "100k", "USB_FS_DP", "GND", note="Same; against the 1.5 kΩ device pull-up D+ stays at 3.25 V")
@@ -196,16 +204,15 @@ c.block("USB-C HS port (J5): 5 V sink, soft start, ideal diode, CC current read-
 c.part("J5", "Connector:USB_C_Receptacle_USB2.0_16P", "TYPE-C-31-M-12",
        "Archet:USB_C_Receptacle_HRO_TYPE-C-31-M-12", "C165948",
        {"A4": "VBUS_HS_CONN", "A9": "VBUS_HS_CONN", "B4": "VBUS_HS_CONN", "B9": "VBUS_HS_CONN",
-        "A5": "CC1_HS", "B5": "CC2_HS", "A6": "HS_C_DP", "B6": "HS_C_DP", "A7": "HS_C_DM", "B7": "HS_C_DM",
+        "A5": "CC1_HS", "B5": "CC2_HS", "A6": "USB_DP", "B6": "USB_DP", "A7": "USB_DM", "B7": "USB_DM",
         "A1": "GND", "B1": "GND", "A12": "GND", "B12": "GND", "SH": "GND"},
        "HS port, same receptacle as J2. 5 V only (no PD): a PC port, Type-A through a cable or Type-C")
-c.part("D7", "Device:D_TVS", "SMBJ24CA", SMB, "C78416", {1: "GND", 2: "VBUS_HS_CONN"},
+c.part("D7", "Device:D_TVS", "SMBJ24CA", SMB, TVS24, {1: "GND", 2: "VBUS_HS_CONN"},
        "Same TVS as J2: survives a 20 V source plugged by mistake (the 5 V Rd sink asks for none)")
 c.C("C138", "1µF 50V", "VBUS_HS_CONN", "GND", note="cSnkBulk (1-10 µF), the only capacitance seen at attach")
 c.R("R25", "5.1k", "GND", "CC1_HS", note="Rd: the source turns VBUS on. Type-C sink without PD")
 c.R("R176", "5.1k", "CC2_HS", "GND", note="Rd, flipped cable")
-c.part("D20", "Device:D_Dual_CommonAnode_KKA", "ESDA25W", "Package_TO_SOT_SMD:SOT-323_SC-70", "C2935152",
-       {1: "CC2_HS", 2: "CC1_HS", 3: "GND"}, "CC lines ESD, as D3")
+c.part("D20", *ESD24, {1: "CC2_HS", 2: "CC1_HS", 3: "GND"}, "CC lines ESD, as D3")
 c.R("R7", "100k", "CC1_HS", "CC_HS_SENSE", note="CC read-back: the active CC (vRd of the source Rp) averaged with "
     "the open one at 0 V: 0.51 vRd on PA6. Default < 0.34 V, 1.5 A 0.34-0.63 V, 3 A > 0.63 V. Loads Rd to 4.98 kΩ "
     "(4.59-5.61 kΩ allowed)")
@@ -224,9 +231,8 @@ c.part("D21", *SCHOTTKY[:3], SCHOTTKY[3], {1: "HS_GATE", 2: "GND"},
        "Re-arms the soft start: VBUS falling drags the gate below GND through C136, D21 empties C136. Without it "
        "a hub port cycled for 1-10 ms finds Q11 on: 400-670 µC, 6-12 A into VSYS (sim/usb_hs_inrush.py)")
 ideal_diode(5, "VBUS_HS", "U53", "Q12", "C139", "C140", "Ideal diode, USB-C HS port (J5) VBUS after the soft start")
-c.part("U12", "Power_Protection:USBLC6-2SC6", "USBLC6-2SC6", "Package_TO_SOT_SMD:SOT-23-6", "C7519",
-       {1: "HS_C_DM", 6: "USB_DM", 3: "HS_C_DP", 4: "USB_DP", 2: "GND", 5: "+3V3"},
-       "J5 D+/D- ESD to the USB3320C, flow-through as U5")
+c.part("U12", *ESD, {1: "USB_DM", 2: "USB_DP", 3: "GND", 8: "GND"},
+       "J5 D+/D- ESD to the USB3320C, TPD4E05U06 flow-through as U5 (0.5 pF: USB HS)")
 
 # --------------------------------------------------------------------------------------------
 c.block("PoE+: RJ45 with PoE+ magnetics, bridges, isolated 12 V PD module")
@@ -242,17 +248,21 @@ for ref, a, b, what in (("D4", "POE_DA", "POE_DB", "data pair centre taps (mode 
            {1: b, 2: a, 3: "POE_VP", 4: "POE_VN"},
            f"Polarity bridge, {what}; 1 kV 1 A. MDD numbers its pins 1 +, 2 -, 3/4 ~ (KiCad: 3 +, 4 -): "
            "check the CPL orientation")
-c.part("D6", "Diode:SMAJ58A", "SMAJ58A", "Diode_SMD:D_SMA", "C10762", {1: "POE_VP", 2: "POE_VN"},
-       "Input TVS of the DP5700 typical circuit: 58 V standoff, 93.6 V clamp (module surge rating 80 V for 1 ms)")
+c.part("D6", "Device:D_TVS", "SMBJ58CA", SMB, "C19077592", {1: "POE_VP", 2: "POE_VN"},
+       "Input TVS of the DP5700 typical circuit: Hongjiacheng SMBJ58CA (preferred; was SMAJ58A, extended), 58 V "
+       "standoff, 93.6 V clamp at 6.41 A (10/1000 µs), 600 W in SMB (the SMA was 400 W); bidirectional, the bridge "
+       "output is always positive (module surge rating 80 V for 1 ms)")
 c.part("U6", "Archet:DP5700-12V2A", "DP5700-12V2A", "Archet:DP5700", "C22358555",
        {4: "POE_VP", 6: "POE_VN", 5: "POE_TYP2", 1: "POE_12V", 2: "GND"},
        "Class 4 PD, 12.07 V with ADJ open, 1500 V isolation. TYP2-DET: switch + 27 kΩ to VIN-, "
        "closed under a Type 2 PSE (copy of the Silvertel Ag5700: its datasheet §2.2.3, figure 4, opto LED from VIN+)")
 c.R("R12", "47k", "POE_VP", "POE_OPTO_A", fp=R0805, note="Opto LED, in series with the 27 kΩ inside TYP2-DET: "
     "0.48-0.75 mA at 37-57 V; 26 mW, 150 V rating")
-c.part("U7", "Isolator:PC817", "PC817X2CSP9F", "Package_DIP:SMDIP-4_W7.62mm", "C66405",
+c.part("U7", "Isolator:PC817", "LTV-817S-TA1-C", "Package_DIP:SMDIP-4_W7.62mm", "C109227",
        {1: "POE_OPTO_A", 2: "POE_TYP2", 4: "POE_AT_N", 3: "GND"},
-       "Carries TYP2-DET across the isolation barrier (5 kV); CTR >= 50 % at 5 mA, lower at 0.5 mA: ~0.15 mA available, 33 µA needed")
+       "Carries TYP2-DET across the isolation barrier (5 kVrms). LTV-817S-TA1-C, the handler optocoupler (basic; was "
+       "PC817X2, extended), same SMD-4 pinout: rank C, CTR 200-400 % at 5 mA; at 0.48-0.75 mA the typical curve "
+       "(fig. 5) gives ~60-70 % (pessimistic for rank C): ~0.3 mA available, 33 µA needed")
 c.R("R13", "100k", "+3V3", "POE_AT_N", note="POE_AT_N to PG4: low when a Type 2 (at) PSE powers the probe")
 c.part("C17", "Device:C_Polarized", "100µF 25V", "Capacitor_SMD:CP_Elec_6.3x7.7", "C970685",
        {1: "POE_12V", 2: "GND"}, "Output capacitor of the DP5700 typical circuit")
@@ -273,12 +283,15 @@ c.C("C20", "10µF 50V", "VSYS", "GND", fp=C1206, note="Input bulk, second half")
 c.C("C21", "100nF", "VSYS", "GND", note="Input HF, against the VIN pin and the PGND pad")
 c.C("C22", "1µF 50V", "BUCK5_VCC", "GND", note="Internal LDO output (VCC), datasheet 1 µF")
 c.C("C23", "100nF", "BUCK5_BOOT", "BUCK5_SW", note="Bootstrap, datasheet 100 nF")
-c.part("L1", "Device:L", "10µH", "Inductor_SMD:L_Changjiang_FXL0630", "C167223", {1: "BUCK5_SW", 2: "+5V"},
-       "FXL0630-100-M: Isat 5.5 A, Irms 4.5 A, 68 mΩ (0.6 W at 3 A). Ripple 1.0 A p-p at 24 V, 1.1 A at 36 V "
-       "(~35 % of 3 A); peak 3.6 A, under the LMR33630 high-side limit and the saturation current")
+c.part("L1", "Device:L", "10µH", "Inductor_SMD:L_Changjiang_FXL1040", "C475915", {1: "BUCK5_SW", 2: "+5V"},
+       "FXL1040-100-M, the boost inductor L5 (one BOM line, decision of Thomas, 12/12/2026; was FXL0630-100-M): "
+       "Isat 8.5 A, 30 mΩ (0.27 W at 3 A). Ripple 1.0 A p-p at 24 V, 1.1 A at 36 V (~35 % of 3 A, same 10 µH); peak "
+       "3.6 A, under the LMR33630 high-side limit and the saturation current")
 for ref in ("C24", "C25", "C26"):
     c.C(ref, "22µF 25V", "+5V", "GND", fp=C1206, note="Output, X5R: ~13 µF each at 5 V DC bias")
-c.R("R15", "8.06k", "+5V", "BUCK5_FB", note="Feedback top: palette value (datasheet 100 kΩ), divider 0.5 mA")
+c.R("R15", "8.2k", "+5V", "BUCK5_FB", note="Feedback top, 8.2 kΩ // 470 kΩ (R273) = 8.06 kΩ from preferred "
+    "lines (datasheet 100 kΩ), divider 0.5 mA")
+c.R("R273", "470k", "+5V", "BUCK5_FB", note="In parallel with R15")
 c.R("R16", "2k", "BUCK5_FB", "GND", note="Feedback bottom: 1.0 V x (1 + 8.06/2) = 5.03 V")
 
 # --------------------------------------------------------------------------------------------
@@ -439,8 +452,9 @@ c.block("FPGA power: +1V1 (VCC) and +2V5 (VCCAUX) TLV62569 bucks from +3V3, ECP5
 for u, l, cin, couts, rt, rb, out, tag, top, bottom, vout in (
         ("U14", "L6", "C51", ("C170",), "R246", "R247", "+1V1", "B1V1", "100k", "120k", "0.6 V x (1 + 100/120) = 1.100 V"),
         ("U71", "L7", "C52", ("C172",), "R248", "R249", "+2V5", "B2V5", "150k", "47k",
-         "0.6 V x (1 + 150/47) = 2.515 V; worst case with VFB 0.588-0.612 V (datasheet 6.5) and 1 % resistors "
-         "2.43-2.60 V, inside the 2.375-2.625 V of VCCAUX (DS-02012 table 3.2)")):
+         "47 kΩ + R272 470 Ω (decision of Thomas, 12/12/2026: palette values): 0.6 V x (1 + 150/47.47) = 2.496 V; "
+         "worst case with VFB 0.588-0.612 V (datasheet 6.5) and 1 % resistors 2.41-2.59 V, inside the "
+         "2.375-2.625 V of VCCAUX (DS-02012 table 3.2)")):
     c.part(u, "Regulator_Switching:TLV62569DBV", "TLV62569DBVR", "Package_TO_SOT_SMD:SOT-23-5", "C141836",
            {4: "+3V3", 1: "+3V3", 3: f"{tag}_SW", 5: f"{tag}_FB", 2: "GND"},
            f"ECP5 {'VCC (core)' if out == '+1V1' else 'VCCAUX'} {out[1:].replace('V', '.')} V: EN tied to VIN, "
@@ -459,7 +473,10 @@ for u, l, cin, couts, rt, rb, out, tag, top, bottom, vout in (
                                     if out == "+1V1" else "Datasheet table 4: 22 µF, within 10-47 µF")
             if k == 0 else "")
     c.R(rt, top, out, f"{tag}_FB", note="Feedback top")
-    c.R(rb, bottom, f"{tag}_FB", "GND", note=f"Feedback bottom: {vout}; R2 under 200 kΩ (datasheet 8.2.2.2)")
+    low = "B2V5_FBL" if out == "+2V5" else "GND"
+    c.R(rb, bottom, f"{tag}_FB", low, note=f"Feedback bottom: {vout}; R2 under 200 kΩ (datasheet 8.2.2.2)")
+    if out == "+2V5":
+        c.R("R272", "470", low, "GND", note="Feedback bottom, second half: 47.47 kΩ in all")
 c.part("FB3", "Device:FerriteBead_Small", "120Ω@100MHz", "Inductor_SMD:L_0603_1608Metric", "C14709",
        {1: "+2V5", 2: "FPGA_VCCAUX"},
        "Murata BLM18PG121SN1D (basic): 120 Ω at 100 MHz, 50 mΩ DC, 2 A. TN-02038 section 3.2: 120-240 Ω at 100 MHz, "
@@ -644,7 +661,9 @@ c.C("C66", "100nF", "+3V3", "GND", note="CBYP: VBAT pin 21")
 c.C("C67", "100nF", "+3V3", "GND", note="CBYP: VDDIO pin 32")
 c.R("R30", "10k", "VBUS_HS_CONN", "PHY_VBUS", note="RVBUS, device mode 10 kΩ (table 5-7): J5 VBUS, ahead of "
     "Q11 (session valid as soon as the host turns VBUS on). Internal clamp up to 30 V covers a 20 V source by mistake")
-c.R("R31", "8.06k", "PHY_RBIAS", "GND", note="RBIAS 8.06 kΩ 1 %, close to the pin")
+c.R("R31", "8.2k", "PHY_RBIAS", "GND", note="RBIAS 8.06 kΩ 1 % (datasheet), as 8.2 kΩ // 470 kΩ (R274) = 8.060 kΩ "
+    "from preferred 1 % lines, close to the pin")
+c.R("R274", "470k", "PHY_RBIAS", "GND", note="In parallel with R31")
 c.R("R33", "10k", "ULPI_RST", "GND", note="PHY held in reset (RESETB has no internal pull) until the firmware "
     "drives PA8 high: ULPI_CK quiet on PA5 = SPI1_SCK of the ROM bootloader")
 c.R("R260", "47k", "ULPI_CK", "GND", note="Output clock mode strap: CLKOUT is read at start-up and must be below "
@@ -688,8 +707,10 @@ c.part("Y3", "Device:Crystal_GND24", "25MHz", "Crystal:Crystal_SMD_3225-4Pin_3.2
        "X322525MOB4SI, as Y1: ±10 ppm, CL 12 pF (PHY budget ±50 ppm). LCSC sheet (YXC YSX321SL series): C0 3 pF max, "
        "drive level 10-200 µW max (100 µW typ), ESR 50 Ω max at 16-31 MHz: inside the < 300 µW row of DS00001989A "
        "table 5-17 (C0 <= 5 pF, CL 8-12 pF)")
-c.R("R254", "499", "ETH_XTAL2", "ETH_XTAL2_Y", note="RS 500 Ω ± 1 % between XTAL2 and the crystal, for a crystal "
-    "rated below 300 µW (DS00001989A 5.7, tables 5-16 / 5-17 p. 113-114); 499 Ω 1 % is the E96 value")
+c.R("R254", "1k", "ETH_XTAL2", "ETH_XTAL2_Y", note="RS 500 Ω ± 1 % between XTAL2 and the crystal, for a crystal "
+    "rated below 300 µW (DS00001989A 5.7, tables 5-16 / 5-17 p. 113-114): 1 kΩ // 1 kΩ (R276) = 500 Ω from basic 1 % "
+    "lines (decision of Thomas, 12/12/2026)")
+c.R("R276", "1k", "ETH_XTAL2", "ETH_XTAL2_Y", note="In parallel with R254")
 c.C("C70", "15pF", "ETH_XTAL1", "GND", note="Load: 2 x (12 pF - 3 pF pin - ~2 pF stray) = 14 pF")
 c.C("C71", "15pF", "ETH_XTAL2_Y", "GND", note="Load, second (crystal side of RS)")
 c.C("C72", "1µF 50V", "ETH_VDDCR", "GND", note="VDDCR (internal regulator output), datasheet 1 µF // 470 pF")
@@ -698,7 +719,9 @@ c.C("C74", "100nF", "+3V3", "GND", note="VDDIO pin 9")
 c.C("C75", "100nF", "+3V3", "GND", note="VDD1A pin 19")
 c.C("C76", "100nF", "+3V3", "GND", note="VDD2A pin 1 (also feeds the 1.2 V regulator)")
 c.C("C77", "10µF 25V", "+3V3", "GND", fp=C0805, note="PHY bulk")
-c.R("R34", "12.1k", "ETH_RBIAS", "GND", note="RBIAS 12.1 kΩ 1 %, close to the pin")
+c.R("R34", "12k", "ETH_RBIAS", "ETH_RBIAS_L", note="RBIAS 12.1 kΩ 1 % (datasheet), as 12 kΩ + 100 Ω (R275) from basic "
+    "1 % lines, close to the pin")
+c.R("R275", "100", "ETH_RBIAS_L", "GND", note="In series with R34")
 c.part("FB2", "Device:FerriteBead_Small", "600Ω@100MHz", "Inductor_SMD:L_0603_1608Metric", "C1002",
        {1: "+3V3", 2: "ETH_CT"}, "GZ1608D601TF, as FB1: 3.3 V to the magnetics centre tap and terminations")
 c.C("C78", "100nF", "ETH_CT", "GND", note="Centre tap bypass")
@@ -825,12 +848,15 @@ c.part("U25", "Archet:TPS63020", "TPS63020DSJR", "Archet:Texas_DSJ0014A_VSON-14_
 c.C("C89", "10µF 25V", "+5V", "GND", fp=C0805, note="Input, datasheet 2 x 10 µF")
 c.C("C90", "10µF 25V", "+5V", "GND", fp=C0805)
 c.C("C91", "100nF", "+5V", "GND", note="VINA bypass, datasheet 0.1 µF (0.22 µF max)")
-c.part("L4", "Device:L", "1.5µH", "Inductor_SMD:L_Changjiang_FXL0420", "C167205",
+c.part("L4", "Device:L", "2.2µH", "Inductor_SMD:L_Changjiang_FXL0420", "C167206",
        {1: "TGSUP_L1", 2: "TGSUP_L2"},
-       "FXL0420-1R5-M: Isat 6 A, Irms 5 A, 46 mΩ. Datasheet 1.5 µH; peak 1.9 A at 1 A out (5.3 V from 4.5 V), "
-       "switch limit 4.5 A max, under Isat")
-for ref in ("C92", "C93", "C94"):
-    c.C(ref, "22µF 25V", "TGT_VSUP_REG", "GND", fp=C1206, note="Output, datasheet 3 x 22 µF")
+       "FXL0420-2R2-M, the line of L2 / L3 / L6 / L7 (decision of Thomas, 12/12/2026; was FXL0420-1R5-M): Isat 5 A, "
+       "Irms 4.5 A, 58 mΩ. Datasheet table 1: 2.2 µH with 4 x 22 µF or >= 100 µF, 'possible' below 1.5 A (8.2.2.2: "
+       "1 or 1.5 µH recommended for 1.5-2 A); the firmware limit is 1 A. Peak 1.8 A at 1 A out (5.3 V from 4.4 V, "
+       "sim/tgt_vsup.py); switch limit 4.5 A max, under Isat")
+for ref in ("C92", "C93", "C94", "C174"):
+    c.C(ref, "22µF 25V", "TGT_VSUP_REG", "GND", fp=C1206,
+        note="Output, 4 x 22 µF with the 2.2 µH inductor (datasheet table 1)" if ref == "C92" else "")
 c.R("R57", "150k", "TGT_VSUP_REG", "TGSUP_FB", note="FB top (datasheet example 1 MΩ)")
 c.R("R58", "18k", "TGSUP_FB", "GND", note="FB bottom: 4.67 V with the DAC pin in high-Z (reset)")
 c.R("R178", "1k", "TGT_VSET", "TGT_VSET_F", note="Isolates the DAC buffer from C95 (50 pF maximum load "
@@ -853,16 +879,18 @@ c.R("R64", "2k", "+3V3", "SYS_SCL", note="I2C4 SCL pull-up")
 c.C("C97", "100nF", "TGT_VSUP", "GND", note="At STDC14 pin 1")
 
 # --------------------------------------------------------------------------------------------
-c.block("NAND flash: W25N02KV on OCTOSPI1, standalone images, traces, bitstream")
-# Standalone images and SWD / SWO trace recording: 256 MB QSPI NAND on OCTOSPI1 (internal ECC, read through the
-# page buffer, no memory mapping). NCS pulled up (flash deselected while the MCU is in reset or in the ROM, PB6
-# being I2C1_SCL there); IO2 / IO3 pulled up too, so /WP and /HOLD stay inactive outside quad mode.
-# Symbol: W25Q128JVE, same WSON-8 8 x 6 pinout (W25N02KV datasheet rev. G fig. 1a); the exposed pad is not
-# connected inside (section 11.1 note 1), tied to GND.
-c.part("U27", "Memory_Flash:W25Q128JVE", "W25N02KVZEIR", "Archet:WSON-8-1EP_8x6mm_P1.27mm_EP3.4x4.3mm",
-       "C17626844",
+c.block("NAND flash: W25N01KV on OCTOSPI1, standalone images, traces, bitstream")
+# Standalone images and SWD / SWO trace recording: 128 MB QSPI NAND on OCTOSPI1 (internal ECC, read through the
+# page buffer, no memory mapping); about one minute of trace at 2 MB/s. NCS pulled up (flash deselected while the
+# MCU is in reset or in the ROM, PB6 being I2C1_SCL there); IO2 / IO3 pulled up too, so /WP and /HOLD stay inactive
+# outside quad mode. W25N01KV (decision of Thomas, 12/12/2026; was the 2 Gbit W25N02KV): same WSON-8 8 x 6 pinout
+# and pad (datasheet rev. H, 3.1 / 3.2 and 11.2: exposed pad 3.40 x 4.30, not connected inside, tied to GND); its
+# instructions are those of the W25N02KV minus the 4-byte-address reads, deep power-down and the sequential read
+# mode (BUF fixed at 1: buffer read only), none of which the firmware uses. Symbol: W25Q128JVE, same pinout.
+c.part("U27", "Memory_Flash:W25Q128JVE", "W25N01KVZEIR", "Archet:WSON-8-1EP_8x6mm_P1.27mm_EP3.4x4.3mm",
+       "C22472329",
        {1: "FLASH_NCS", 2: "FLASH_IO1", 3: "FLASH_IO2", 4: "GND", 5: "FLASH_IO0", 6: "FLASH_CLK", 7: "FLASH_IO3",
-        8: "+3V3", 9: "GND"}, "Winbond W25N02KV, 2 Gbit SPI NAND, WSON-8 8 x 6, 104 MHz")
+        8: "+3V3", 9: "GND"}, "Winbond W25N01KV, 1 Gbit (128 MB) SPI NAND, WSON-8 8 x 6, 104 MHz")
 c.C("C98", "100nF", "+3V3", "GND", note="U27")
 c.R("R65", "10k", "+3V3", "FLASH_NCS", note="Flash deselected until OCTOSPI1 runs")
 c.R("R66", "10k", "+3V3", "FLASH_IO2", note="/WP inactive outside quad mode")
@@ -936,8 +964,9 @@ c.R("R77", "120", "FIELD_H", "FIELD_TERM", fp=R0603, note="Bus termination, CAN 
     "75 mW with a 3 V RS-485 differential held")
 c.part("SW4", "Switch:SW_SPDT", "TERM", "Archet:SW_SPDT_Shouhan_MSK12C02", "C431540",
        {1: "FIELD_L", 2: "FIELD_TERM"}, "MSK-12C02 slide switch: termination on in position 1-2")
-c.part("D16", "Power_Protection:NUP2105L", "NUP2105LT1G", "Package_TO_SOT_SMD:SOT-23", "C14486",
-       {1: "FIELD_H", 2: "FIELD_L", 3: "GND"}, "Bus ESD, 24 V working: covers CAN and RS-485 common mode")
+c.part("D16", "Power_Protection:NUP2105L", "H24VNT2B", "Package_TO_SOT_SMD:SOT-23", ESD24[3],
+       {1: "FIELD_H", 2: "FIELD_L", 3: "GND"}, "Bus ESD, H24VNT2B (preferred; was NUP2105L, extended, same SOT-23 "
+       "pinout and 24 V working voltage): covers CAN and RS-485 common mode; 36 pF max per line")
 c.part("J9", "Connector:Screw_Terminal_01x03", "FIELD H/L/GND", "Archet:KF2EDGR-3.5-3P", "C441172",
        {1: "FIELD_H", 2: "FIELD_L", 3: "GND"}, "KF2EDGR-3.5-3P pluggable header (plug KF2EDGK-3.5-3P, C440848), the "
        "3.5 mm family of J1, J6, J15. Same pole count as J6 (CONSOLE GND/RX/TX): silkscreen 'FIELD' against "
@@ -1020,20 +1049,22 @@ OPTO = ("Isolator:PC817", "LTV-817S-TA1-C", "Package_DIP:SMDIP-4_W7.62mm", "C109
 for i, (u, rin, d, rpu) in enumerate((("U64", "R229", "D22", "R231"), ("U65", "R230", "D23", "R232"))):
     n = f"HANDLER_IN{i}"
     c.part(u, *OPTO, {1: n + "_LED", 2: "HANDLER_IN_COM", 4: n, 3: "GND"},
-           f"Input {i}: 5-24 V between IN{i} and IN_COM on the machine side, low on the FPGA pin when active")
+           f"Input {i}: 3.3-24 V between IN{i} and IN_COM on the machine side, low on the FPGA pin when active")
     c.R(rin, "4.7k", n + "_EXT", n + "_LED", fp=R1206,
-        note="IF 0.84 mA at 5 V, 4.9 mA at 24 V: 111 mW, under half the 250 mW rating (163 mW at 28.8 V)")
+        note="0.51 mA at 3.3 V, 0.86 mA at 5 V, 4.9 mA at 24 V: 111 mW, under half the 250 mW rating (163 mW at "
+             "28.8 V)")
     c.part(d, *SCHOTTKY[:3], SCHOTTKY[3], {1: n + "_LED", 2: "HANDLER_IN_COM"},
            "Antiparallel on the LED: a reversed input meets the diode, not the 6 V LED reverse rating")
     c.R(rpu, "47k", "+3V3", n, note="70 µA to sink when the input is active")
-    c.R(("R268", "R269")[i], "2.2k", n + "_LED", "HANDLER_IN_COM", note=(
-        "LED shunt: raises the activation threshold to ~3.3 V (decision of Thomas, 12/12/2026: 'cibler 3.3V plutôt "
-        "que 5V'). LTV-817S datasheet: VF ~1.0 V at 1 mA (fig. 4, 25 °C), ~0.9 V extrapolated at 0.1 mA; CTR 75 % "
-        "at 1 mA on the typical curve (fig. 5), ~60 % taken below (rank C guarantees >= 200 % at 5 mA where the "
-        "curve shows 118 %: the curve is the pessimistic side). Active = IC > 70 µA (47 kΩ), so IF ~0.12 mA: "
-        "threshold VF + (IF + VF / 2.2k) x 4.7k = 0.9 + 0.53 x 4.7 = 3.4 V typical; below ~2.7 V the LED gets "
-        "< 10 µA (inactive). 5 V input: 0.86 mA in R229, 0.44 mA in the shunt, 0.42 mA in the LED, IC ~0.27 mA "
-        "(3.9 x the 70 µA). 24 V: 4.9 mA, 4.4 mA in the LED. 0.5 mW in the shunt") if i == 0 else "")
+    c.R(("R268", "R269")[i], "3.3k", n + "_LED", "HANDLER_IN_COM", note=(
+        "LED shunt: raises the activation threshold while a 3.3 V output still activates the input (decision of "
+        "Thomas, 12/12/2026). LTV-817S datasheet: VF ~1.0 V at 1 mA (fig. 4, 25 °C), ~0.9 V extrapolated at 0.1 mA; "
+        "CTR 75 % at 1 mA on the typical curve (fig. 5), ~60 % taken below (rank C guarantees >= 200 % at 5 mA where "
+        "the curve shows 118 %: the curve is the pessimistic side). Active = IC > 70 µA (47 kΩ), so IF ~0.12 mA: "
+        "threshold VF + (IF + VF / 3.3k) x 4.7k = 0.9 + 0.39 x 4.7 = 2.75 V typical; below ~2.1 V the LED gets "
+        "< 10 µA (inactive). 3.3 V input: 0.51 mA in R229, 0.28 mA in the shunt, 0.23 mA in the LED, IC ~0.14 mA "
+        "(1.9 x the 70 µA). 5 V: 0.57 mA in the LED, IC ~0.37 mA (5.3 x). 24 V: 4.9 mA in R229, 4.6 mA in the LED. "
+        "0.3 mW in the shunt") if i == 0 else "")
 for i, (u, r) in enumerate(zip(("U66", "U67", "U68", "U69"), ("R233", "R234", "R235", "R236"))):
     n = f"HANDLER_OUT{i}"
     c.part(u, *OPTO, {1: n + "_LED", 2: "GND", 4: n + "_EXT", 3: "HANDLER_OUT_COM"},
@@ -1183,7 +1214,7 @@ c.decouple({
     # Target translators, target supply
     "C79": "U18:1", "C80": "U18:6", "C81": "U19:1", "C82": "U19:8", "C83": "U20:1", "C84": "U20:8",
     "C85": "U21:1", "C86": "U21:6", "C87": "U22:5", "C158": "U54:1", "C159": "U54:8",
-    "C89": "U25:10", "C90": "U25:11", "C91": "U25:1", "C92": "U25:4", "C93": "U25:5", "C94": "U25:4",
+    "C89": "U25:10", "C90": "U25:11", "C91": "U25:1", "C92": "U25:4", "C93": "U25:5", "C94": "U25:4", "C174": "U25:5",
     "C96": "U26:6", "C97": "J7:1",
     # UI, flash, field bus
     "C98": "U27:8", "C101": "U28:3", "C102": "U28:5", "C103": "U29:8", "C104": "U30:5",
@@ -1246,8 +1277,8 @@ swap_fields()
 # the 125 Mbaud symbol rate of 100BASE-TX.
 # Groups of fast nets, shared with netclasses.py (impedance classes): (name, nets, Frequency label).
 FAST = {
-    "USB_HS": (["HS_C_DP", "HS_C_DM", "USB_DP", "USB_DM"], "480MHz"),
-    "USB_FS": (["USB_C_DP", "USB_C_DM", "USB_FS_DP", "USB_FS_DM"], "12MHz"),
+    "USB_HS": (["USB_DP", "USB_DM"], "480MHz"),
+    "USB_FS": (["USB_FS_DP", "USB_FS_DM"], "12MHz"),
     "ULPI": (["ULPI_CK", "ULPI_DIR", "ULPI_NXT", "ULPI_DIR_PHY", "ULPI_NXT_PHY", "ULPI_STP"]
              + [f"ULPI_D{i}" for i in range(8)], "60MHz"),
     "FLASH": (["FLASH_CLK", "FLASH_NCS"] + [f"FLASH_IO{i}" for i in range(4)], "100MHz"),
@@ -1271,19 +1302,62 @@ c.frequency(FREQ)
 # --------------------------------------------------------------------------------------------
 # FPGA pins pulled on the board: their LPF PULLMODE is NONE, so the ECP5 default pull-down (30-150 µA, DS-02012 table
 # 3.7) does not fight the board after configuration. Derived from the parts, not listed by hand. Data flow, no cycle:
-# fpga_pins.py writes the pin list, this file reads it, gen_lpf.py reads both.
+# fpga_pins.py writes the pin list, this file reads it and writes the pull table, gen_lpf.py reads both files.
 def _is_rail(net):
     return net == "GND" or net.startswith("+") or net == "TGT_VCC"
 
 
+def fpga_pulls():
+    """{signal: (net, rail, resistors)} of the FPGA pin list whose pin net is tied to a rail through a resistor,
+    directly or behind one series resistor (TGT_DETECT_N through R192 to R191; the shield I²C, reset and presence
+    through their 33 Ω)."""
+    res = [(r, tuple(p["pins"].values())) for r, p in sorted(c.by_ref().items())
+           if r.startswith("R") and len(p["pins"]) == 2]
+    link = {}
+    for r, (a, b) in res:
+        link.setdefault(a, []).append((r, b))
+        link.setdefault(b, []).append((r, a))
+    direct = {n: [(r, e) for r, e in ends if _is_rail(e)] for n, ends in link.items() if not _is_rail(n)}
+    direct = {n: v for n, v in direct.items() if v}
+    out = {}
+    for row in _fpga_rows():
+        if not row["port"]:
+            continue
+        net = net_at_pin(row["signal"])
+        via = [(r, e) for r, e in direct.get(net, [])]
+        if not via:                                           # behind one series resistor
+            via = [(f"{s}+{r}", e) for s, m in link.get(net, []) if m in direct for r, e in direct[m]]
+        if via:
+            out[row["signal"]] = (net, sorted({e for _, e in via})[0], " ".join(sorted(r for r, _ in via)))
+    return out
+
+
 def fpga_pulled():
-    """Signals of the FPGA pin list whose pin net is tied to a rail through a resistor, directly or behind one series
-    resistor (TGT_DETECT_N through R192 to R191; the shield I²C, reset and presence through their 33 Ω)."""
-    pairs = [tuple(p["pins"].values()) for r, p in c.by_ref().items() if r.startswith("R") and len(p["pins"]) == 2]
-    other = {}
-    for a, b in pairs:
-        other.setdefault(a, []).append(b)
-        other.setdefault(b, []).append(a)
-    direct = {n for n, ends in other.items() if not _is_rail(n) and any(_is_rail(e) for e in ends)}
-    pulled = direct | {n for n, ends in other.items() if not _is_rail(n) and any(e in direct for e in ends)}
-    return {row["signal"] for row in _fpga_rows() if row["port"] and net_at_pin(row["signal"]) in pulled}
+    """Signals pulled on the board (see fpga_pulls)."""
+    return set(fpga_pulls())
+
+
+# The pull table is committed so that gen_lpf.py needs no KiCad library (CI): `python circuit.py` writes it,
+# schematic.py fails when it is out of date. A file of its own, so that each file keeps one writer (fpga_pins.py
+# writes the pin list).
+PULLS_CSV = os.path.join(HW, "fpga-pulls.csv")
+
+
+def fpga_pulls_text():
+    lines = ["signal,net,rail,resistors"]
+    lines += [f"{s},{net},{rail},{rs}" for s, (net, rail, rs) in sorted(fpga_pulls().items())]
+    return "\n".join(lines) + "\n"
+
+
+def fpga_pulls_up_to_date():
+    try:
+        with open(PULLS_CSV, encoding="utf-8", newline="") as f:
+            return f.read() == fpga_pulls_text()
+    except FileNotFoundError:
+        return False
+
+
+if __name__ == "__main__":
+    with open(PULLS_CSV, "w", encoding="utf-8", newline="\n") as f:
+        f.write(fpga_pulls_text())
+    print(f"{len(fpga_pulls())} FPGA pins pulled on the board -> {PULLS_CSV}")

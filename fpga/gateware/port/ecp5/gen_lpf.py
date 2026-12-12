@@ -2,9 +2,9 @@
 hardware/fpga-io-ecp5.csv (written by hardware/gen/fpga_pins.py; the schematic reads the same file).
 
 The CSV gives, per signal, its gateware port, bank, pin, pull wish (up) and drive; rows without a port (spare IOs,
-configuration pins) are skipped. PULLMODE=NONE comes from the circuit (hardware/gen/circuit.py, fpga_pulled()): a pin
-whose net is pulled on the board drops the ECP5 default pull-down. Reading the circuit needs the KiCad 10 symbol
-libraries (as circuit.py does: KICAD10_SYMBOL_DIR or the default install). Banks, all at 3.3 V LVCMOS:
+configuration pins) are skipped. PULLMODE=NONE comes from hardware/fpga-pulls.csv, the pins pulled on the board,
+written by hardware/gen/circuit.py (`python circuit.py`) and checked by schematic.py: a pin whose net is pulled on
+the board drops the ECP5 default pull-down. No KiCad needed here (CI). Banks, all at 3.3 V LVCMOS:
   bank 2 (right)      FMC_CLK on PCLKT2_0 (90), NE, NL, NOE, NWE, NWAIT, AD0-11
   bank 3 (right)      FPGA_REFCLK on the PLL input LRC_GPLL0T_IN (69), AD12-15, FPGA_IRQ, PPS,
                       field bus listened to, handler (2 in, 3 out)
@@ -19,6 +19,7 @@ import argparse, csv, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 GEN = os.path.normpath(os.path.join(HERE, "..", "..", "..", "..", "hardware", "gen"))
 PINS = os.path.normpath(os.path.join(GEN, "..", "fpga-io-ecp5.csv"))
+PULLS = os.path.normpath(os.path.join(GEN, "..", "fpga-pulls.csv"))
 
 
 def main():
@@ -27,10 +28,8 @@ def main():
     ap.add_argument("--out", default=os.path.join(HERE, "archet.lpf"))
     ap.add_argument("--pins", default=PINS, help="pin list (default: hardware/fpga-io-ecp5.csv)")
     a = ap.parse_args()
-    os.environ["ARCHET_FPGA_CSV"] = os.path.abspath(a.pins)     # the circuit reads the same pin list
-    sys.path.insert(0, GEN)
-    import circuit                                               # noqa: E402
-    pulled = circuit.fpga_pulled()
+    with open(PULLS, encoding="utf-8") as f:                     # written by circuit.py, checked by schematic.py
+        pulled = {r["signal"] for r in csv.DictReader(f)}
     with open(a.pins, encoding="utf-8") as f:
         rows = [r for r in csv.DictReader(f) if r["port"]]
     both = sorted(r["signal"] for r in rows if r["signal"] in pulled and r["pull"])

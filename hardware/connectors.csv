@@ -80,21 +80,21 @@ J_SHIELD_SVC,4,SYNC_OUT,"FPGA bank 1, cross-triggering output, 33 ohm series"
 J_SHIELD_SVC,5,GND,
 J_SHIELD_SVC,6,SHIELD_OE_N,"FPGA bank 1, 4.7k pull-up on the probe: shield drivers off until the gateware enables them"
 J_SHIELD_SVC,7,GND,
-J_SHIELD_SVC,8,SHIELD_SCL,"FPGA bank 1 (open drain), 2k pull-ups to +3V3_OUT on the probe; ID EEPROM + shield registers"
+J_SHIELD_SVC,8,SHIELD_SCL,"FPGA bank 1 (open drain), 33 ohm series (R263) on the FPGA side of the 2k pull-up to +3V3_OUT (R101); ID EEPROM + shield registers"
 J_SHIELD_SVC,9,GND,
-J_SHIELD_SVC,10,SHIELD_SDA,"FPGA bank 1 (open drain), as SCL"
+J_SHIELD_SVC,10,SHIELD_SDA,"FPGA bank 1 (open drain), as SCL (R264, R102)"
 J_SHIELD_SVC,11,GND,
 J_SHIELD_SVC,12,SHIELD_SWCLK,"FPGA bank 1, secondary SWD to the shield MCU, 33 ohm series"
 J_SHIELD_SVC,13,GND,
-J_SHIELD_SVC,14,SHIELD_SWDIO,"FPGA bank 1, 33 ohm series"
+J_SHIELD_SVC,14,SHIELD_SWDIO,"FPGA bank 1, 33 ohm series; R251 4.7k to +3V3_OUT on the FPGA side: idle high before DONE"
 J_SHIELD_SVC,15,GND,
-J_SHIELD_SVC,16,SHIELD_UART_TX,"FPGA bank 1, UART probe to shield (shield MCU console), 33 ohm series"
+J_SHIELD_SVC,16,SHIELD_UART_TX,"FPGA bank 1, UART probe to shield (shield MCU console), 33 ohm series; R250 4.7k to +3V3_OUT on the FPGA side: idle high before DONE"
 J_SHIELD_SVC,17,GND,
-J_SHIELD_SVC,18,SHIELD_UART_RX,"FPGA bank 1, UART shield to probe, 33 ohm series"
+J_SHIELD_SVC,18,SHIELD_UART_RX,"FPGA bank 1, UART shield to probe, 33 ohm series; FPGA pull-up once configured (LPF PULLMODE=UP)"
 J_SHIELD_SVC,19,GND,
-J_SHIELD_SVC,20,SHIELD_RESET_N,"FPGA bank 1, open drain, 4.7k pull-up to +3V3_OUT on the probe"
+J_SHIELD_SVC,20,SHIELD_RESET_N,"FPGA bank 1, open drain, 33 ohm series (R265) on the FPGA side of the 4.7k pull-up to +3V3_OUT (R103)"
 J_SHIELD_SVC,21,GND,
-J_SHIELD_SVC,22,SHIELD_PRESENT_N,"FPGA bank 1 input, 10k pull-up on the probe, tied to GND on the shield"
+J_SHIELD_SVC,22,SHIELD_PRESENT_N,"FPGA bank 1 input, 33 ohm series (R266) on the FPGA side of the 10k pull-up (R104), tied to GND on the shield"
 J_SHIELD_SVC,23,+3V3_OUT,"1 A eFuse ceiling, 0.5 A per pin"
 J_SHIELD_SVC,24,+3V3_OUT,"1 A eFuse ceiling, 0.5 A per pin"
 J_SHIELD_SVC,25,GND,
@@ -105,8 +105,8 @@ J_SHIELD_SVC,29,+5V_OUT,"2 A eFuse ceiling, 0.5 A per pin"
 J_SHIELD_SVC,30,+5V_OUT,"2 A eFuse ceiling, 0.5 A per pin"
 J_SHIELD_SVC,31,GND,
 J_SHIELD_SVC,32,GND,
-J_SHIELD_SVC,33,VIN_EXT,"10.8-24 V input from the shield supply, through the probe ideal diode; ~1.3 A max"
-J_SHIELD_SVC,34,VIN_EXT,"10.8-24 V input from the shield supply, through the probe ideal diode; ~1.3 A max"
+J_SHIELD_SVC,33,VIN_EXT_P,"10.8-24 V both ways, behind F1 and D1: from the shield supply into the probe ideal diode U1, or from J1 to the shield through F1; ~1.3 A max"
+J_SHIELD_SVC,34,VIN_EXT_P,as pin 33
 J_HANDLER,1,HANDLER_IN0_EXT,"5-24 V input to IN_COM, 4.7 kohm 1206 + optocoupler LED, isolated"
 J_HANDLER,2,HANDLER_IN1_EXT,"5-24 V input to IN_COM, 4.7 kohm 1206 + optocoupler LED, isolated"
 J_HANDLER,3,HANDLER_IN_COM,"input common, isolated"
@@ -141,6 +141,6 @@ J_FIELD,3,GND,"signal ground, pluggable 3.81 mm"
 J_CONSOLE,1,GND,
 J_CONSOLE,2,BOOT0,CTS of the FTDI cable: BOOT0 test pad
 J_CONSOLE,3,J6_VCC,"5 V from the cable, powers the board through D8"
-J_CONSOLE,4,CONSOLE_RX,"TXD of the cable: UART8 RX (PE0), FT pin"
+J_CONSOLE,4,CONSOLE_RX,"TXD of the cable: UART8 RX (PE0), FT pin: 5 V tolerant only with VDD on (DS13313 table 9)"
 J_CONSOLE,5,CONSOLE_TX,RXD of the cable: UART8 TX (PE1); not a ROM bootloader port (AN2606)
 J_CONSOLE,6,J6_RST,RTS of the cable: pulls NRST low through D9

@@ -13,7 +13,7 @@ Builds ../kicad/archet.kicad_pcb from a fresh netlist of the schematic (docs/arc
   Pmod A on the top edge and the handler terminal on the bottom edge, between the joint and the shield headers;
 - inner layers are planes, typed "power", never signal layers (rule "Planes, no tracks" in the .kicad_dru): a whole
   GND plane on In1.Cu and a whole, uncut +3V3 plane on In2.Cu, the reference of the B.Cu signals. The other rails
-  (+1V2, +5V, ...) are tracks or pours on F.Cu / B.Cu, never regions cut into In2.Cu (docs/architecture.md, Board).
+  (+1V1, +2V5, +5V, ...) are tracks or pours on F.Cu / B.Cu, never regions cut into In2.Cu (docs/architecture.md, Board).
 These parts are locked. Every other part is parked below the board, grouped by schematic sheet, for the placer.
 
 Run with KiCad's Python, cwd = gen. The board is overwritten: refuses to run on an existing board unless --force,

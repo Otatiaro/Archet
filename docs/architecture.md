@@ -130,7 +130,7 @@ That total sits well under the link; what bounds the flow to the host is USB HS 
 
 ### FPGA pin assignment (ECP5 LFE5U-25F, TQFP-144)
 
-Source of truth: [`hardware/fpga-io-ecp5.csv`](../hardware/fpga-io-ecp5.csv) (signal, gateware port, group of equivalent pins, bank, clock need, pin, pin function, direction, PULLMODE, destination), checked against the Lattice pinout FPGA-SC-02033 rev 2.0 (TQFP144 column, identical to the prjtrellis database): budget per bank, clock inputs, reserved configuration pins. The schematic (`hardware/gen/circuit.py`) and the LPF ([`gen_lpf.py`](../fpga/gateware/port/ecp5/gen_lpf.py)) both read this one file.
+Source of truth: [`hardware/fpga-io-ecp5.csv`](../hardware/fpga-io-ecp5.csv) (signal, gateware port, group of equivalent pins, bank, clock need, pin, pin function, direction, PULLMODE, DRIVE, destination), checked against the Lattice pinout FPGA-SC-02033 rev 2.0 (TQFP144 column, identical to the prjtrellis database): budget per bank, clock inputs, reserved configuration pins. The schematic (`hardware/gen/circuit.py`) and the LPF ([`gen_lpf.py`](../fpga/gateware/port/ecp5/gen_lpf.py)) both read this one file.
 
 The package has **98 IOs** (same pinout for the 12F and the 25F). Slave SPI configuration reserves five shared pins of bank 8 (MISO 46, MOSI 47, SN 48, HOLDN 49, DOUT/CSON 51, which drives high from power-up): rule of 2026-12-10, a pin that already has a use, even only at start-up, is not reused. **93 usable, 92 assigned, 1 spare** (pin 14, on a bottom-side test pad, as every remaining IO). All VCCIO at 3.3 V.
 
@@ -146,7 +146,7 @@ The package has **98 IOs** (same pinout for the 12F and the 25F). Slave SPI conf
 
 Clocks: only "T" pins are plain clock inputs (a PCLKC pin is not, FPGA-DS-02012 v3.4 p. 94), and a PLL input pin only feeds its PLL (FPGA-TN-02200 v1.4 table B.1). Hence FMC_CLK on PCLKT2_0, FPGA_REFCLK on the PLL 1 input, the shield clock on the PLL 2 input, and SYNC_IN (pin 125) as data sampled by the system clock. Gateware clocks from PLL 1: 137.5 MHz (SWO sampling), 68.75 MHz (decoders, compressor), 50 MHz (SWD engines), 25 MHz (system).
 
-**PULLMODE**: after configuration the ECP5 IOs default to a pull-down. The 22 pins whose net is pulled on the board (translator directions, target inputs, I²C, SHIELD_OE_N, SHIELD_RESET_N, handler inputs, BUZZER, GO…) get `PULLMODE=NONE` in the LPF (column `pullmode`), so the default pull does not fight the board.
+**PULLMODE**: after configuration the ECP5 IOs default to a pull-down. The 24 pins whose net is pulled on the board (translator directions, target inputs, I²C, SHIELD_OE_N, SHIELD_RESET_N, handler inputs, BUZZER, GO, FIELD_TX, FMC_NWAIT…) get `PULLMODE=NONE` in the LPF (column `pullmode`), so the default pull does not fight the board. SHIELD_UART_RX, with no pull on the board, gets `PULLMODE=UP`: idle high with no shield. **DRIVE**: 12 mA on the four handler outputs (~9.5 mA per optocoupler LED, column `drive`).
 
 **Groups of equivalent pins** (for the router, Cordeau's format): U13 carries a `Swap` field, the net patterns of one group each (`TGT_*`, `SHIELD_IO*`, `SHIELD_S*`, `SHIELD_UART_*`, `SHIELD_*ES*_N`, `SYNC_*`, `FMC_AD*`, `FMC_N*`, `FIELD_*`, `HANDLER_IN*`, `HANDLER_OUT*`, `LED_*`), and a `Swap_Pins` field, one pin class per bank. A net may move to another pin of its bank within its pattern; the router returns a `<board>.swaps.tsv` table. Fixed: SHIELD_OE_N, RS485_DE, FPGA_IRQ, PPS, BUZZER, GO, FMC_CLK, FPGA_REFCLK, the shield clock (37) and the configuration pins. The MCU carries the same fields for BUS_CS0–CS5.
 
@@ -159,12 +159,12 @@ Clocks: only "T" pins are plain clock inputs (a PCLKC pin is not, FPGA-DS-02012 
 - Sequencing (FPGA-TN-02038 v2.1 § 4: VCCIO before or together with VCC and VCCAUX): every VCCIO is +3V3, and both bucks start from it. Ramp: 800 µs soft start, 1.4 V/ms on +1V1 and 3.1 V/ms on +2V5, inside the 0.01–10 V/ms monotonic range (DS-02012 table 3.3). Not simulated.
 - Decoupling (TN-02038 table 3.1): VCC 3 × 10 µF + 100 nF per pin (6 pins); VCCAUX ferrite + 10 µF + 100 nF per pin (4); VCCIO 10 µF + 100 nF per pin (9). Single-sided assembly: the TQFP asks for nothing under it.
 
-**Configuration**: **slave SPI from the MCU over SPI3**, a real SPI not shared with the FMC (rule of 2026-12-10): CCLK PC10 (33 Ω series at the MCU pin, no pull-up), MOSI PB2, MISO PB4, SN PD11, PROGRAMN PD6, INITN PC11, DONE PG5. No configuration flash: the MCU holds the bitstream (location not decided, see Decisions) and loads it at start-up.
+**Configuration**: **slave SPI from the MCU over SPI3**, a real SPI not shared with the FMC (rule of 2026-12-10): CCLK PC10 (33 Ω series at the MCU pin; no pull-up, against the 510 Ω–1 kΩ of TN-02038 table 6.2 and figure 6.2: the MCU drives CCLK push-pull whenever SN is low, and R184 holds SN high while the MCU pin is high-Z), MOSI PB2, MISO PB4, SN PD11, PROGRAMN PD6, INITN PC11, DONE PG5. No configuration flash: the MCU holds the bitstream (location not decided, see Decisions) and loads it at start-up.
 
 - CFGMDN = 001 (FPGA-TN-02039 table 4.6): CFG_0 pulled up (4.7 kΩ), CFG_1 and CFG_2 grounded.
-- SN 4.7 kΩ pull-up (TN-02039 table 6.3): the FPGA ignores CCLK while the MCU pin is high-Z. HOLDN pulled high (10 kΩ; Lattice gives no value). INITN and DONE 4.7 kΩ pull-ups, read by the MCU; INITN reaches PC11 through 1 kΩ in series at the MCU pin (R252): 3.3 mA at most if the ROM bootloader drives PC11 (SPI3 MISO) while the ECP5 holds INITN low.
-- **PROGRAMN held low** by 1 kΩ (decision of 2026-12-11): the FPGA stays cleared, IOs tristated, until the MCU drives PROGRAMN. Its internal pull-up (150 µA at most) gives 0.15 V. The 4.7 kΩ pull-up of TN-02038 table 6.2 is for a board that boots on its own from a flash.
-- JTAG of the ECP5 on bottom-side pads (TDI, TDO, TMS, TCK, GND) for the first spin: TCK pulled down, TDI/TMS/TDO pulled up (4.7 kΩ, TN-02038 table 6.1).
+- SN 4.7 kΩ pull-up (TN-02039 table 6.3): the FPGA ignores CCLK while the MCU pin is high-Z. HOLDN pulled high by 4.7 kΩ: TN-02039 v2.6 contradicts itself (table 4.5 a pull-up, § 4.7.1 a weak pull-down outside MSPI, 4.7–10 kΩ recommended), and 10 kΩ against 150 µA would give 1.8 V, under VIH. INITN and DONE 4.7 kΩ pull-ups, read by the MCU; INITN reaches PC11 through 1 kΩ in series at the MCU pin (R252): 3.3 mA at most if the ROM bootloader drives PC11 (SPI3 MISO) while the ECP5 holds INITN low.
+- **PROGRAMN held low** by 1 kΩ (decision of 2026-12-11): the FPGA stays cleared, IOs tristated, until the MCU drives PROGRAMN. Its internal pull-up (150 µA at most) gives 0.15 V. The 4.7 kΩ pull-up of TN-02038 table 6.2 is for a board that boots on its own from a flash. Firmware rule: hold PROGRAMN low longer than tINITL, then wait for INITN high before any new pulse (TN-02039 § 4.6.2: no falling edge during initialization).
+- JTAG of the ECP5 on bottom-side pads (TDI, TDO, TMS, TCK, GND, VCCIO8, PROGRAMN) for the first spin (TN-02038 § 6): TCK pulled down, TDI/TMS/TDO pulled up (4.7 kΩ, TN-02038 table 6.1).
 - Bitstream: 5.42 Mbit (~680 KB) uncompressed for a 25F (TN-02039 table 4.1); 698 KB uncompressed and 401–421 KB compressed measured on the gateware builds (`ecppack --compress`, seed 1, without the IOLOGIC settings missing from the trellis database used). The gap between 680 and 698 KB is not explained *(to be validated)*.
 
 **Safe states while the FPGA is unconfigured.** Before DONE every user IO is tristated with a weak pull-down of 30 to 150 µA (TN-02039 p. 23, DS-02012 table 3.7); the D[7:0] pins of bank 8 have none, CS1N and WRITEN are pulled up. VIL 0.8 V, VIH 2.0 V. Each line that must hold a level has an external pull strong enough:
@@ -175,10 +175,12 @@ Clocks: only "T" pins are plain clock inputs (a PCLKC pin is not, FPGA-DS-02012 
 | Target nRST, IO0 | released | 1 kΩ on the 2N7002 gates |
 | SHIELD_OE_N | high: shield drivers off | 4.7 kΩ to +3V3: 2.6 V against 150 µA (10 kΩ gave 1.8 V) |
 | SHIELD_RESET_N | high: shield out of reset | 4.7 kΩ to +3V3_OUT |
-| SHIELD_SDA, SHIELD_SCL | high | 2 kΩ to +3V3_OUT |
+| SHIELD_SDA, SHIELD_SCL | high | 2 kΩ to +3V3_OUT, header side of their 33 Ω |
 | SHIELD_UART_TX, SHIELD_SWDIO | high (UART idle, SWDIO idle per ADIv5) | 4.7 kΩ to +3V3_OUT on the probe side of the 33 Ω |
 | SHIELD_SWCLK, SYNC_OUT, shield IOs | low, no edge; shield drivers off by OE_N | weak pull-down (accepted) |
-| FMC, FPGA_IRQ | low | firmware rule: the MCU ignores them before DONE |
+| FMC_NWAIT | high: an FMC access does not stall | 4.7 kΩ to +3V3 (R259): 2.6 V |
+| FMC_AD0–15, FPGA_IRQ | low | firmware rule: the MCU ignores them before DONE |
+| FIELD_TX (also driven by PB9) | high: CAN recessive, RS-485 idle | 4.7 kΩ to +3V3 (R253): 2.6 V, above the 2.31 V VIH of the TCAN3413 |
 | Handler outputs | open | optocoupler LED off |
 | BUZZER, GO | low | 10 kΩ pull-downs (pins with no pull) |
 | LEDs on the FPGA | off | active low; STATUS and PASS on pins pulled up during configuration, LINK and spare on pins with no pull |
@@ -354,7 +356,7 @@ LAIL drawing: shroud 58.50 × 8.90 mm, 9.05 mm high, Ø1.02 holes, 4.50 mm key; 
 | UART | UART in the FPGA: console of the shield MCU, tunnelled to the host |
 | SHIELD_RESET_N, SHIELD_PRESENT_N | Reset (open drain) and detection (tied to ground on the shield) |
 | +3V3_OUT ×2, +5V_OUT ×4 | 0.5 A per pin at the eFuse ceilings |
-| VIN_EXT ×2 | Shield supply into the probe (~1.3 A max: probe and full VIN_BUS at 12 V) |
+| VIN_EXT_P ×2 | VIN_EXT behind F1 and D1, both ways: shield supply into the probe (~1.3 A max: probe and full VIN_BUS at 12 V), or J1 to the shield through F1 |
 
 Signals on even pins 2–22, a ground on each odd pin; rail groups separated by a column of grounds (pins 25–26, 31–32), VIN_EXT last with a ground as its only ribbon neighbour.
 
@@ -362,6 +364,7 @@ Signals on even pins 2–22, a ground on each odd pin; rail groups separated by 
 
 - 3V3_OUT comes on when SHIELD_PRESENT_N goes low, budgeted by the firmware to a few mA until a valid descriptor is read on the shield I²C: it powers the ID EEPROM. 5V_OUT stays off until then. On the Bornier header, the shield I²C pins face CS lines: no descriptor, no 5V_OUT; 3V3_OUT pin 23 meets a ground there, and the eFuse trips and flags it;
 - VIN_BUS and +3V3_BUS faults are limited by their switches; the other lines are 3.3 V logic on both sides, behind series resistors;
+- a shield cabled to the Bornier header J12 puts its grounds on RB_CS0, RB_CS2, RB_CS4 and RB_LATCH, its PRESENT_N on RB_MOSI and its +5V_OUT input on RB_OE. Firmware rule: CS, OE, LATCH, SCK and MOSI stay high-Z until a module descriptor has been read on the bus I²C, and the bus is given up if BUS_3V3_FLT falls;
 - silkscreen names each header; a second key would need a different part.
 
 ## Power
@@ -488,7 +491,7 @@ From the schematic review of 2026-11-27:
 - **TGT_VSUP 1 A and STOP** are firmware limits (INA226 alert, GPIO). A hung MCU is reset by the IWDG; the PE3 pull-down (R60) then turns U25 off.
 - **PoE MPS**: R14 loads the 12 V output with 12 mA (DP5700 minimum 10 mA), only ~4 mA at 48 V on the PSE side against the 10 mA 802.3 maintain power signature. To measure on the prototype with VIN_EXT winning the OR-ing: if the PSE drops power, the fallback to PoE is no longer seamless.
 - **IMON** of the VIN_BUS switches saturates above ~1 A total; the fault level (2.15–2.45 V at PF7) stays distinct.
-- **SWCLK, TDI and UART_TX** are always driven by their translators once TGT_VCC is present, also with the probe idle.
+- **SWCLK, TDI and UART_TX** are driven by their translators while their DIR is high. Port released (DIR low) or FPGA unconfigured, the B side is an input and must not float (SN74LVC1T45 / SN74LVC2T45, recommended operating conditions note 3): 100 kΩ hold SWCLK low (SWD idle) and TDI, UART_TX and nRST (the U54 read-back input) high to TGT_VCC (R255–R258).
 - **RS-485**: no fail-safe bias on the probe. The THVD2450 receiver reads an idle or open bus as high; other nodes may still need the bias of a terminated node.
 - **Back-powering rule**: the firmware keeps every line to the Bornier bus low or high-Z while +3V3_BUS is off, and every shield line while +3V3_OUT is off. The pull-ups already go to those rails, not to +3V3.
 

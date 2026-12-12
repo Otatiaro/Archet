@@ -89,7 +89,7 @@ ESD = ("Power_Protection:TPD4E05U06DQA", "TPD4E05U06DQAR", "Package_SON:USON-10_
 # Two-line bidirectional ESD for lines above 5.5 V (CC, field bus): Hongjiacheng H24VNT2B (C20615827, preferred),
 # SOT-23, pins 1 and 2 the lines, 3 the common (datasheet rev 2.0): VRWM 24 V, VBR 26.7-30 V, VC 55 V at 7 A
 # (8/20 µs), CJ 36 pF max. Common-anode symbol for the topology (pins 1, 2 lines, 3 common).
-ESD24 = ("Device:D_Dual_CommonAnode_KKA", "H24VNT2B", "Package_TO_SOT_SMD:SOT-23", "C20615827")
+ESD24 = ("Device:D_TVS_Dual_AAC", "H24VNT2B", "Package_TO_SOT_SMD:SOT-23", "C20615827")   # two bidirectional TVS, 3 common
 # Logic-level N-MOS for every small switch the gate rating allows (decision of Thomas, 12/12/2026: "MOSFET logique,
 # qu'on essaye de placer partout ou c'est possible pour ne pas augmenter la BOM"). AO3400A (AOS rev 3): VDS 30 V,
 # VGS ±12 V, VGS(th) 0.65-1.45 V, RDS(on) < 48 mΩ at VGS 2.5 V, Ciss 630 pF, Coss 75 pF; same SOT-23 G-S-D pinout as
@@ -366,14 +366,15 @@ MCU_SYM = "MCU_ST_STM32H7:STM32H723ZGTx"
 
 
 def mcu_pins():
-    """{pin number: net} for the MCU: signals from hardware/mcu-pins.csv, supplies here."""
+    """{pin number: net} for the MCU: signals from hardware/mcu-pins.csv (ARCHET_MCU_CSV overrides it: tests),
+    supplies here."""
     sym = Libraries().resolve(MCU_SYM)
     by_name = {}
     for num, name in pin_names(sym).items():
         by_name.setdefault(name, []).append(num)
         by_name.setdefault(name.split("(")[0], []).append(num)   # "PA13(JTMS" -> "PA13"
     pins = {}
-    with open(os.path.join(HW, "mcu-pins.csv"), encoding="utf-8") as f:
+    with open(os.environ.get("ARCHET_MCU_CSV") or os.path.join(HW, "mcu-pins.csv"), encoding="utf-8") as f:
         for row in csv.DictReader(f):
             (num,) = set(by_name[row["pin"].split("-")[0]])          # "PH0-OSC_IN" -> "PH0"
             pins[num] = row["net"]
@@ -964,7 +965,7 @@ c.R("R77", "120", "FIELD_H", "FIELD_TERM", fp=R0603, note="Bus termination, CAN 
     "75 mW with a 3 V RS-485 differential held")
 c.part("SW4", "Switch:SW_SPDT", "TERM", "Archet:SW_SPDT_Shouhan_MSK12C02", "C431540",
        {1: "FIELD_L", 2: "FIELD_TERM"}, "MSK-12C02 slide switch: termination on in position 1-2")
-c.part("D16", "Power_Protection:NUP2105L", "H24VNT2B", "Package_TO_SOT_SMD:SOT-23", ESD24[3],
+c.part("D16", *ESD24,
        {1: "FIELD_H", 2: "FIELD_L", 3: "GND"}, "Bus ESD, H24VNT2B (preferred; was NUP2105L, extended, same SOT-23 "
        "pinout and 24 V working voltage): covers CAN and RS-485 common mode; 36 pF max per line")
 c.part("J9", "Connector:Screw_Terminal_01x03", "FIELD H/L/GND", "Archet:KF2EDGR-3.5-3P", "C441172",

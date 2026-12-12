@@ -31,6 +31,16 @@ def vpart(s, ref, x, y_top, label_dx=2.54):
     s.place(ref, x, y, ref_at=(x + label_dx, y - 1.27), val_at=(x + label_dx, y + 1.27))
 
 
+def esd_to_lines(s, d, lines):
+    """Dual TVS standing across two horizontal lines {net: y}: each line pin joined to its line when the symbol
+    is longer than the gap."""
+    for pin in ("1", "2"):
+        x, y = s.P(d, pin)
+        net = s.prj.parts[d]["pins"][pin]
+        if abs(y - lines[net]) > 0.01:
+            s.w(net, (x, y), (x, lines[net]))
+
+
 def usb_esd(s, u, x, y):
     """TPD4E05U06 on the D+/D- lines, reached by labels (flow-through: one net per channel), channels 3-4 free."""
     s.place(u, x, y, ref_at=(x + 6.35, y + 12.7), val_at=(x + 6.35, y + 15.24))
@@ -252,6 +262,7 @@ def usbc(prj):
     s.label("CC2", c2x + 5.08, c2y, 0)
     xe = 76.2
     s.place("D3", xe, (ycc1 + c2y) / 2, rot=90, ref_at=(xe - 2.54, uy - 3.81), val_at=(xe - 2.54, uy - 1.27))
+    esd_to_lines(s, "D3", {"CC1": ycc1, "CC2": c2y})
     ax, ay = s.P("D3", 3)
     s.w("GND", (ax, ay), (ax + 2.54, ay))
     s.rail("GND", ax + 2.54, ay)
@@ -379,6 +390,7 @@ def usbc_hs(prj):
     s.label("CC1_HS", xcc + 1.27, ycc1, 0)
     xe = 76.2
     s.place("D20", xe, (ycc1 + c2y) / 2, rot=90, ref_at=(xe - 2.54, ycc1 + 6.35), val_at=(xe - 2.54, ycc1 + 8.89))
+    esd_to_lines(s, "D20", {"CC1_HS": ycc1, "CC2_HS": c2y})
     ax, ay = s.P("D20", 3)
     s.w("GND", (ax, ay), (ax + 2.54, ay))
     s.rail("GND", ax + 2.54, ay)

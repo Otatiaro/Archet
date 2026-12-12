@@ -3966,9 +3966,9 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "Device:D_Dual_CommonAnode_KKA"
+		(symbol "Device:D_TVS_Dual_AAC"
 			(pin_names
-				(offset 0.762)
+				(offset 1.016)
 				(hide yes)
 			)
 			(exclude_from_sim no)
@@ -3977,7 +3977,7 @@
 			(in_pos_files yes)
 			(duplicate_pin_numbers_are_jumpers no)
 			(property "Reference" "D"
-				(at 1.27 -2.54 0)
+				(at 0 4.445 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(effects
@@ -3986,7 +3986,7 @@
 					)
 				)
 			)
-			(property "Value" "D_Dual_CommonAnode_KKA"
+			(property "Value" "D_TVS_Dual_AAC"
 				(at 0 2.54 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -3997,7 +3997,7 @@
 				)
 			)
 			(property "Footprint" ""
-				(at 0 0 0)
+				(at -3.81 0 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(hide yes)
@@ -4008,6 +4008,17 @@
 				)
 			)
 			(property "Datasheet" ""
+				(at -3.81 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Bidirectional dual transient-voltage-suppression diode, center on pin 3"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -4018,7 +4029,7 @@
 					)
 				)
 			)
-			(property "Description" "Dual diode, common anode on pin 3"
+			(property "ki_keywords" "diode TVS thyrector"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -4029,69 +4040,60 @@
 					)
 				)
 			)
-			(property "ki_keywords" "diode"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(symbol "D_Dual_CommonAnode_KKA_0_1"
+			(symbol "D_TVS_Dual_AAC_0_0"
 				(polyline
 					(pts
+						(xy 0 -1.27)
+						(xy 0 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "D_TVS_Dual_AAC_0_1"
+				(polyline
+					(pts
+						(xy -6.35 1.27)
+						(xy -1.27 -1.27)
+						(xy -1.27 1.27)
+						(xy -6.35 -1.27)
+						(xy -6.35 1.27)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -6.35 0)
+						(xy 6.35 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -3.302 1.27)
 						(xy -3.81 1.27)
 						(xy -3.81 -1.27)
-						(xy -3.81 -1.27)
+						(xy -4.318 -1.27)
 					)
 					(stroke
 						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy -3.81 0)
-						(xy 3.81 0)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy -1.27 -1.27)
-						(xy -3.81 0)
-						(xy -1.27 1.27)
-						(xy -1.27 -1.27)
-						(xy -1.27 -1.27)
-						(xy -1.27 -1.27)
-					)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 0 0)
-						(xy 0 -2.54)
-					)
-					(stroke
-						(width 0)
 						(type default)
 					)
 					(fill
@@ -4111,12 +4113,10 @@
 				)
 				(polyline
 					(pts
-						(xy 1.27 1.27)
-						(xy 3.81 0)
-						(xy 1.27 -1.27)
-						(xy 1.27 1.27)
-						(xy 1.27 1.27)
-						(xy 1.27 1.27)
+						(xy 4.318 1.27)
+						(xy 3.81 1.27)
+						(xy 3.81 -1.27)
+						(xy 3.302 -1.27)
 					)
 					(stroke
 						(width 0.254)
@@ -4128,9 +4128,11 @@
 				)
 				(polyline
 					(pts
-						(xy 3.81 1.27)
-						(xy 3.81 -1.27)
-						(xy 3.81 -1.27)
+						(xy 6.35 1.27)
+						(xy 1.27 -1.27)
+						(xy 1.27 1.27)
+						(xy 6.35 -1.27)
+						(xy 6.35 1.27)
 					)
 					(stroke
 						(width 0.254)
@@ -4140,10 +4142,12 @@
 						(type none)
 					)
 				)
+			)
+			(symbol "D_TVS_Dual_AAC_1_1"
 				(pin passive line
-					(at -7.62 0 0)
-					(length 3.81)
-					(name "K"
+					(at -8.89 0 0)
+					(length 2.54)
+					(name "A1"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -4159,9 +4163,9 @@
 					)
 				)
 				(pin passive line
-					(at 7.62 0 180)
-					(length 3.81)
-					(name "K"
+					(at 8.89 0 180)
+					(length 2.54)
+					(name "A2"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -4177,9 +4181,9 @@
 					)
 				)
 				(pin passive line
-					(at 0 -5.08 90)
+					(at 0 -3.81 90)
 					(length 2.54)
-					(name "A"
+					(name "common"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -20716,312 +20720,6 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "Power_Protection:NUP2105L"
-			(pin_names
-				(hide yes)
-			)
-			(exclude_from_sim no)
-			(in_bom yes)
-			(on_board yes)
-			(in_pos_files yes)
-			(duplicate_pin_numbers_are_jumpers no)
-			(property "Reference" "D"
-				(at 5.715 2.54 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(justify left)
-				)
-			)
-			(property "Value" "NUP2105L"
-				(at 5.715 0.635 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(justify left)
-				)
-			)
-			(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
-				(at 5.715 -1.27 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(justify left)
-				)
-			)
-			(property "Datasheet" "https://www.onsemi.com/pub_link/Collateral/NUP2105L-D.PDF"
-				(at 3.175 3.175 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Description" "Dual Line CAN Bus Protector, 24Vrwm"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_keywords" "can esd protection suppression transient"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_fp_filters" "SOT?23*"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(symbol "NUP2105L_0_0"
-				(pin passive line
-					(at 0 -5.08 90)
-					(length 2.54)
-					(name "A"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "3"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(symbol "NUP2105L_0_1"
-				(rectangle
-					(start -4.445 2.54)
-					(end 4.445 -2.54)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type background)
-					)
-				)
-				(polyline
-					(pts
-						(xy -3.81 1.27)
-						(xy -3.175 0.635)
-						(xy -1.905 0.635)
-						(xy -1.27 0)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy -2.54 2.54)
-						(xy -2.54 0.635)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy -2.54 0.635)
-						(xy -2.54 -1.27)
-						(xy 2.54 -1.27)
-						(xy 2.54 0.635)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy -2.54 0.635)
-						(xy -1.905 -0.635)
-						(xy -3.175 -0.635)
-						(xy -2.54 0.635)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy -2.54 0.635)
-						(xy -3.175 1.905)
-						(xy -1.905 1.905)
-						(xy -2.54 0.635)
-						(xy -2.54 1.27)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 0 -1.27)
-						(xy 0 -2.54)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 1.27 1.27)
-						(xy 1.905 0.635)
-						(xy 2.54 0.635)
-						(xy 3.175 0.635)
-						(xy 3.81 0)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 2.54 2.54)
-						(xy 2.54 0.635)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 2.54 0.635)
-						(xy 1.905 -0.635)
-						(xy 3.175 -0.635)
-						(xy 2.54 0.635)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 2.54 0.635)
-						(xy 3.175 1.905)
-						(xy 1.905 1.905)
-						(xy 2.54 0.635)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-			)
-			(symbol "NUP2105L_1_1"
-				(pin passive line
-					(at -2.54 5.08 270)
-					(length 2.54)
-					(name "K"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at 2.54 5.08 270)
-					(length 2.54)
-					(name "K"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "2"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(embedded_fonts no)
-		)
 		(symbol "Interface_UART:MAX3485"
 			(exclude_from_sim no)
 			(in_bom yes)
@@ -28945,7 +28643,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Power_Protection:NUP2105L")
+		(lib_id "Device:D_TVS_Dual_AAC")
 		(at 355.6 63.5 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -29031,7 +28729,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 355.6 71.12 0)
+		(at 355.6 69.85 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -29039,7 +28737,7 @@
 		(dnp no)
 		(uuid "30f6e267-e3d9-5c6f-bc27-2cc79295f869")
 		(property "Reference" "#PWRUI 19"
-			(at 355.6 71.12 0)
+			(at 355.6 69.85 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -29048,7 +28746,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 355.6 74.93 0)
+			(at 355.6 73.66 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -29056,7 +28754,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 355.6 71.12 0)
+			(at 355.6 69.85 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -30936,24 +30634,24 @@
 	(wire
 		(pts
 			(xy 330.2 55.88)
-			(xy 353.06 55.88)
+			(xy 346.71 55.88)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "e58dcc1c-13e6-591b-a908-4882d6638170")
+		(uuid "4dc7ab3d-d5d5-5a96-b679-1c17eb6b66f4")
 	)
 	(wire
 		(pts
-			(xy 353.06 55.88)
+			(xy 346.71 55.88)
 			(xy 388.62 55.88)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "ddf36bea-fcf3-5659-aae2-815ed64a2690")
+		(uuid "03ae49f2-0871-56dd-b235-78fa5e4d70b5")
 	)
 	(wire
 		(pts
@@ -30969,24 +30667,24 @@
 	(wire
 		(pts
 			(xy 342.9 78.74)
-			(xy 363.22 78.74)
+			(xy 369.57 78.74)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "2b7d38d6-5686-544c-a02f-f281b10adaff")
+		(uuid "e7142939-124d-570e-88b1-c24ececb801f")
 	)
 	(wire
 		(pts
-			(xy 363.22 78.74)
+			(xy 369.57 78.74)
 			(xy 381 78.74)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "76efcc8f-8b69-5a16-8f95-bc0366626ea6")
+		(uuid "05eef900-a964-59c7-8dc2-a36d0a22ce1f")
 	)
 	(wire
 		(pts
@@ -31045,47 +30743,47 @@
 	)
 	(wire
 		(pts
-			(xy 353.06 58.42)
-			(xy 353.06 55.88)
+			(xy 346.71 63.5)
+			(xy 346.71 55.88)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "bc300b29-8018-5dc4-92ac-f530ab54a21b")
+		(uuid "ff87e224-cea0-57c4-ba23-4d8dc891de49")
 	)
 	(wire
 		(pts
-			(xy 358.14 58.42)
-			(xy 363.22 58.42)
+			(xy 364.49 63.5)
+			(xy 369.57 63.5)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "708fd890-563a-5d68-b4f8-feb676a8b8ff")
+		(uuid "214a2619-6571-59e2-b236-fdf0c52ba501")
 	)
 	(wire
 		(pts
-			(xy 363.22 58.42)
-			(xy 363.22 78.74)
+			(xy 369.57 63.5)
+			(xy 369.57 78.74)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "18a11d00-919f-579f-b89d-119a6486f62f")
+		(uuid "afc33af8-36e7-501d-94c8-f451adbe856a")
 	)
 	(wire
 		(pts
-			(xy 355.6 68.58)
-			(xy 355.6 71.12)
+			(xy 355.6 67.31)
+			(xy 355.6 69.85)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "c66a6b27-fa8e-5bc7-866c-c9e1839efc98")
+		(uuid "0dbe1542-a992-53e8-bbe6-9298ba1d88c4")
 	)
 	(wire
 		(pts
@@ -31472,15 +31170,15 @@
 		(uuid "24bafe16-85da-500f-9939-d1d1b69bfae0")
 	)
 	(junction
-		(at 353.06 55.88)
+		(at 346.71 55.88)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "ddbddaf3-6508-52a2-bca0-0df195e92776")
+		(uuid "e641224c-5436-5ca3-b144-437acbe81191")
 	)
 	(junction
-		(at 363.22 78.74)
+		(at 369.57 78.74)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "5b7b6de5-4190-57de-adca-b8f2466c5171")
+		(uuid "7a704bf9-2c02-5655-b42f-407b5354b7e4")
 	)
 )
